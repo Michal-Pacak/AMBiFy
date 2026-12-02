@@ -29,6 +29,7 @@ Features are delivered in small, vertical stages. Every stage is one release (`v
 | Module order | Accounts first, then Timetable, Shopping list and Calendar (changed 2026-10-24); the AI gateway (Stage 1A) is built when convenient, nothing depends on it |
 | AI | Own gateway (`llm_gateway`) over the official Claude / GPT / Gemini / Copilot CLIs running on our subscriptions; the paid API only as a fallback |
 | Messages (errors, warnings, status, success, info) | Official patterns for **every module** (owner accepted 2026-11-17): canvas "AMBiFy · Komunikaty" https://claude.ai/artifact/4h5Vr7MxKh5DubZTy7VDdC, described in [Luxury Theme → Messages](06_Luxury_Theme.md#messages). One cause = one message; each new screen uses the shared `Message` components, never its own coloured text |
+| Name of the group (owner's decision 2026-11-27, after v0.8, B-023) | Each person chooses on their phone how the app calls a community: asked once after the first sign-in (can be skipped), changed in Ustawienia → Aplikacja; predefined Rodzina, Ekipa, Grono or an own word (declension guessed like list units, preview of sentences, manual fix); skipped = "Społeczność"; server texts use a neutral word |
 | Who sees / edits (owner's decision 2026-11-18) | In **every module** the choice "kto widzi / edytuje" offers people **and roles** of the community (e.g. "everyone with the role Dziecko"); a person who gets a chosen role later gains access automatically |
 
 ---
@@ -175,9 +176,21 @@ Requested 2026-11-18; mock-ups approved first.
 - [ ] Extra activities marked "Dodaj do kalendarza" appear in the chosen calendars
 - [ ] Month view, day/week agenda, create/edit/delete, filter by person
 - [ ] Google Calendar: Google accounts connected in Ustawienia → Konto; for each community the person picks the Google calendar synchronized with it (see [Calendar](Modules/Calendar.md))
+- [ ] Later (owner's decision 2026-11-27): private event categories — up to 5 per person, visible only to that person, mainly for filtering (next to the community's up to 12 shared categories)
+- [ ] After v0.8 (owner's decision 2026-11-27): events shown in other communities — both Owners agree (receiving: off / after approval / on; sending: a role permission), only a member of both communities can share, the event stays LINKED (read-only there, follows changes, can be hidden), names of people outside the target community are hidden ("+N osób z …"). v0.8 prepares the data model only
+- [ ] To consider (owner, 2026-11-27): limits of categories (community + private) and colours — show all palette colours with used ones crossed out; above some number of people person colours probably have to give way (e.g. only categories / own colour). Needs a separate design
+- [ ] After v0.8 (owner, 2026-11-27): one "Czeka na Ciebie" hub for everything waiting for my action (calendar and timetable approvals, community requests, answers to my reports, new reports for the Platform Admin) — icon with a count in the Dashboard header, maybe a widget; people must not have to look for such places
 
 ### Stage 7 — School & Dashboard (v0.9)
 
+Direction (owner's decision 2026-12-02): everything about school is ONE module "Szkoła" — no separate school modules on the module bar. Work starts after Calendar (Stage 6): first the whole module is designed once (screens, sources, permissions, widgets, mock-ups approved by the owner), then it is delivered in small releases.
+
+- [ ] One module "Szkoła" with a tab per child and sections inside (timetable, lunches, grades, remarks, tests and homework, packing list)
+- [ ] Plan lekcji moves into Szkoła as one of its sections (the TIMETABLE module disappears from the module bar; permissions, widgets and people's settings are carried over)
+- [ ] School sources in one place ("Połączenia szkolne"): eduVulcan (already on the server since Stage 4) and e-Stołówka (loca.pl, new) — both connected on the AMBiFy server, not in vulcan_digest
+- [ ] Lunches from e-Stołówka: from the weekly menu image only the OBIAD column (soup + main course, without the blue diet rows) cut out per day and shown as an image (prototype works 2026-12-02); the whole week's image with zoom as a fallback; later the meal calendar (ordered / cancelled) and the balance per child
+- [ ] Grades and remarks from eduVulcan
+- [ ] Planned order of releases (owner, 2026-12-02): 0.9.0 skeleton + Plan lekcji moved in → 0.9.1 lunches → 0.9.2 grades and remarks → 0.9.3 tests, homework, packing list
 - [ ] Structured school summaries (tests, homework, reminders) from the same eduVulcan connection
 - [ ] School screen per child
 - [ ] Packing list (2026-11-18): what to pack for the next school day (from the timetable and extra activities), built on the Lists engine as one more list type — details and mock-ups approved first
