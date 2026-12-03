@@ -323,3 +323,15 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
 - **Przyczyna:** `FramedButton` (`features/timetable/DiaryScreens.kt:104`) to `OutlinedButton` z przezroczystym środkiem — zaprojektowany na ciemną kartę. Bez tapety tło ekranu jest ciemne, więc nie było tego widać; z tapetą (od 0.7.7) każdy taki przycisk poza kartą traci czytelność.
 - **02.12 Michał:** „przycisk to przycisk — musi być jakiś standard” → propozycja standardu: kanwa Standardy, plansza 9.
 - **Proponowana naprawa (pierwsza wersja):** `FramedButton` dostaje nieprzezroczysty środek w kolorze karty (na kartach bez zmian, bo kolor ten sam; poza kartą czytelny na każdej tapecie). Do tego (B-019/B-015) przyciski edytora przypięte w stopce nad klawiaturą. Sprawdzić inne przyciski z obrysem poza kartami.
+
+## B-027 · (numer zajęty w panelu PROD przez B-025)
+- Numer B-027 dostało w panelu zgłoszeń PROD zgłoszenie z B-025 („nieda się zmienić tcionki”). W rejestrze nie używać; kolejne numery od B-028.
+
+## B-028 · Panel 0.7.9: „Przyjęte jako B-.” zamiast nadanego numeru
+- **Zgłoszenie (oryginał):** z aplikacji PROD (Michał, Samsung SM-S928B, Android 17, wersja 0.7.9, ekran „Zgłoszenia”, 03.12 18:09, zrzut `docs/images/bledy/B-028.jpg`, zgłoszenie 9400723c):
+  > zobacz numeracje
+- **Zgłoszony:** 03.12.2026 (PROD 0.7.9 z serwerem 0.7.10)
+- **Status:** otwarty · analiza: dotyczy tylko starej 0.7.9 z nowym serwerem; w 0.7.10 nie występuje
+- **Co się dzieje:** w oknie „Przyjmij do rejestru” (0.7.9) pole numeru podpowiada samo „B-” (na PROD nie było jeszcze żadnego numeru). Po „Przyjmij” z tym „B-” dymek mówi „Przyjęte jako B-.”, a zgłoszenie dostaje B-027 — numer, którego w rejestrze nie było w planie (sprawa to B-025).
+- **Przyczyna:** serwer 0.7.10 (B-021) traktuje „B-” jak brak numeru i nadaje kolejny z licznika; aplikacja 0.7.9 pokazuje w dymku to, co wpisano, a nie numer z odpowiedzi serwera. Podpowiedź „B-” w 0.7.9 wynika z tego, że na PROD żadne zgłoszenie nie miało numeru.
+- **Proponowana naprawa:** nic w kodzie — 0.7.10 nie ma już pola numeru i dymek pokazuje numer od serwera („Przyjęte jako B-027.”). Po aktualizacji telefonu Michała problem znika. Zostaje kwestia przyjmowania z istniejącym numerem (sprawy już w rejestrze): w 0.7.10 nie da się go wpisać — do decyzji, czy dodać opcjonalne pole (B-021a / 0.7.11).
