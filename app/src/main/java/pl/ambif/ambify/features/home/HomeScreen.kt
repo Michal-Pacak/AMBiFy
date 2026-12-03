@@ -1,5 +1,7 @@
 package pl.ambif.ambify.features.home
 
+import pl.ambif.ambify.ui.components.AppButton
+import pl.ambif.ambify.ui.components.ButtonRole
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -164,7 +166,7 @@ fun HomeScreen(
     LaunchedEffect(communityId, needsTimetable, timetableRound) {
         if (needsTimetable && communityId.isNotEmpty()) {
             timetableAsked = System.currentTimeMillis()
-            timetable = loadTimetable(api, context, communityId)
+            timetable = loadTimetable(api, context, communityId, me?.permissions?.get(pl.ambif.ambify.shared.Action.TIMETABLE_LINK_VULCAN) == pl.ambif.ambify.shared.Mode.ALLOWED)
         }
     }
 
@@ -227,6 +229,7 @@ fun HomeScreen(
                         onSettings = { editing = Editing(widget, isNew = false) },
                         onOpen = { onOpenModule(ModuleId.TIMETABLE) },
                         modifier = modifier,
+                        myMemberId = me?.id,
                     )
                     WidgetType.LIST, WidgetType.MY_TASKS, WidgetType.DEADLINES, WidgetType.ACTIVE_LISTS -> pl.ambif.ambify.features.lists.ListsWidget(
                         widget = widget,
@@ -243,7 +246,7 @@ fun HomeScreen(
                     WidgetType.TOMORROW -> TomorrowWidget(
                         widget = widget, data = timetable, now = now, interactive = interactive,
                         onSettings = { editing = Editing(widget, isNew = false) },
-                        onOpen = { onOpenModule(ModuleId.TIMETABLE) }, modifier = modifier,
+                        onOpen = { onOpenModule(ModuleId.TIMETABLE) }, modifier = modifier, myMemberId = me?.id,
                     )
                     WidgetType.WEATHER -> WeatherWidget(
                         widget = widget, store = store, interactive = interactive,
@@ -376,30 +379,16 @@ fun HomeScreen(
     }
 }
 
-/** The outlined "Dodaj widget" below the widgets. */
+/** "Dodaj widget" below the widgets (B-026: an ordinary button). */
 @Composable
-private fun AddWidgetButton(onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .clip(RoundedCornerShape(26.dp))
-            .background(Luxury.GoldBase.copy(alpha = 0.08f))
-            .border(1.dp, Luxury.GoldLink, RoundedCornerShape(26.dp))
-            .clickable(role = Role.Button, onClick = onClick),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
-    ) {
-        Icon(AppIcons.Plus, contentDescription = null, tint = Luxury.GoldText, modifier = Modifier.size(20.dp))
-        Text("  Dodaj widget", fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Luxury.GoldText, fontFamily = pl.ambif.ambify.ui.theme.Luxury.HeadingFont)
-    }
-}
+private fun AddWidgetButton(onClick: () -> Unit) = AppButton("+  Dodaj widget", ButtonRole.NORMAL, Modifier.fillMaxWidth(), onClick = onClick)
 
 /**
  * This week and the next (Friday after lessons shows Monday), from the server or else from the phone's copy of
  * the timetable; fresh weeks also go to that copy.
  */
-private suspend fun loadTimetable(api: ServerApi, context: Context, communityId: String): TimetableData {
+/** [parent]: may switch the school silence, so the phones' sound symbol is loaded too. */
+private suspend fun loadTimetable(api: ServerApi, context: Context, communityId: String, parent: Boolean = false): TimetableData {
     val monday = Recurrences.mondayOf(LocalDate.now())
     val weeks = mutableListOf<pl.ambif.ambify.shared.TimetableWeek>()
     var offlineSince: Long? = null
@@ -414,5 +403,8 @@ private suspend fun loadTimetable(api: ServerApi, context: Context, communityId:
             offlineSince = minOf(offlineSince ?: saved.savedAt, saved.savedAt)
         }
     }
-    return TimetableData(weeks, offlineSince)
+    val silence = if (parent && offlineSince == null && weeks.any { w -> w.students.any { it.silent } }) {
+        runCatching { api.silence() }.getOrNull()
+    } else null
+    return TimetableData(weeks, offlineSince, silence)
 }

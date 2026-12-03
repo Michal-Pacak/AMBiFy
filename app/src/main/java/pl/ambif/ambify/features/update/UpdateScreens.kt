@@ -1,5 +1,7 @@
 package pl.ambif.ambify.features.update
 
+import pl.ambif.ambify.ui.components.AppButton
+import pl.ambif.ambify.ui.components.ButtonRole
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -74,29 +76,13 @@ class UpdateActions(
     val cancelNight: () -> Unit,
 )
 
-/** The gold "dalej" action, as wide as its text (the wide one is [pl.ambif.ambify.features.timetable.GoldButton]). */
+/** B-026: the main action, as wide as its text. */
 @Composable
-private fun GoldPill(label: String, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .height(48.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(Luxury.GoldFill)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 22.dp),
-        contentAlignment = Alignment.Center,
-    ) { Text(label, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Luxury.OnGold, fontFamily = pl.ambif.ambify.ui.theme.Luxury.HeadingFont) }
-}
+private fun GoldPill(label: String, onClick: () -> Unit) = AppButton(label, ButtonRole.MAIN, onClick = onClick)
 
+/** B-026: any other action ([gold] is no longer a different look). */
 @Composable
-private fun Framed(label: String, gold: Boolean, onClick: () -> Unit) {
-    OutlinedButton(
-        onClick = onClick,
-        border = BorderStroke(1.dp, if (gold) Luxury.GoldLink else Outline),
-        shape = RoundedCornerShape(24.dp),
-        modifier = Modifier.heightIn(min = 48.dp),
-    ) { Text(label, color = if (gold) Luxury.GoldText else Luxury.TextMuted, fontSize = 14.sp) }
-}
+private fun Framed(label: String, @Suppress("UNUSED_PARAMETER") gold: Boolean, onClick: () -> Unit) = AppButton(label, ButtonRole.NORMAL, onClick = onClick)
 
 @Composable
 private fun Muted(text: String) = Text(text, fontSize = 13.sp, lineHeight = 19.sp, color = Luxury.TextMuted)

@@ -115,8 +115,12 @@ internal fun WidgetSettingsWindow(
         Spacer(Modifier.height(4.dp))
         PopupButtons {
             if (frame.isNew) {
-                GoldButton("Dodaj na pulpit", enabled = ready, onClick = onSave)
-                FramedButton("Anuluj", gold = false, modifier = Modifier.fillMaxWidth(), onClick = frame.onDismiss)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FramedButton("Anuluj", modifier = Modifier.weight(1f), onClick = frame.onDismiss)
+                    Box(modifier = Modifier.weight(1f)) {
+                        GoldButton("Dodaj na pulpit", enabled = ready, onClick = onSave)
+                    }
+                }
             } else {
                 GoldButton("Zapisz", enabled = ready, onClick = onSave)
                 Box(

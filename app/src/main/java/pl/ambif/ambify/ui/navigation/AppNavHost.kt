@@ -119,6 +119,8 @@ fun AppNavHost(
     val update by updater.state.collectAsState()
     val updatePopup by updater.popupOpen.collectAsState()
     val pastSplash = currentDestination != null && currentDestination.route != AppDestination.Splash.route
+    // 0.7.10: on the student's phone, the request to allow "Do not disturb" for the school silence.
+    if (pastSplash && sessionState is SessionState.SignedIn) pl.ambif.ambify.features.timetable.SilenceAccessHost()
     if (pastSplash && updatePopup && update.hasNews()) {
         UpdatePopup(update, remember(updater) {
             UpdateActions(updater::installNow, updater::installAtNight, updater::closePopup, updater::cancelNight)
@@ -138,6 +140,8 @@ fun AppNavHost(
 
     Scaffold(
         modifier = modifier,
+        // B-024: the start screen is black edge to edge (also under Android's bars); the theme's colour only after it.
+        containerColor = if (pastSplash) androidx.compose.material3.MaterialTheme.colorScheme.background else androidx.compose.ui.graphics.Color.Black,
         topBar = { if (pastSplash) UpdateBadge(update, onClick = updater::openPopup) },
         bottomBar = {
             if (showNavigationBar) {
@@ -164,7 +168,11 @@ fun AppNavHost(
     ) { contentPadding ->
         // Screens are transparent: the Scaffold paints the background and the cards' rings go on this "water".
         // An own theme's wallpaper behind the screens and their "water".
-        pl.ambif.ambify.ui.theme.WallpaperLayer()
+        // B-024: no wallpaper on the start screen (black there); after it, the wallpaper fills the whole screen,
+        // also under Android's bars, dimmed the same everywhere (Michał 02.12).
+        if (pastSplash) pl.ambif.ambify.ui.theme.WallpaperLayer()
+        // B-024 (variant B): in landscape the side with Android's buttons is glass too, joined with the bar.
+        if (pastSplash && showNavigationBar) NavSideGlass()
         WaterLayer(modifier = Modifier.padding(contentPadding)) {
         // 0.7.9: "Zgłoś błąd" from any help (signed in only) and the app-wide bubble for its result.
         val signedIn = sessionState is SessionState.SignedIn

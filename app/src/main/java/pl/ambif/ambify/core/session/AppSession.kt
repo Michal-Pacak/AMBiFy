@@ -282,6 +282,7 @@ class AppSession(context: Context) {
     suspend fun refreshReminders() {
         val me = (_state.value as? SessionState.SignedIn)?.me ?: return
         if (_modules.value?.enabled?.contains(ModuleId.TIMETABLE) != true) return
+        runCatching { pl.ambif.ambify.modules.timetable.SilenceScheduler.setMe(appContext, me.id) }
         runCatching { ReminderScheduler.refresh(appContext, api, me.id) }
     }
 
@@ -311,6 +312,7 @@ class AppSession(context: Context) {
     }
 
     private fun clear() {
+        runCatching { pl.ambif.ambify.modules.timetable.SilenceScheduler.stop(appContext) }
         preferences.edit { clear() }
         TimetableCache.clear(appContext)
         pl.ambif.ambify.modules.timetable.TimetableRefreshWorker.cancel(appContext)

@@ -1,6 +1,10 @@
 package pl.ambif.ambify.features.timetable
 
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.background
+import pl.ambif.ambify.ui.components.AppButton
+import pl.ambif.ambify.ui.components.ButtonRole
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -118,14 +122,25 @@ internal fun ExtraFormScreen(
     var picker by remember { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf<Int?>(null) }
     var saving by remember { mutableStateOf(false) }
+    // B-015 + form standard (Standardy, board 10): what is missing is said under its field; "Zapisz" scrolls to the first one.
+    var tried by remember { mutableStateOf(false) }
+    val nameFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    val whoInView = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    val nameInView = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    val whenInView = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    val margin = androidx.compose.ui.geometry.Rect(0f, -180f, 1f, 160f)
 
     // Default recipient of a new reminder: the people of the activity (students with an account), else me.
     val defaultRecipients = students.filter { it.id in chosen }.mapNotNull { it.memberId }.ifEmpty { listOf(me.id) }
 
     fun save() {
-        if (name.isBlank()) return run { notice = "Wpisz nazwę zajęć." }
-        if (chosen.isEmpty()) return run { notice = "Wybierz, dla kogo są zajęcia." }
-        if (!end.isAfter(start)) return run { notice = "Koniec musi być po początku." }
+        tried = true
+        // The first missing field, from the top of the form.
+        when {
+            chosen.isEmpty() -> return run { scope.launch { whoInView.bringIntoView(margin) } }
+            name.isBlank() -> return run { scope.launch { nameInView.bringIntoView(margin); nameFocus.requestFocus() } }
+            !end.isAfter(start) -> return run { scope.launch { whenInView.bringIntoView(margin) } }
+        }
         val request = ExtraActivityRequest(
             studentIds = chosen.toList(),
             name = name.trim(),
@@ -157,14 +172,15 @@ internal fun ExtraFormScreen(
     }
 
     Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
+      Column(Modifier.fillMaxSize()) {
         Column(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             ScreenTitle(if (activity == null) "Nowe zajęcia dodatkowe" else "Zmień zajęcia", "", onBack, help = pl.ambif.ambify.ui.help.Help.EXTRAS)
             notice?.let { pl.ambif.ambify.ui.components.MessageBar(pl.ambif.ambify.ui.components.MessageKind.INFO, it) }
 
-            LuxuryCard(contentPadding = PaddingValues(14.dp), spacing = 10.dp) {
+            LuxuryCard(contentPadding = PaddingValues(14.dp), spacing = 10.dp, modifier = Modifier.bringIntoViewRequester(whoInView)) {
                 LuxurySectionTitle("DLA KOGO")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     (if (activity == null) allowed else students.filter { it.id == activity.studentId }).forEach { student ->
@@ -174,6 +190,7 @@ internal fun ExtraFormScreen(
                         }
                     }
                 }
+                if (tried && chosen.isEmpty()) pl.ambif.ambify.ui.components.FieldError("Wybierz, dla kogo są zajęcia.")
                 Text(
                     when (others) {
                         Mode.ALLOWED -> "Możesz dodawać zajęcia każdemu uczniowi."
@@ -183,17 +200,23 @@ internal fun ExtraFormScreen(
                     fontSize = 11.sp,
                     color = Luxury.Disabled,
                 )
-                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Nazwa zajęć") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(
+                    value = name, onValueChange = { name = it }, label = { Text("Nazwa zajęć") }, singleLine = true,
+                    isError = tried && name.isBlank(),
+                    modifier = Modifier.fillMaxWidth().focusRequester(nameFocus).bringIntoViewRequester(nameInView),
+                )
+                if (tried && name.isBlank()) pl.ambif.ambify.ui.components.FieldError("Wpisz nazwę zajęć.")
                 OutlinedTextField(value = place, onValueChange = { place = it }, label = { Text("Miejsce (opcjonalnie)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             }
 
-            LuxuryCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp), spacing = 4.dp) {
+            LuxuryCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp), spacing = 4.dp, modifier = Modifier.bringIntoViewRequester(whenInView)) {
                 Row(modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     LuxurySectionTitle("KIEDY", modifier = Modifier.width(52.dp))
                     FieldButton("${DayShort[date.dayOfWeek.value - 1]} ${date.dayMonth()}", Modifier.weight(1f)) { picker = "date" }
                     FieldButton(start.short(), Modifier.width(70.dp)) { picker = "start" }
                     FieldButton(end.short(), Modifier.width(70.dp)) { picker = "end" }
                 }
+                if (tried && !end.isAfter(start)) pl.ambif.ambify.ui.components.FieldError("Koniec musi być po początku.")
                 LuxuryDivider()
                 LinkRow("Powtarzanie", describe(rule, date)) { picker = "rule" }
             }
@@ -253,23 +276,19 @@ internal fun ExtraFormScreen(
                 }
             }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
-                    .clip(RoundedCornerShape(25.dp))
-                    .background(if (saving) Brushless else Luxury.GoldFill)
-                    .clickable(enabled = !saving) { save() },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    if (activity == null && chosen.size > 1) "Zapisz dla ${chosen.size} osób" else "Zapisz",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = Luxury.OnGold,
-                )
-            }
         }
+        // B-015: pinned under the form, right above the keyboard; "Anuluj" left, the main action right (B-026).
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            AppButton("Anuluj", ButtonRole.NORMAL, Modifier.weight(1f), onClick = onBack)
+            AppButton(
+                if (activity == null && chosen.size > 1) "Zapisz dla ${chosen.size} osób" else "Zapisz",
+                ButtonRole.MAIN, Modifier.weight(1f), busy = saving,
+            ) { save() }
+        }
+      }
     }
 
     when (picker) {
@@ -421,12 +440,13 @@ internal fun DateDialog(date: LocalDate, onDismiss: () -> Unit, onPick: (LocalDa
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            TextButton(onClick = {
+            AppButton("OK", ButtonRole.MAIN) {
                 state.selectedDateMillis?.let { onPick(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
                 onDismiss()
-            }) { Text("OK") }
+            }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Anuluj") } },
+        // Material's date window lays the buttons out itself: here they keep their own width.
+        dismissButton = { AppButton("Anuluj", ButtonRole.NORMAL, Modifier.padding(end = 8.dp), onClick = onDismiss) },
     ) { DatePicker(state = state) }
 }
 
@@ -439,12 +459,12 @@ internal fun TimeDialog(title: String, time: LocalTime, onDismiss: () -> Unit, o
         title = { Text(title) },
         text = { TimePicker(state = state) },
         confirmButton = {
-            TextButton(onClick = {
+            AppButton("OK", ButtonRole.MAIN, Modifier.fillMaxWidth()) {
                 onPick(LocalTime.of(state.hour, state.minute))
                 onDismiss()
-            }) { Text("OK") }
+            }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Anuluj") } },
+        dismissButton = { AppButton("Anuluj", ButtonRole.NORMAL, Modifier.fillMaxWidth(), onClick = onDismiss) },
     )
 }
 
@@ -523,9 +543,9 @@ internal fun RecurrenceDialog(initial: Recurrence, start: LocalDate, onDismiss: 
             Text("Pomijaj ferie i dni wolne (dni bez lekcji w Vulcanie)", fontSize = 14.sp)
         }
         PopupButtons {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) { Text("Anuluj") }
-                TextButton(onClick = { onDone(rule); onDismiss() }) { Text("Gotowe") }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppButton("Anuluj", ButtonRole.NORMAL, Modifier.weight(1f), onClick = onDismiss)
+                AppButton("Gotowe", ButtonRole.MAIN, Modifier.weight(1f)) { onDone(rule); onDismiss() }
             }
         }
     }
@@ -610,15 +630,13 @@ private fun ReminderDialog(
                 Chip(if (option == 1440) "dzień wcześniej" else beforeLabel(option), minutes == option) { minutes = option }
             }
         }
+        // B-026: deleting is not next to saving — it is at the end of the content.
+        onDelete?.let { delete -> AppButton("Usuń przypomnienie", ButtonRole.DANGER, Modifier.fillMaxWidth().padding(top = 6.dp), onClick = delete) }
         PopupButtons {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                onDelete?.let { delete ->
-                    TextButton(onClick = delete) { Text("Usuń", color = Luxury.TextMuted) }
-                    Box(modifier = Modifier.weight(1f))
-                }
-                TextButton(onClick = onDismiss) { Text("Anuluj") }
-                TextButton(onClick = { if (who.isNotEmpty()) onDone(who.map { Reminder(it, kind, minutes) }) }, enabled = who.isNotEmpty()) {
-                    Text(if (existing == null) "Dodaj" else "Zapisz")
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppButton("Anuluj", ButtonRole.NORMAL, Modifier.weight(1f), onClick = onDismiss)
+                AppButton(if (existing == null) "Dodaj" else "Zapisz", ButtonRole.MAIN, Modifier.weight(1f), enabled = who.isNotEmpty()) {
+                    onDone(who.map { Reminder(it, kind, minutes) })
                 }
             }
         }

@@ -36,13 +36,20 @@ val Typography = Typography(
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
 fun headingFamily(font: ThemeFont): FontFamily = when (font) {
     ThemeFont.DEFAULT -> FontFamily.Default
-    ThemeFont.ORBITRON -> FontFamily(
+    // 0.7.10 (Michał 02.12, Standardy plansza 11): every theme font has all Polish letters and Cyrillic (Ukrainian).
+    // Neon: Tektur instead of Orbitron, Kod: JetBrains Mono instead of Share Tech Mono (both OFL, licenses in assets).
+    ThemeFont.TEKTUR -> FontFamily(
         androidx.compose.ui.text.font.Font(
-            pl.ambif.ambify.R.font.orbitron, FontWeight.Medium,
-            variationSettings = androidx.compose.ui.text.font.FontVariation.Settings(androidx.compose.ui.text.font.FontVariation.weight(600)),
+            pl.ambif.ambify.R.font.tektur, FontWeight.Medium,
+            variationSettings = androidx.compose.ui.text.font.FontVariation.Settings(androidx.compose.ui.text.font.FontVariation.weight(700)),
         ),
     )
-    ThemeFont.MONO -> FontFamily(androidx.compose.ui.text.font.Font(pl.ambif.ambify.R.font.share_tech_mono))
+    ThemeFont.MONO -> FontFamily(
+        androidx.compose.ui.text.font.Font(
+            pl.ambif.ambify.R.font.jetbrains_mono, FontWeight.Medium,
+            variationSettings = androidx.compose.ui.text.font.FontVariation.Settings(androidx.compose.ui.text.font.FontVariation.weight(700)),
+        ),
+    )
     ThemeFont.RUSSO -> FontFamily(androidx.compose.ui.text.font.Font(pl.ambif.ambify.R.font.russo_one))
 }
 

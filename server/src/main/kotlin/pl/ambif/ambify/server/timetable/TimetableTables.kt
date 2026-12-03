@@ -11,6 +11,9 @@ object Students : Table("students") {
     val clazz = text("clazz")
     val memberId = text("member_id").nullable()
     val createdAt = long("created_at")
+    /** V019: school silence for the phones of [memberId], and who switched it on (a name). */
+    val silent = bool("silent")
+    val silencedBy = text("silenced_by").nullable()
     override val primaryKey = PrimaryKey(id)
 }
 
@@ -70,4 +73,25 @@ object DiaryPupils : Table("diary_pupils") {
     val studentId = text("student_id")
     val school = text("school")
     override val primaryKey = PrimaryKey(connectionId, pupilKey)
+}
+
+/** V019: a phone (device session) of a student's account: may AMBiFy silence it, when it last reported. */
+object SilencePhones : Table("school_silence_phones") {
+    val sessionId = text("session_id")
+    val userId = text("user_id")
+    val allowed = bool("allowed")
+    /** The phone was in the school silence when it reported. */
+    val quiet = bool("quiet")
+    val seenAt = long("seen_at")
+    override val primaryKey = PrimaryKey(sessionId)
+}
+
+/** V019: a time the student switched the school silence off on a phone. */
+object SilenceOffs : Table("school_silence_offs") {
+    val sessionId = text("session_id")
+    val userId = text("user_id")
+    val offAt = long("off_at")
+    val onAt = long("on_at").nullable()
+    val untilAt = long("until_at").nullable()
+    override val primaryKey = PrimaryKey(sessionId, offAt)
 }

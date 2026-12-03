@@ -159,6 +159,9 @@ fun LuxuryPopup(
                     footer?.invoke(this)
                     pinned.forEach { it.content.value(this) }
                 }
+            } else if (scroll.maxValue > 0) {
+                // B-020: a long popup without buttons also shows that there is more below (the circle's window).
+                Column(Modifier.padding(bottom = 8.dp)) { MoreBelow(scroll.canScrollForward) }
             }
         }
     }
@@ -184,12 +187,13 @@ fun LuxuryAlertDialog(
             androidx.compose.material3.ProvideTextStyle(androidx.compose.ui.text.TextStyle(fontSize = 15.sp, color = Luxury.Text)) { it() }
         }
         PopupButtons {
+            // B-026: "Anuluj" on the left, the main action on the right, sharing the width equally.
             androidx.compose.foundation.layout.Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, androidx.compose.ui.Alignment.End),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                dismissButton?.invoke()
-                confirmButton()
+                dismissButton?.let { androidx.compose.foundation.layout.Box(Modifier.weight(1f)) { it() } }
+                androidx.compose.foundation.layout.Box(Modifier.weight(1f)) { confirmButton() }
             }
         }
     }

@@ -101,3 +101,7 @@ state "$R5" "naprawione (0.7.80 już wyszła)" '{"status":"IN_FIX","fixedIn":"0.
 R6=$(report "$TO" seed-r6 false 0 "Na liście przy pozycji jest tylko spinacz zamiast zdjęcia." "Lista")
 state "$R6" wyjaśnione '{"status":"EXPLAINED","explanation":"Tak ma działać: na liście widać spinacz, a zdjęcie otwiera się po stuknięciu w pozycję."}'
 rm -rf "$TMP"
+
+# B-026 (0.7.10): zdjęcie kręgu „Społeczność testowa”, żeby dało się sprawdzić „Usuń awatar” z pytaniem.
+curl -s -o /dev/null -X PUT $B/family/avatar -H "Authorization: Bearer $T" -H 'Content-Type: image/jpeg' \
+    --data-binary @"$(dirname "$0")/seed/circle-photo.jpg"

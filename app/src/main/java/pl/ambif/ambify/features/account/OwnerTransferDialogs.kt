@@ -199,17 +199,21 @@ fun DeleteCommunityDialog(community: CommunitySummary, onDismiss: () -> Unit, ou
         )
         if (tried && !same) FieldError("Wpisz dokładnie: ${community.name}")
         PopupButtons {
-            DangerButton("Usuń krąg", {
-                tried = true
-                if (same) {
-                    session.attempt(scope, outcome) {
-                        deleteCommunity(community.id, name)
-                        onDismiss()
-                        outcome(MessageKind.SUCCESS, "Usunięto krąg", community.name)
-                    }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FramedButton("Anuluj", modifier = Modifier.weight(1f), onClick = onDismiss)
+                Box(modifier = Modifier.weight(1f)) {
+                    DangerButton("Usuń krąg", {
+                        tried = true
+                        if (same) {
+                            session.attempt(scope, outcome) {
+                                deleteCommunity(community.id, name)
+                                onDismiss()
+                                outcome(MessageKind.SUCCESS, "Usunięto krąg", community.name)
+                            }
+                        }
+                    })
                 }
-            })
-            FramedButton("Anuluj", gold = false, modifier = Modifier.fillMaxWidth(), onClick = onDismiss)
+            }
         }
     }
 }
@@ -226,15 +230,19 @@ fun LeaveCommunityDialog(community: CommunitySummary, onDismiss: () -> Unit, out
             "Do jej list, planów i Pulpitu. Wrócisz tylko z nowym kodem zaproszenia od Ownera lub Admina.",
         )
         PopupButtons {
-            DangerButton("Opuść krąg", {
-                session.attempt(scope, outcome) {
-                    leaveCommunity(community.id)
-                    onDismiss()
-                    val now = (state.value as? pl.ambif.ambify.core.session.SessionState.SignedIn)?.me?.familyName
-                    outcome(MessageKind.SUCCESS, "Opuszczono „${community.name}”", now?.let { "Jesteś w: $it" }.orEmpty())
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FramedButton("Anuluj", modifier = Modifier.weight(1f), onClick = onDismiss)
+                Box(modifier = Modifier.weight(1f)) {
+                    DangerButton("Opuść krąg", {
+                        session.attempt(scope, outcome) {
+                            leaveCommunity(community.id)
+                            onDismiss()
+                            val now = (state.value as? pl.ambif.ambify.core.session.SessionState.SignedIn)?.me?.familyName
+                            outcome(MessageKind.SUCCESS, "Opuszczono „${community.name}”", now?.let { "Jesteś w: $it" }.orEmpty())
+                        }
+                    })
                 }
-            })
-            FramedButton("Anuluj", gold = false, modifier = Modifier.fillMaxWidth(), onClick = onDismiss)
+            }
         }
     }
 }

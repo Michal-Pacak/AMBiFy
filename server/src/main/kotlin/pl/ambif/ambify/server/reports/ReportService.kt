@@ -24,6 +24,7 @@ import pl.ambif.ambify.server.accounts.notFound
 import pl.ambif.ambify.shared.MyReport
 import pl.ambif.ambify.shared.NewReport
 import pl.ambif.ambify.shared.PlatformReport
+import pl.ambif.ambify.shared.ReportKind
 import pl.ambif.ambify.shared.ReportPaths
 import pl.ambif.ambify.shared.ReportRules
 import pl.ambif.ambify.shared.ReportStatus
@@ -53,7 +54,16 @@ object BugReports : Table("bug_reports") {
     val number = text("number").nullable()
     val fixedIn = text("fixed_in").nullable()
     val explanation = text("explanation").nullable()
+    /** V018: BUG / IDEA, set by the team. */
+    val kind = text("kind").nullable()
     override val primaryKey = PrimaryKey(id)
+}
+
+/** V001's key-value table; V018 keeps the next register number in it ("next_bug_number"). */
+object ServerInfo : Table("server_info") {
+    val key = text("key")
+    val value = text("value")
+    override val primaryKey = PrimaryKey(key)
 }
 
 object BugReportHistory : Table("bug_report_history") {
@@ -67,6 +77,8 @@ object BugReportHistory : Table("bug_report_history") {
  * Bug reports (0.7.9). [releasedVersion] is the newest published app: a report "W naprawie" in that version or an
  * older one becomes "Naprawione" by itself.
  */
+private const val NEXT_NUMBER = "next_bug_number"
+
 class ReportService(
     private val database: Database,
     private val accounts: AccountService,
@@ -158,60 +170,86 @@ class ReportService(
             .associate { it[Users.id] to it[Users.name] }
         val circles = Organizations.selectAll().where { Organizations.id inList rows.mapNotNull { it[BugReports.organizationId] }.distinct() }
             .associate { it[Organizations.id] to it[Organizations.name] }
-        rows.map { row ->
-            PlatformReport(
-                report = mine(row),
-                reporterName = names[row[BugReports.userId]] ?: "?",
-                circle = row[BugReports.organizationId]?.let { circles[it] },
-                appVersion = row[BugReports.appVersion],
-                appCode = row[BugReports.appCode],
-                phone = row[BugReports.phone],
-                android = row[BugReports.android],
-                kids = row[BugReports.kids],
-                network = row[BugReports.network],
-                number = row[BugReports.number],
-            )
-        }
+        rows.map { row -> platform(row, names, circles) }
     }
 
-    fun update(session: UserSession, reportId: String, change: ReportUpdate) {
-        transaction(database) {
-            requireAdmin(session)
-            row(reportId)
-            val now = clock()
-            when (change.status) {
-                ReportStatus.SENT, ReportStatus.FIXED ->
-                    throw ApiException(HttpStatusCode.BadRequest, "invalid_request", "Ten stan ustawia się sam.")
-                ReportStatus.ACCEPTED -> {
-                    val number = change.number?.trim()?.uppercase()?.takeIf { Regex("B-\\d{3,}").matches(it) }
-                        ?: throw ApiException(HttpStatusCode.BadRequest, "bad_number", "Numer ma postać B-007.")
-                    BugReports.update({ BugReports.id eq reportId }) {
-                        it[status] = change.status.name; it[statusAt] = now; it[BugReports.number] = number
-                        it[fixedIn] = null; it[explanation] = null
-                    }
-                    step(reportId, change.status, now, null)
+    private fun platform(row: ResultRow, names: Map<String, String>, circles: Map<String, String>) = PlatformReport(
+        report = mine(row),
+        reporterName = names[row[BugReports.userId]] ?: "?",
+        circle = row[BugReports.organizationId]?.let { circles[it] },
+        appVersion = row[BugReports.appVersion],
+        appCode = row[BugReports.appCode],
+        phone = row[BugReports.phone],
+        android = row[BugReports.android],
+        kids = row[BugReports.kids],
+        network = row[BugReports.network],
+        number = row[BugReports.number],
+        kind = row[BugReports.kind]?.let { runCatching { ReportKind.valueOf(it) }.getOrNull() },
+    )
+
+    /** Changes a report and answers with it as the panel shows it (with the number the server gave). */
+    fun update(session: UserSession, reportId: String, change: ReportUpdate): PlatformReport = transaction(database) {
+        requireAdmin(session)
+        row(reportId)
+        val now = clock()
+        change.kind?.let { kind -> BugReports.update({ BugReports.id eq reportId }) { it[BugReports.kind] = kind.name } }
+        when (change.status) {
+            null -> if (change.kind == null) throw ApiException(HttpStatusCode.BadRequest, "invalid_request", "Nieprawidłowe dane.")
+            ReportStatus.SENT, ReportStatus.FIXED ->
+                throw ApiException(HttpStatusCode.BadRequest, "invalid_request", "Ten stan ustawia się sam.")
+            ReportStatus.ACCEPTED -> {
+                // B-021: one tap — the server gives the next number. A 0.7.9 phone still sends one: kept, counter moves on.
+                val given = change.number?.trim()?.uppercase()?.takeIf { it.isNotEmpty() && it != "B-" }
+                val number = given?.let { it.takeIf { n -> Regex("B-\\d{3,}").matches(n) } ?: throw ApiException(HttpStatusCode.BadRequest, "bad_number", "Numer ma postać B-007.") }
+                    ?: row(reportId)[BugReports.number]
+                    ?: nextNumber()
+                bumpCounter(number)
+                BugReports.update({ BugReports.id eq reportId }) {
+                    it[status] = ReportStatus.ACCEPTED.name; it[statusAt] = now; it[BugReports.number] = number
+                    it[fixedIn] = null; it[explanation] = null
                 }
-                ReportStatus.IN_FIX -> {
-                    val version = change.fixedIn?.trim()?.takeIf { Regex("\\d+(\\.\\d+){1,3}").matches(it) }
-                        ?: throw ApiException(HttpStatusCode.BadRequest, "bad_version", "Wpisz wersję z naprawą, np. 0.7.9.")
-                    BugReports.update({ BugReports.id eq reportId }) {
-                        it[status] = change.status.name; it[statusAt] = now; it[fixedIn] = version; it[explanation] = null
-                    }
-                    step(reportId, change.status, now, version)
-                }
-                ReportStatus.EXPLAINED -> {
-                    val text = change.explanation?.trim().orEmpty()
-                    if (text.length < ReportRules.MIN_EXPLANATION) {
-                        throw ApiException(HttpStatusCode.BadRequest, "no_explanation", "Napisz, dlaczego to nie błąd.")
-                    }
-                    BugReports.update({ BugReports.id eq reportId }) {
-                        it[status] = change.status.name; it[statusAt] = now; it[fixedIn] = null
-                        it[explanation] = text.take(ReportRules.MAX_EXPLANATION)
-                    }
-                    step(reportId, change.status, now, null)
-                }
+                step(reportId, ReportStatus.ACCEPTED, now, null)
             }
-            settleReleased()
+            ReportStatus.IN_FIX -> {
+                val version = change.fixedIn?.trim()?.takeIf { Regex("\\d+(\\.\\d+){1,3}").matches(it) }
+                    ?: throw ApiException(HttpStatusCode.BadRequest, "bad_version", "Wpisz wersję z naprawą, np. 0.7.9.")
+                BugReports.update({ BugReports.id eq reportId }) {
+                    it[status] = ReportStatus.IN_FIX.name; it[statusAt] = now; it[fixedIn] = version; it[explanation] = null
+                }
+                step(reportId, ReportStatus.IN_FIX, now, version)
+            }
+            ReportStatus.REJECTED -> {
+                // 0.7.10: the comment is optional; written, the reporter sees it, else just "Odrzucone".
+                val text = change.explanation?.trim()?.take(ReportRules.MAX_EXPLANATION)?.ifEmpty { null }
+                BugReports.update({ BugReports.id eq reportId }) {
+                    it[status] = ReportStatus.REJECTED.name; it[statusAt] = now; it[fixedIn] = null; it[explanation] = text
+                }
+                step(reportId, ReportStatus.REJECTED, now, null)
+            }
+        }
+        settleReleased()
+        val fresh = row(reportId)
+        val name = Users.selectAll().where { Users.id eq fresh[BugReports.userId] }.singleOrNull()?.get(Users.name)
+        val circle = fresh[BugReports.organizationId]?.let { id ->
+            Organizations.selectAll().where { Organizations.id eq id }.singleOrNull()?.get(Organizations.name)
+        }
+        platform(fresh, mapOf(fresh[BugReports.userId] to (name ?: "?")), circle?.let { mapOf(fresh[BugReports.organizationId]!! to it) }.orEmpty())
+    }
+
+    /** The next free B-NNN from the counter (V018). Must run in a transaction. */
+    private fun nextNumber(): String {
+        val next = ServerInfo.selectAll().where { ServerInfo.key eq NEXT_NUMBER }.singleOrNull()?.get(ServerInfo.value)?.toIntOrNull() ?: 27
+        return "B-%03d".format(next)
+    }
+
+    /** After [number] is given, the counter points past it (a typed number may jump ahead). */
+    private fun bumpCounter(number: String) {
+        val used = number.removePrefix("B-").toIntOrNull() ?: return
+        val current = ServerInfo.selectAll().where { ServerInfo.key eq NEXT_NUMBER }.singleOrNull()?.get(ServerInfo.value)?.toIntOrNull()
+        if (current == null) {
+            ServerInfo.insert { it[key] = NEXT_NUMBER; it[value] = (used + 1).toString() }
+        } else if (used + 1 > current) {
+            ServerInfo.update({ ServerInfo.key eq NEXT_NUMBER }) { it[value] = (used + 1).toString() }
         }
     }
 

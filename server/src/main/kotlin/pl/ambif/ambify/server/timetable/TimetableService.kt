@@ -44,7 +44,14 @@ import pl.ambif.ambify.shared.Recurrence
 import pl.ambif.ambify.shared.Recurrences
 import pl.ambif.ambify.shared.Reminder
 import pl.ambif.ambify.shared.ReminderKind
+import pl.ambif.ambify.shared.SilenceOff
+import pl.ambif.ambify.shared.SilencePhone
+import pl.ambif.ambify.shared.SilenceReport
 import pl.ambif.ambify.shared.Student
+import pl.ambif.ambify.shared.StudentSilence
+import pl.ambif.ambify.server.accounts.Sessions
+import org.jetbrains.exposed.v1.core.greaterEq
+import org.jetbrains.exposed.v1.core.less
 import pl.ambif.ambify.shared.TimetableWeek
 import pl.ambif.ambify.server.timetable.diary.DiaryException
 import pl.ambif.ambify.server.timetable.diary.DiaryPupilData
@@ -266,9 +273,12 @@ class TimetableService(
             Recurrences.occurrences(LocalDate.parse(activity.startDate), activity.recurrence, monday, sunday, schoolFree)
                 .map { Occurrence(activity.id, it.toString()) }
         }
-        val connected = DiaryConnections.selectAll().where { DiaryConnections.organizationId eq membership.organizationId }.count() > 0
+        val connections = DiaryConnections.selectAll().where { DiaryConnections.organizationId eq membership.organizationId }.toList()
+        val connected = connections.isNotEmpty()
         val linkers = if (connected) emptyList() else accounts.membersAllowed(membership.organizationId, Action.TIMETABLE_LINK_VULCAN)
-        TimetableWeek(monday.toString(), students, lessons, activities, occurrences, connected, linkers)
+        // B-014 pkt 3: the oldest good update — one late diary is enough for the plan to be possibly old.
+        val syncedAt = connections.mapNotNull { it[DiaryConnections.lastSyncAt] }.minOrNull()
+        TimetableWeek(monday.toString(), students, lessons, activities, occurrences, connected, linkers, syncedAt)
     }
 
     /**
@@ -332,8 +342,88 @@ class TimetableService(
         if (memberId != null && accounts.membersOf(membership.organizationId).none { it[Users.id] == memberId }) {
             throw ApiException(HttpStatusCode.BadRequest, "not_member", "Ta osoba nie należy do kręgu.")
         }
-        Students.update({ Students.id eq studentId }) { it[Students.memberId] = memberId }
+        val before = Students.selectAll().where { Students.id eq studentId }.single()[Students.memberId]
+        Students.update({ Students.id eq studentId }) {
+            it[Students.memberId] = memberId
+            // Another account: the school silence was set for the old one's phones, so it starts switched off.
+            if (before != memberId) {
+                it[silent] = false
+                it[silencedBy] = null
+            }
+        }
         students(membership.organizationId)
+    }
+
+    /**
+     * School silence on or off for a student; needs the same right as linking students with accounts, and the
+     * student must have an account (the silence works on that account's phones).
+     */
+    fun setSilence(session: UserSession, studentId: String, enabled: Boolean): List<Student> = transaction(database) {
+        val membership = accounts.requireAction(session, Action.TIMETABLE_LINK_VULCAN)
+        val row = Students.selectAll().where { (Students.id eq studentId) and (Students.organizationId eq membership.organizationId) }
+            .singleOrNull() ?: throw ApiException(HttpStatusCode.NotFound, "not_found", "Nie znaleziono.")
+        if (enabled && row[Students.memberId] == null) {
+            throw ApiException(HttpStatusCode.BadRequest, "no_account", "Najpierw przypisz uczniowi konto AMBiFy.")
+        }
+        Students.update({ Students.id eq studentId }) {
+            it[silent] = enabled
+            it[silencedBy] = if (enabled) membership.user[Users.name] else null
+        }
+        students(membership.organizationId)
+    }
+
+    /** The phones of the students' accounts that reported, with the last 7 days' offs (for the timetable settings). */
+    fun silence(session: UserSession): List<StudentSilence> = transaction(database) {
+        val membership = accounts.requireAction(session, Action.TIMETABLE_LINK_VULCAN)
+        val weekAgo = clock() - 7L * 24 * 60 * 60 * 1000
+        students(membership.organizationId).filter { it.memberId != null }.map { student ->
+            // Only phones still signed in: a phone signed out (or forgotten after 90 days) drops off the list.
+            val phones = SilencePhones.join(Sessions, org.jetbrains.exposed.v1.core.JoinType.INNER, SilencePhones.sessionId, Sessions.id)
+                .selectAll().where { SilencePhones.userId eq student.memberId!! }
+                .orderBy(Sessions.createdAt)
+                .map { phone ->
+                    val offs = SilenceOffs.selectAll()
+                        .where { (SilenceOffs.sessionId eq phone[SilencePhones.sessionId]) and (SilenceOffs.offAt greaterEq weekAgo) }
+                        .orderBy(SilenceOffs.offAt, org.jetbrains.exposed.v1.core.SortOrder.DESC)
+                        .map { SilenceOff(it[SilenceOffs.offAt], it[SilenceOffs.onAt], it[SilenceOffs.untilAt]) }
+                    SilencePhone(phone[Sessions.deviceName], phone[SilencePhones.allowed], phone[SilencePhones.seenAt], offs, phone[SilencePhones.quiet])
+                }
+            StudentSilence(student.id, phones)
+        }
+    }
+
+    /** A phone reports whether it may be silenced and when the student switched the silence off (kept 30 days). */
+    fun reportSilence(session: UserSession, report: SilenceReport) {
+        transaction(database) {
+            val now = clock()
+            val updated = SilencePhones.update({ SilencePhones.sessionId eq session.sessionId }) {
+                it[allowed] = report.allowed
+                it[quiet] = report.quiet
+                it[seenAt] = now
+            }
+            if (updated == 0) SilencePhones.insert {
+                it[sessionId] = session.sessionId
+                it[userId] = session.userId
+                it[allowed] = report.allowed
+                it[quiet] = report.quiet
+                it[seenAt] = now
+            }
+            for (off in report.offs.take(50)) {
+                val changed = SilenceOffs.update({ (SilenceOffs.sessionId eq session.sessionId) and (SilenceOffs.offAt eq off.offAt) }) {
+                    it[onAt] = off.onAt
+                    it[untilAt] = off.until
+                }
+                if (changed == 0) SilenceOffs.insert {
+                    it[sessionId] = session.sessionId
+                    it[userId] = session.userId
+                    it[offAt] = off.offAt
+                    it[onAt] = off.onAt
+                    it[untilAt] = off.until
+                }
+            }
+            val monthAgo = now - 30L * 24 * 60 * 60 * 1000
+            SilenceOffs.deleteWhere { offAt less monthAgo }
+        }
     }
 
     /** AMBiFy TEST: the timetable granted to the test Owner's community; the lessons come from connecting eduVulcan. */
@@ -382,7 +472,10 @@ class TimetableService(
             val member = row[Students.memberId]?.let(members::get)
             val avatar = member?.let { with(accounts) { it.memberAvatar(it[Users.name]) } }
                 ?: Avatar(Avatars.initials(row[Students.name]), Avatars.PALETTE[Math.floorMod(row[Students.name].hashCode(), Avatars.PALETTE.size)], AvatarShape.CIRCLE)
-            Student(row[Students.id], row[Students.name], row[Students.clazz], member?.get(Users.id), avatar)
+            Student(
+                row[Students.id], row[Students.name], row[Students.clazz], member?.get(Users.id), avatar,
+                silent = row[Students.silent] && member != null, silencedBy = row[Students.silencedBy],
+            )
         }
     }
 

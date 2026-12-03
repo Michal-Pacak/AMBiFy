@@ -1,5 +1,10 @@
 package pl.ambif.ambify.features.settings
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Box
+import pl.ambif.ambify.ui.theme.LuxuryPopup
+import pl.ambif.ambify.ui.components.AppButton
+import pl.ambif.ambify.ui.components.ButtonRole
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -117,7 +122,7 @@ fun CommunitiesScreen(onBack: () -> Unit, onOpen: (communityId: String, Communit
         }
         Column {
             ButtonsRow {
-                FilledTonalButton(onClick = {
+                AppButton("+ Załóż nową", ButtonRole.NORMAL, onClick = {
                     dialog = AccountDialog.Input(
                         title = "Nowy krąg",
                         label = "Nazwa kręgu",
@@ -129,8 +134,8 @@ fun CommunitiesScreen(onBack: () -> Unit, onOpen: (communityId: String, Communit
                         notice = "Założono krąg $name."
                         dialog = null
                     }
-                }) { Text("+ Załóż nową") }
-                FilledTonalButton(onClick = {
+                })
+                AppButton("+ Dołącz z kodem", ButtonRole.NORMAL, onClick = {
                     dialog = AccountDialog.Input(
                         title = "Dołącz do kręgu",
                         label = "Kod zaproszenia",
@@ -142,7 +147,7 @@ fun CommunitiesScreen(onBack: () -> Unit, onOpen: (communityId: String, Communit
                         notice = "Dołączono do kręgu ${(session.state.value as? SessionState.SignedIn)?.me?.familyName ?: ""}."
                         dialog = null
                     }
-                }) { Text("+ Dołącz z kodem") }
+                })
             }
         }
     }
@@ -184,21 +189,6 @@ fun CommunitiesScreen(onBack: () -> Unit, onOpen: (communityId: String, Communit
                 selectedId = null
                 avatarFor = community.id
             },
-            onRename = {
-                selectedId = null
-                dialog = AccountDialog.Input(
-                    title = "Zmień nazwę kręgu",
-                    label = "Nowa nazwa",
-                    info = null,
-                    action = "Zapisz",
-                    code = false,
-                ) { name ->
-                    session.api.forCommunity(community.id).renameCommunity(name)
-                    session.refreshProfile()
-                    notice = "Nowa nazwa: $name."
-                    dialog = null
-                }
-            },
             onLeave = {
                 selectedId = null
                 if (community.role.owner) {
@@ -214,7 +204,21 @@ fun CommunitiesScreen(onBack: () -> Unit, onOpen: (communityId: String, Communit
 
     avatarFor?.let { id ->
         val community = me.communities.firstOrNull { it.id == id }
-        if (community != null) CircleAvatarDialog(community, session, onNotice = { notice = it }) { avatarFor = null }
+        if (community != null) CircleAvatarDialog(community, session, onNotice = { notice = it }, onRename = {
+            avatarFor = null
+            dialog = AccountDialog.Input(
+                title = "Zmień nazwę kręgu",
+                label = "Nowa nazwa",
+                info = null,
+                action = "Zapisz",
+                code = false,
+            ) { name ->
+                session.api.forCommunity(community.id).renameCommunity(name)
+                session.refreshProfile()
+                notice = "Nowa nazwa: $name."
+                dialog = null
+            }
+        }) { avatarFor = null }
     }
     handOver?.let { (community, leave) ->
         HandOverDialog(community, leave, onDismiss = { handOver = null }, outcome = { _, title, text -> notice = listOf(title, text).filter { it.isNotBlank() }.joinToString(". ") })
@@ -238,69 +242,68 @@ private fun CommunityPopup(
     onOpen: (CommunitySection) -> Unit,
     onGoogle: () -> Unit,
     onMakeCurrent: () -> Unit,
-    onRename: () -> Unit,
     onAvatar: () -> Unit,
     onHandOver: () -> Unit,
     onLeave: () -> Unit,
 ) {
     val owner = community.role.owner
     val can = { action: Action -> permissions[action] == Mode.ALLOWED }
-    Dialog(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .shadow(24.dp, LuxuryCardShape, ambientColor = Color.Black, spotColor = Color.Black)
-                .clip(LuxuryCardShape)
-                .background(Luxury.PopupBrush)
-                .border(1.dp, Luxury.PopupBorderBrush, LuxuryCardShape)
-                .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 10.dp),
-        ) {
+    // B-020 (Kalendarz, board 10): the header stays, the middle scrolls (the "more below" arrow as in other
+    // windows); the actions in 3 groups, the "for good" ones at the very end, set apart.
+    LuxuryPopup(
+        onDismiss = onDismiss,
+        header = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PersonAvatar(me.name, community.avatar, size = 46.dp, zoom = AvatarZoom.HOLD)
+                pl.ambif.ambify.ui.components.CircleBadge(community.name, community.circle, size = 46.dp)
                 Column {
                     Text(community.name, style = MaterialTheme.typography.titleLarge)
                     Text("Twoja rola: ${community.role.label()}", style = MaterialTheme.typography.bodyMedium, color = Luxury.GoldText)
                 }
             }
-            LuxurySectionTitle("Co możesz zrobić", modifier = Modifier.padding(top = 14.dp, bottom = 2.dp))
+        },
+        footer = null,
+    ) {
+        Column {
+            LuxurySectionTitle("Ludzie", modifier = Modifier.padding(bottom = 2.dp))
             val manages = can(Action.ASSIGN_ROLES) || can(Action.REMOVE_MEMBERS)
-            PopupAction(if (manages) "Członkowie" else "Członkowie (podgląd)") { onOpen(CommunitySection.MEMBERS) }
+            PopupAction("Członkowie", detail = if (manages) null else "podgląd") { onOpen(CommunitySection.MEMBERS) }
             if (can(Action.INVITE)) {
                 LuxuryDivider()
                 PopupAction("Zaproszenia") { onOpen(CommunitySection.INVITATIONS) }
             }
             if (requests > 0) {
                 LuxuryDivider()
-                PopupAction("Prośby do zatwierdzenia", trailing = requests.toString(), color = Luxury.GoldText) { onOpen(CommunitySection.REQUESTS) }
+                PopupAction("Prośby do zatwierdzenia", count = requests) { onOpen(CommunitySection.REQUESTS) }
             }
+
+            LuxurySectionTitle("Krąg", modifier = Modifier.padding(top = 14.dp, bottom = 2.dp))
+            PopupAction("Moduły", detail = if (can(Action.SWITCH_MODULES)) null else "podgląd") { onOpen(CommunitySection.MODULES) }
             LuxuryDivider()
-            PopupAction(if (can(Action.SWITCH_MODULES)) "Moduły" else "Moduły (podgląd)") { onOpen(CommunitySection.MODULES) }
+            PopupAction(if (owner) "Role i uprawnienia" else "Uprawnienia ról", detail = if (owner) null else "podgląd") { onOpen(CommunitySection.PERMISSIONS) }
             LuxuryDivider()
-            PopupAction(if (owner) "Role i uprawnienia" else "Uprawnienia ról (podgląd)") { onOpen(CommunitySection.PERMISSIONS) }
-            LuxuryDivider()
-            PopupAction("Wygląd", detail = "motyw tego kręgu i Twój wybór") { onOpen(CommunitySection.LOOK) }
+            PopupAction("Wygląd", detail = "motyw kręgu i Twój wybór") { onOpen(CommunitySection.LOOK) }
             if (can(Action.PHOTOS_MODERATE)) {
                 LuxuryDivider()
                 PopupAction("Zdjęcia profilowe", detail = if (community.photosBlocked) "wyłączone — wszyscy na inicjałach" else "włączone") { onOpen(CommunitySection.PHOTOS) }
             }
             if (can(Action.RENAME_COMMUNITY)) {
                 LuxuryDivider()
-                PopupAction("Zmień nazwę kręgu", onClick = onRename)
-                LuxuryDivider()
-                PopupAction("Awatar kręgu", detail = "zdjęcie albo litery na kolorze", onClick = onAvatar)
+                PopupAction("Nazwa i awatar kręgu", onClick = onAvatar)
             }
-            LuxuryDivider()
+
+            LuxurySectionTitle("Tylko u mnie", modifier = Modifier.padding(top = 14.dp, bottom = 2.dp))
             PopupAction("Kalendarz Google", detail = "który Twój kalendarz łączyć z tym kręgiem", trailing = "wkrótce", onClick = onGoogle)
             if (community.id != me.communityId) {
                 LuxuryDivider()
                 PopupAction("Ustaw jako bieżącą", color = Luxury.GoldText, arrow = false, onClick = onMakeCurrent)
             }
+
+            // For good: at the end, set apart. The Owner first picks who takes the community over (board 16).
+            Box(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 4.dp).height(2.dp).background(Luxury.GoldBase.copy(alpha = 0.35f)))
             if (owner) {
-                LuxuryDivider()
                 PopupAction("Przekaż rolę Ownera", detail = "ktoś inny przejmie krąg, Ty zostaniesz", onClick = onHandOver)
+                LuxuryDivider()
             }
-            // The Owner first picks who takes the community over (board 16).
-            LuxuryDivider()
             PopupAction("Opuść krąg", color = Luxury.Error, arrow = false, onClick = onLeave)
         }
     }
@@ -313,6 +316,7 @@ private fun PopupAction(
     trailing: String? = null,
     color: Color = Luxury.Text,
     arrow: Boolean = true,
+    count: Int? = null,
     onClick: () -> Unit,
 ) {
     Row(
@@ -324,6 +328,13 @@ private fun PopupAction(
             detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
         trailing?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Luxury.Disabled) }
+        // Something waiting: a number in a pill (blue, like the "!" mark of B-011), then the usual arrow.
+        count?.let {
+            Text(
+                it.toString(), fontSize = 12.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = Luxury.OnPastel,
+                modifier = Modifier.padding(end = 8.dp).clip(RoundedCornerShape(11.dp)).background(Luxury.Info).padding(horizontal = 7.dp, vertical = 2.dp),
+            )
+        }
         if (arrow && trailing == null) LuxuryOpenMark(size = 36.dp)
     }
 }

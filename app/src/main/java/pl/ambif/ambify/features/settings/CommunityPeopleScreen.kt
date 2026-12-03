@@ -1,5 +1,7 @@
 package pl.ambif.ambify.features.settings
 
+import pl.ambif.ambify.ui.components.AppButton
+import pl.ambif.ambify.ui.components.ButtonRole
 import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -184,7 +186,7 @@ private fun PhotosCard(family: Family, onBlocked: (Boolean) -> Unit, onShow: (pl
                     Text(hidden.name, fontSize = 15.sp)
                     Text("ukrył(a): ${hidden.byName} · ${formatDay(hidden.at)}", fontSize = 12.sp, color = Luxury.TextMuted)
                 }
-                androidx.compose.material3.TextButton(onClick = { onShow(hidden) }) { Text("Pokaż ponownie", color = Luxury.GoldText) }
+                AppButton("Pokaż", ButtonRole.NORMAL, onClick = { onShow(hidden) })
             }
         }
     }

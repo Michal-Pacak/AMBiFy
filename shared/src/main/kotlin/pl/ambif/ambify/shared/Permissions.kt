@@ -47,7 +47,7 @@ enum class Action(
     TIMETABLE_EXTRA_SELF(ModuleId.TIMETABLE, "Dodawanie zajęć dodatkowych", "dla siebie", Mode.ALLOWED, Mode.ALLOWED),
     TIMETABLE_EXTRA_OTHERS(ModuleId.TIMETABLE, "Dodawanie zajęć dodatkowych", "dla innych osób", Mode.ALLOWED, Mode.DENIED),
     TIMETABLE_REMIND_OTHERS(ModuleId.TIMETABLE, "Ustawianie przypomnień", "innym osobom", Mode.ALLOWED, Mode.APPROVAL),
-    TIMETABLE_LINK_VULCAN(ModuleId.TIMETABLE, "Łączenie z dziennikiem szkolnym", "eduVulcan, uczniowie i konta", Mode.ALLOWED, Mode.DENIED, approvable = false),
+    TIMETABLE_LINK_VULCAN(ModuleId.TIMETABLE, "Łączenie z dziennikiem szkolnym", "eduVulcan, uczniowie, konta i cisza w szkole", Mode.ALLOWED, Mode.DENIED, approvable = false),
 
     LISTS_CREATE(ModuleId.LISTS, "Tworzenie list", "", Mode.ALLOWED, Mode.ALLOWED, approvable = false),
     // Not approvable: items are added offline and must show up at once.

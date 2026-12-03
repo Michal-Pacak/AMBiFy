@@ -1,5 +1,7 @@
 package pl.ambif.ambify.features.timetable
 
+import pl.ambif.ambify.ui.components.AppButton
+import pl.ambif.ambify.ui.components.ButtonRole
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
@@ -65,6 +67,7 @@ import kotlinx.coroutines.launch
 import pl.ambif.ambify.core.network.ServerError
 import pl.ambif.ambify.core.session.LocalAppSession
 import pl.ambif.ambify.core.session.SessionState
+import pl.ambif.ambify.modules.timetable.StudentChoice
 import pl.ambif.ambify.modules.timetable.TimetableCache
 import pl.ambif.ambify.features.account.AccountDialog
 import pl.ambif.ambify.features.account.CodeDialog
@@ -200,10 +203,18 @@ fun TimetableScreen(resetKey: Int = 0) {
     LaunchedEffect(resetKey) { if (resetKey > 0) page = Page.Plan }
     BackHandler(enabled = page != Page.Plan) { page = if (page is Page.Form) Page.Extras else Page.Plan }
     val canLink = me.can(Action.TIMETABLE_LINK_VULCAN)
+    // 0.7.10: the phones' sound symbol for those who switch the school silence (fresh after the settings).
+    var silence by remember { mutableStateOf<List<pl.ambif.ambify.shared.StudentSilence>?>(null) }
+    var phoneOf by remember { mutableStateOf<Student?>(null) }
+    val anySilent = week?.students?.any { it.silent } == true
+    LaunchedEffect(anySilent, page == Page.Plan) {
+        silence = if (canLink && anySilent && page == Page.Plan) runCatching { api.silence() }.getOrNull() else null
+    }
 
     val current = week
     val students = current?.students.orEmpty()
-    val selected = students.firstOrNull { it.id == studentId } ?: students.firstOrNull()
+    val savedStudent = remember(communityId) { StudentChoice.saved(context, communityId) }
+    val selected = students.firstOrNull { it.id == studentId } ?: StudentChoice.pick(students, me.id, savedStudent)
 
     when (val shown = page) {
         is Page.Connect -> DiaryConnectScreen(members, onBack = { page = shown.from }) {
@@ -271,6 +282,16 @@ fun TimetableScreen(resetKey: Int = 0) {
                         "Plan z ${savedTime(it)} — kopia w telefonie. Odświeży się sam, gdy wróci sieć.", icon = AppIcons.Offline,
                     )
                 }
+                // B-014 pkt 3: one bar — offline says it all; otherwise a late diary update is a warning.
+                val synced = current?.diarySyncedAt
+                if (offlineSince == null && synced != null) {
+                    val now = java.time.LocalDateTime.now()
+                    val at = java.time.Instant.ofEpochMilli(synced).atZone(java.time.ZoneId.systemDefault()).toLocalDateTime()
+                    if (pl.ambif.ambify.shared.DiaryUpdates.late(at, now)) MessageBar(
+                        MessageKind.WARNING, "Plan może być nieaktualny", pl.ambif.ambify.features.home.lateText(synced, now),
+                        action = if (canLink) "Sprawdź" else null, onAction = if (canLink) ({ page = Page.Settings }) else null,
+                    )
+                }
                 notice?.let { MessageBar(noticeKind, it, onClose = { notice = null }) }
                 if (current == null) return@Column
                 if (!current.diaryConnected) {
@@ -283,8 +304,18 @@ fun TimetableScreen(resetKey: Int = 0) {
                     )
                     return@Column
                 }
-                // Only one student (e.g. a child who sees just their own plan): no need for the picker.
-                if (students.size > 1) StudentTabs(students, selected?.id) { studentId = it }
+                // Only one student (e.g. a child who sees just their own plan): no need for the picker — unless the
+                // tab carries the phone's sound symbol (school silence, for the parents).
+                if (students.size > 1 || silence != null) StudentTabs(students, selected?.id, silence, onPhone = { phoneOf = it }) {
+                    studentId = it
+                    StudentChoice.save(context, communityId, it)
+                }
+                phoneOf?.let { shownStudent ->
+                    SilencePhonePopup(
+                        shownStudent, silence?.firstOrNull { it.studentId == shownStudent.id },
+                        current.lessons[shownStudent.id].orEmpty(), onSettings = { page = Page.Settings },
+                    ) { phoneOf = null }
+                }
                 val student = selected ?: return@Column
                 WeekSwitch(LocalDate.parse(current.monday), today) { shift ->
                     val next = LocalDate.parse(monday).plusWeeks(shift.toLong())
@@ -301,12 +332,7 @@ fun TimetableScreen(resetKey: Int = 0) {
                     })
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    OutlinedButton(
-                        onClick = { page = Page.Extras },
-                        border = BorderStroke(1.dp, Luxury.GoldLink),
-                        shape = RoundedCornerShape(23.dp),
-                        modifier = Modifier.height(46.dp),
-                    ) { Text("+  Zajęcia dodatkowe", color = Luxury.GoldText) }
+                    AppButton("+  Zajęcia dodatkowe", ButtonRole.NORMAL, onClick = { page = Page.Extras })
                 }
             }
         }
@@ -384,7 +410,13 @@ private fun ViewSwitch(view: TimetableView, onPick: (TimetableView) -> Unit) {
 }
 
 @Composable
-private fun StudentTabs(students: List<Student>, selected: String?, onPick: (String) -> Unit) {
+private fun StudentTabs(
+    students: List<Student>,
+    selected: String?,
+    silence: List<pl.ambif.ambify.shared.StudentSilence>? = null,
+    onPhone: (Student) -> Unit = {},
+    onPick: (String) -> Unit,
+) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         students.forEach { student ->
             val on = student.id == selected
@@ -401,6 +433,9 @@ private fun StudentTabs(students: List<Student>, selected: String?, onPick: (Str
             ) {
                 PersonAvatar(student.name, student.avatar, size = 30.dp, zoom = AvatarZoom.HOLD)
                 Text(student.name, fontSize = 15.sp, fontWeight = if (on) FontWeight.Medium else FontWeight.Normal, color = if (on) Luxury.GoldLight else Luxury.TextMuted, fontFamily = pl.ambif.ambify.ui.theme.Luxury.HeadingFont)
+                if (silence != null && student.silent) {
+                    SoundSymbol(silence.firstOrNull { it.studentId == student.id }.sound(), onClick = { onPhone(student) })
+                }
             }
         }
     }

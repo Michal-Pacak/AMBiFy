@@ -1,5 +1,7 @@
 package pl.ambif.ambify.features.account
 
+import pl.ambif.ambify.ui.components.AppButton
+import pl.ambif.ambify.ui.components.ButtonRole
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -90,12 +92,7 @@ fun ServerCard(status: ServerStatus, onCheckConnection: () -> Unit) {
                 Box(modifier = Modifier.width(8.dp))
                 Text(text = label, style = MaterialTheme.typography.bodyMedium)
             }
-            FilledTonalButton(
-                onClick = onCheckConnection,
-                modifier = Modifier.align(Alignment.End),
-            ) {
-                Text("Sprawdź połączenie")
-            }
+            AppButton("Sprawdź połączenie", ButtonRole.NORMAL, Modifier.align(Alignment.End), onClick = onCheckConnection)
         }
     }
 }
@@ -105,7 +102,7 @@ fun DiagnosticsDialog(state: DiagnosticsState, onDismiss: () -> Unit) {
     pl.ambif.ambify.ui.theme.LuxuryAlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Zamknij") }
+            AppButton("Zamknij", ButtonRole.NORMAL, Modifier.fillMaxWidth(), onClick = onDismiss)
         },
         title = { Text("Diagnostyka") },
         text = {

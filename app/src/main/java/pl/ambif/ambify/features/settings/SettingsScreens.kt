@@ -1,5 +1,7 @@
 package pl.ambif.ambify.features.settings
 
+import pl.ambif.ambify.ui.components.AppButton
+import pl.ambif.ambify.ui.components.ButtonRole
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -153,8 +155,8 @@ fun AccountSettingsScreen(onBack: () -> Unit) {
                 Text(me.email, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             ButtonsRow {
-                FilledTonalButton(onClick = { dialog = AccountDialog.EditProfile }) { Text("Zmień dane") }
-                FilledTonalButton(onClick = { dialog = AccountDialog.ChangePassword }) { Text("Zmień hasło") }
+                AppButton("Zmień dane", ButtonRole.NORMAL, onClick = { dialog = AccountDialog.EditProfile })
+                AppButton("Zmień hasło", ButtonRole.NORMAL, onClick = { dialog = AccountDialog.ChangePassword })
             }
         }
         AccountCard("Zdjęcie profilowe") { ProfilePhotoPart(me, session) { notice = it } }
@@ -172,9 +174,7 @@ fun AccountSettingsScreen(onBack: () -> Unit) {
             }
         }
         DevicesCard(devices = devices, onSignOut = { device -> act("Wylogowano: ${device.name}.") { api.signOutDevice(device.id) } })
-        OutlinedButton(onClick = { scope.launch { session.logout() } }, modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp)) {
-            Text("Wyloguj z tego telefonu", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        AppButton("Wyloguj z tego telefonu", ButtonRole.NORMAL, Modifier.fillMaxWidth(), onClick = { scope.launch { session.logout() } })
     }
 
     when (dialog) {
@@ -238,11 +238,12 @@ fun AppSettingsScreen(onBack: () -> Unit, onOpenLook: () -> Unit, onReportBug: (
             )
         }
         // 0.7.9 (board 1): reporting a bug without "?" and my reports with their answers.
-        AccountCard("Błędy") {
+        // D1 (0.7.10): bugs and ideas in one place.
+        AccountCard("Błędy i pomysły") {
             val reports by pl.ambif.ambify.features.reports.ReportsStore.mine.collectAsState()
             val waiting by pl.ambif.ambify.features.reports.ReportsStore.waiting.collectAsState()
             val seenAt by session.device.reportsSeenAt.collectAsState()
-            SettingsRow("Zgłoś błąd", "›", onReportBug)
+            SettingsRow("Zgłoś błąd lub pomysł", "›", onReportBug)
             SettingsRow(
                 "Moje zgłoszenia",
                 "${reports.orEmpty().size + waiting.size}  ›",

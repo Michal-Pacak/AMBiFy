@@ -212,7 +212,7 @@ object ReportsStore {
     }
 
     fun news(reports: List<MyReport>?, seenAt: Long): Boolean =
-        reports.orEmpty().any { (it.status == ReportStatus.FIXED || it.status == ReportStatus.EXPLAINED) && it.statusAt > seenAt }
+        reports.orEmpty().any { (it.status == ReportStatus.FIXED || it.status == ReportStatus.REJECTED) && it.statusAt > seenAt }
 
     /** My reports fixed in [version] (the line in "Co nowego", board 3). */
     fun fixedIn(version: String): List<MyReport> =

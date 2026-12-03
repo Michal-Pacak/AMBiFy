@@ -1,5 +1,9 @@
 package pl.ambif.ambify.features.settings
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import pl.ambif.ambify.ui.components.AppButton
+import pl.ambif.ambify.ui.components.ButtonRole
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -52,10 +56,11 @@ private val CircleColors = listOf(
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun CircleAvatarDialog(community: CommunitySummary, session: AppSession, onNotice: (String) -> Unit, onDismiss: () -> Unit) {
+internal fun CircleAvatarDialog(community: CommunitySummary, session: AppSession, onNotice: (String) -> Unit, onRename: () -> Unit, onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
     var cropping by remember { mutableStateOf<Uri?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var removing by remember { mutableStateOf(false) }
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) cropping = uri }
 
     fun run(done: String, block: suspend () -> Unit) {
@@ -73,18 +78,27 @@ internal fun CircleAvatarDialog(community: CommunitySummary, session: AppSession
     }
 
     LuxuryPopup(onDismiss = onDismiss) {
-        LuxurySectionTitle("Awatar kręgu")
+        // B-020: name and avatar in one place ("Nazwa i awatar kręgu" in the circle's window).
+        LuxurySectionTitle("Nazwa i awatar kręgu")
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             CircleBadge(community.name, community.circle, size = 88.dp)
-            Text(community.name, fontSize = 18.sp, fontFamily = Luxury.HeadingFont, modifier = Modifier.weight(1f))
+            Row(
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).clickable(enabled = !busy, onClickLabel = "Zmień nazwę kręgu", onClick = onRename),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(community.name, fontSize = 18.sp, fontFamily = Luxury.HeadingFont)
+                    Text("Zmień nazwę", fontSize = 13.sp, color = Luxury.GoldText)
+                }
+                pl.ambif.ambify.ui.theme.LuxuryOpenMark(size = 32.dp)
+            }
         }
         FramedButton("Zdjęcie z galerii", modifier = Modifier.fillMaxWidth()) {
             if (!busy) gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         }
         if (community.circle?.photo != null) {
-            FramedButton("Usuń zdjęcie — wróć do liter", gold = false, modifier = Modifier.fillMaxWidth()) {
-                if (!busy) run("Awatar kręgu: litery.") { session.setCirclePhoto(community.id, null) }
-            }
+            // B-026 (Michał 02.12): red, and it asks first — everyone in the circle sees the change.
+            AppButton("Usuń awatar", ButtonRole.DANGER, Modifier.fillMaxWidth(), enabled = !busy) { removing = true }
         }
         LuxurySectionTitle("Kolor liter", modifier = Modifier.padding(top = 4.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -103,6 +117,21 @@ internal fun CircleAvatarDialog(community: CommunitySummary, session: AppSession
         }
         if (community.circle?.photo != null) Text("Kolor liter widać, gdy krąg nie ma zdjęcia.", fontSize = 12.sp, color = Luxury.TextMuted)
         GoldButton("Gotowe", onClick = onDismiss)
+    }
+
+    if (removing) {
+        pl.ambif.ambify.ui.theme.LuxuryAlertDialog(
+            onDismissRequest = { removing = false },
+            title = { Text("Usunąć awatar kręgu?") },
+            text = { Text("Zmiana będzie widoczna u wszystkich w kręgu „${community.name}”: zamiast zdjęcia zobaczą litery na kolorze.") },
+            confirmButton = {
+                AppButton("Usuń", ButtonRole.DANGER_CONFIRM, Modifier.fillMaxWidth()) {
+                    removing = false
+                    run("Usunięto awatar kręgu.") { session.setCirclePhoto(community.id, null) }
+                }
+            },
+            dismissButton = { AppButton("Anuluj", ButtonRole.NORMAL, Modifier.fillMaxWidth()) { removing = false } },
+        )
     }
 
     cropping?.let { uri ->

@@ -36,7 +36,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // B-024: the start screen is black, so dark see-through bars from the first frame (the default "auto" style
+        // puts a grey band behind Android's buttons). The theme sets its own style below once it is known.
+        val startBars = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = startBars, navigationBarStyle = startBars)
         if (BuildConfig.TEST_LOGIN) offerHomeScreenShortcut()
         askForLocalNetwork()
         setContent {

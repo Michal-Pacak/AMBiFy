@@ -136,4 +136,20 @@ class ReleasesTest {
         assertEquals(2, Regex("<section class=\"card\">").findAll(page).count())
         assertTrue("pojawi się" in changelogPage(null))
     }
+
+    @Test
+    fun changelogPageShowsBoldInsteadOfStars() {
+        // B-018: "**…**" from app/changelog.md is bold on the page, not stars; text stays escaped.
+        val page = changelogPage(
+            """
+            ## 0.7.9 · 27 listopada 2026
+            - **„Zgłoś błąd”** w Ustawieniach, plan o **4:00** i <b>
+            Zwykły tekst z **ważnym** słowem
+            - samotne ** zostaje
+            """.trimIndent(),
+        )
+        assertTrue("<li><strong>„Zgłoś błąd”</strong> w Ustawieniach, plan o <strong>4:00</strong> i &lt;b&gt;</li>" in page)
+        assertTrue("Zwykły tekst z <strong>ważnym</strong> słowem" in page)
+        assertTrue("<li>samotne ** zostaje</li>" in page)
+    }
 }

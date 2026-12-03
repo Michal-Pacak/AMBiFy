@@ -1,5 +1,9 @@
 package pl.ambif.ambify.features.settings
 
+import pl.ambif.ambify.ui.components.AppButton
+import pl.ambif.ambify.ui.components.ButtonRole
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -388,6 +392,10 @@ fun ThemeEditorScreen(communityId: String?, themeId: String?, onExit: () -> Unit
     var notice by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var tried by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
+    // B-019 (form standard): "Zapisz" without a name scrolls to the field, puts the cursor in it, says what is missing.
+    val nameFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    val nameInView = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
     val palette = remember(theme) { OwnPalette.from(theme) }
     // The whole screen (and the app behind it) wears the theme being edited; leaving restores the real one.
     LaunchedEffect(palette) { session.previewTheme(palette) }
@@ -425,12 +433,45 @@ fun ThemeEditorScreen(communityId: String?, themeId: String?, onExit: () -> Unit
         }
     }
 
-    SettingsLayout(title = if (existing == null) "Nowy motyw" else "Edytuj motyw", onBack = onBack, subtitle = if (communityId != null) "motyw kręgu" else "", notice = notice, help = pl.ambif.ambify.ui.help.Help.THEME_EDITOR) {
+    SettingsLayout(title = if (existing == null) "Nowy motyw" else "Edytuj motyw", onBack = onBack, subtitle = if (communityId != null) "motyw kręgu" else "", notice = notice, help = pl.ambif.ambify.ui.help.Help.THEME_EDITOR,
+        footer = {
+            // B-026: pinned under the form (above the keyboard): "Anuluj" on the left, the main action on the right.
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppButton("Anuluj", ButtonRole.NORMAL, Modifier.weight(1f), onClick = onBack)
+                AppButton("Zapisz motyw", ButtonRole.MAIN, Modifier.weight(1f), busy = busy) {
+                    tried = true
+                    if (theme.name.isBlank()) {
+                        scope.launch {
+                            // A margin above the field, so its label is not cut by the top of the screen.
+                            nameInView.bringIntoView(androidx.compose.ui.geometry.Rect(0f, -180f, 1f, 160f))
+                            nameFocus.requestFocus()
+                        }
+                        return@AppButton
+                    }
+                    busy = true
+                    scope.launch {
+                        try {
+                            session.saveOwnTheme(theme, communityId)
+                            onBack()
+                        } catch (e: ServerError) {
+                            notice = e.message
+                        } finally {
+                            busy = false
+                        }
+                    }
+                }
+            }
+        },
+    ) {
         LuxuryCard {
+            val missing = tried && theme.name.isBlank()
             OutlinedTextField(
                 value = theme.name, onValueChange = { theme = theme.copy(name = it.take(Themes.MAX_NAME)) },
-                label = { Text("Nazwa motywu") }, singleLine = true, isError = tried && theme.name.isBlank(), modifier = Modifier.fillMaxWidth(),
+                label = { Text("Nazwa motywu") }, singleLine = true, isError = missing,
+                modifier = Modifier.fillMaxWidth().focusRequester(nameFocus)
+                    .then(Modifier.bringIntoViewRequester(nameInView)),
             )
+            if (missing) pl.ambif.ambify.ui.components.FieldError("Wpisz nazwę motywu.")
             LuxurySectionTitle("Tło")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Chip("Ciemne", theme.dark) { theme = theme.copy(dark = true) }
@@ -537,37 +578,38 @@ fun ThemeEditorScreen(communityId: String?, themeId: String?, onExit: () -> Unit
             }
             if (wall != null) LabeledSlider("Przyciemnienie tapety", "${wall.dim}%", wall.dim.toFloat(), 40f..95f) { theme = theme.copy(wallpaper = wall.copy(dim = it.toInt())) }
         }
-        GoldButton(if (busy) "Chwilę…" else "Zapisz motyw", enabled = !busy) {
-            tried = true
-            if (theme.name.isBlank()) {
-                notice = "Wpisz nazwę motywu."
-                return@GoldButton
-            }
-            busy = true
-            scope.launch {
-                try {
-                    session.saveOwnTheme(theme, communityId)
-                    onBack()
-                } catch (e: ServerError) {
-                    notice = e.message
-                } finally {
-                    busy = false
-                }
+        // B-026: deleting is not next to saving — its own card at the end, and it always asks first.
+        if (existing != null) {
+            LuxuryCard {
+                LuxurySectionTitle("Usuwanie")
+                Text(
+                    if (communityId != null) "Usunięty motyw zniknie u wszystkich w kręgu." else "Usuniętego motywu nie da się przywrócić.",
+                    fontSize = 13.sp, color = Luxury.TextMuted,
+                )
+                AppButton("Usuń motyw", ButtonRole.DANGER, Modifier.fillMaxWidth()) { deleting = true }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            FramedButton("Anuluj", gold = false, modifier = Modifier.weight(1f), onClick = onBack)
-            if (existing != null) FramedButton("Usuń motyw", gold = false, modifier = Modifier.weight(1f)) {
-                scope.launch {
-                    try {
-                        session.deleteOwnTheme(existing.id, communityId)
-                        onBack()
-                    } catch (e: ServerError) {
-                        notice = e.message
+    }
+    if (deleting && existing != null) {
+        pl.ambif.ambify.ui.theme.LuxuryAlertDialog(
+            onDismissRequest = { deleting = false },
+            title = { Text("Usunąć motyw „${existing.name}”?") },
+            text = { Text(if (communityId != null) "Zniknie u wszystkich w kręgu. Tego nie da się cofnąć." else "Tego nie da się cofnąć.") },
+            confirmButton = {
+                AppButton("Usuń", ButtonRole.DANGER_CONFIRM, Modifier.fillMaxWidth()) {
+                    deleting = false
+                    scope.launch {
+                        try {
+                            session.deleteOwnTheme(existing.id, communityId)
+                            onBack()
+                        } catch (e: ServerError) {
+                            notice = e.message
+                        }
                     }
                 }
-            }
-        }
+            },
+            dismissButton = { AppButton("Anuluj", ButtonRole.NORMAL, Modifier.fillMaxWidth()) { deleting = false } },
+        )
     }
 }
 

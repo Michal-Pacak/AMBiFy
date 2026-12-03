@@ -159,6 +159,48 @@ object AppIcons {
         }
     }
 
+    /** School silence (0.7.10): the student's phone has sound — a speaker with waves. */
+    val SpeakerOn: ImageVector by lazy {
+        line("SpeakerOn") {
+            speaker()
+            moveTo(15.5f, 9f); arcTo(4f, 4f, 0f, false, true, 15.5f, 15f)
+            moveTo(18f, 6.5f); arcTo(7.5f, 7.5f, 0f, false, true, 18f, 17.5f)
+        }
+    }
+
+    /** The student's phone is silenced: a speaker with a cross. */
+    val SpeakerOff: ImageVector by lazy {
+        line("SpeakerOff") {
+            speaker()
+            moveTo(16f, 9.5f); lineTo(21f, 14.5f)
+            moveTo(21f, 9.5f); lineTo(16f, 14.5f)
+        }
+    }
+
+    /** The silence does not work on the phone (no consent, no answer): a speaker with a question mark. */
+    val SpeakerUnknown: ImageVector by lazy {
+        line("SpeakerUnknown") {
+            speaker()
+            moveTo(16.5f, 9.2f); arcTo(2.2f, 2.2f, 0f, true, true, 19.1f, 11.4f)
+            curveTo(18.5f, 11.6f, 18.2f, 12f, 18.2f, 12.6f); lineTo(18.2f, 13.2f)
+            moveTo(18.2f, 15.6f); lineTo(18.2f, 16f)
+        }
+    }
+
+    /** A phone (the student's phone, next to the speaker). */
+    val Phone: ImageVector by lazy {
+        line("Phone") {
+            moveTo(8.5f, 2.5f); lineTo(15.5f, 2.5f); arcTo(2f, 2f, 0f, false, true, 17.5f, 4.5f); lineTo(17.5f, 19.5f)
+            arcTo(2f, 2f, 0f, false, true, 15.5f, 21.5f); lineTo(8.5f, 21.5f); arcTo(2f, 2f, 0f, false, true, 6.5f, 19.5f)
+            lineTo(6.5f, 4.5f); arcTo(2f, 2f, 0f, false, true, 8.5f, 2.5f); close()
+            moveTo(11f, 18.5f); lineTo(13f, 18.5f)
+        }
+    }
+
+    private fun androidx.compose.ui.graphics.vector.PathBuilder.speaker() {
+        moveTo(4f, 9.5f); lineTo(7.5f, 9.5f); lineTo(12f, 5.5f); lineTo(12f, 18.5f); lineTo(7.5f, 14.5f); lineTo(4f, 14.5f); close()
+    }
+
     /** A web link (Lists, 0.7.2): two chain links — never a paper clip (that would mean a file). */
     val Link: ImageVector by lazy {
         line("Link") {

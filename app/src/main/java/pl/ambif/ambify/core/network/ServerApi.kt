@@ -219,6 +219,11 @@ class ServerApi(
     suspend fun deleteExtra(id: String) = send("DELETE", "${TimetablePaths.EXTRAS}/$id", null, auth = true)
     suspend fun linkStudent(studentId: String, memberId: String?): List<Student> =
         json.decodeFromString(send("PUT", "${TimetablePaths.STUDENTS}/$studentId", json.encodeToString(StudentLink(memberId)), auth = true))
+    suspend fun setSilence(studentId: String, enabled: Boolean): List<Student> =
+        json.decodeFromString(send("PUT", "${TimetablePaths.STUDENTS}/$studentId/silence", json.encodeToString(pl.ambif.ambify.shared.SilenceSwitch(enabled)), auth = true))
+    suspend fun silence(): List<pl.ambif.ambify.shared.StudentSilence> = get(TimetablePaths.SILENCE)
+    suspend fun reportSilence(report: pl.ambif.ambify.shared.SilenceReport) =
+        send("POST", TimetablePaths.SILENCE, json.encodeToString(report), auth = true)
     suspend fun diaryConnections(): List<DiaryConnection> = get(TimetablePaths.DIARY)
     suspend fun connectVulcan(tokens: List<String>): DiaryConnection = post(TimetablePaths.DIARY_VULCAN, DiaryConnectRequest(tokens))
     suspend fun syncDiary(id: String): DiaryConnection = post("${TimetablePaths.DIARY}/$id/sync", null as String?)

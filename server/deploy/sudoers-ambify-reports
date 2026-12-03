@@ -1,0 +1,4 @@
+# Lets mlody (and Claude sessions running as mlody) READ bug reports on PROD, without a password.
+# Runs only the root-owned /usr/local/sbin/ambify-reports, and only as the "ambify" account (not root).
+# Installed as /etc/sudoers.d/ambify-reports.
+mlody ALL=(ambify) NOPASSWD: /usr/local/sbin/ambify-reports

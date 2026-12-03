@@ -14,6 +14,11 @@ object TimetablePaths {
     const val DIARY = "/timetable/diary"
     /** POST [DiaryConnectRequest]: connects an eduVulcan parent account. */
     const val DIARY_VULCAN = "/timetable/diary/vulcan"
+    /**
+     * School silence: GET the students' phones and when the silence was switched off ([StudentSilence]);
+     * POST [SilenceReport] from a phone; PUT `/timetable/students/{id}/silence` [SilenceSwitch] switches it.
+     */
+    const val SILENCE = "/timetable/silence"
 }
 
 /** A student from the school diary in a community; [memberId] links them to a member's account (optional). */
@@ -24,6 +29,10 @@ data class Student(
     val clazz: String,
     val memberId: String? = null,
     val avatar: Avatar? = null,
+    /** School silence: the phones of [memberId] go fully quiet from the first to the last lesson of the day. */
+    val silent: Boolean = false,
+    /** Who switched [silent] on (a name), for the student's own phone. */
+    val silencedBy: String? = null,
 )
 
 /** One lesson; [date] is ISO (2026-11-02), [time] as the diary gives it ("08:00-08:45"). */
@@ -124,7 +133,30 @@ data class TimetableWeek(
     val diaryConnected: Boolean = false,
     /** Who may connect the diary (names), for the empty plan of those who may not. */
     val diaryLinkers: List<String> = emptyList(),
+    /** B-014 pkt 3: the oldest last good update of the community's diary connections (epoch millis); null = none yet. */
+    val diarySyncedAt: Long? = null,
 )
+
+/**
+ * B-014 pkt 3: the server updates the plans from the diaries at 4:00 and 18:00 (Polish time). The plan is late when
+ * its last good update is older than the last update that should have happened, with 30 minutes to do it.
+ */
+object DiaryUpdates {
+    val HOURS: List<Int> = listOf(4, 18)
+    private const val SLACK_MINUTES = 30L
+
+    /** The last update that should have finished by [now]. */
+    fun lastDue(now: java.time.LocalDateTime): java.time.LocalDateTime {
+        val edge = now.minusMinutes(SLACK_MINUTES)
+        return listOf(edge.toLocalDate(), edge.toLocalDate().minusDays(1))
+            .flatMap { day -> HOURS.map { day.atTime(it, 0) } }
+            .filter { !it.isAfter(edge) }
+            .max()
+    }
+
+    fun late(syncedAt: java.time.LocalDateTime?, now: java.time.LocalDateTime): Boolean =
+        syncedAt != null && syncedAt.isBefore(lastDue(now))
+}
 
 /** Saved at once ([activities]), or waiting for approval ([queued]) when the role may do it only after approval. */
 @Serializable
@@ -220,4 +252,46 @@ object Recurrences {
 
     /** Monday of the week [date] is in. */
     fun mondayOf(date: LocalDate): LocalDate = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+}
+
+@Serializable
+data class SilenceSwitch(val enabled: Boolean)
+
+/**
+ * The student switched the school silence off on a phone at [offAt]; [onAt] when they put it back on, else it stayed
+ * off until [until] (the end of that day's lessons).
+ */
+@Serializable
+data class SilenceOff(val offAt: Long, val onAt: Long? = null, val until: Long? = null)
+
+/**
+ * What a phone tells the server: whether Android lets AMBiFy silence it, whether it is in the school silence now
+ * ([quiet]; sent at every change), and the recent times it was switched off.
+ */
+@Serializable
+data class SilenceReport(val allowed: Boolean, val quiet: Boolean = false, val offs: List<SilenceOff> = emptyList())
+
+/** One phone of a student's account: its name, whether it may be silenced, when it last reported, the last 7 days' offs. */
+@Serializable
+data class SilencePhone(val name: String, val allowed: Boolean, val seenAt: Long, val offs: List<SilenceOff> = emptyList(), val quiet: Boolean = false)
+
+@Serializable
+data class StudentSilence(val studentId: String, val phones: List<SilencePhone> = emptyList())
+
+/** The school silence of one day: from the start of the first lesson that takes place to the end of the last one. */
+object SchoolSilence {
+    /** Phones that have not reported for this long are shown as "not heard from". */
+    const val QUIET_AFTER_MILLIS = 3L * 24 * 60 * 60 * 1000
+
+    fun window(lessons: List<Lesson>, date: String): Pair<java.time.LocalTime, java.time.LocalTime>? {
+        val spans = lessons.filter { it.date == date && it.change?.kind != ChangeKind.CANCELLED }.mapNotNull { span(it.time) }
+        if (spans.isEmpty()) return null
+        return spans.minOf { it.first } to spans.maxOf { it.second }
+    }
+
+    /** "08:00-08:45" → 8:00 and 8:45; null when the diary sent something else. */
+    fun span(time: String): Pair<java.time.LocalTime, java.time.LocalTime>? = runCatching {
+        val (from, to) = time.split("-", "–").map { java.time.LocalTime.parse(it.trim().padStart(5, '0')) }
+        from to to
+    }.getOrNull()
 }

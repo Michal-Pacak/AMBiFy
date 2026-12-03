@@ -34,7 +34,11 @@ import pl.ambif.ambify.shared.RegisterRequest
 import pl.ambif.ambify.shared.Reminder
 import pl.ambif.ambify.shared.ReminderKind
 import pl.ambif.ambify.shared.RoleCreate
+import pl.ambif.ambify.shared.SchoolSilence
 import pl.ambif.ambify.shared.SetupRequest
+import pl.ambif.ambify.shared.SilenceOff
+import pl.ambif.ambify.shared.SilenceReport
+import pl.ambif.ambify.shared.Lesson
 import pl.ambif.ambify.shared.Tokens
 
 class TimetableTest {
@@ -207,6 +211,74 @@ class TimetableTest {
         assertTrue(userWeek.students.isEmpty())
         val week = w.timetable.week(w.owner, monday)
         assertEquals(5, week.lessons.getValue(connection.pupils.last().studentId).size)
+        // B-014 pkt 3: the week says when the diary was last updated.
+        assertEquals(connection.lastSyncAt, week.diarySyncedAt)
+        assertEquals(null, empty.diarySyncedAt)
+    }
+
+    @Test
+    fun aDiaryUpdateIsLateAfterHalfAnHourPastFourOrSix() {
+        val at = { d: Int, h: Int, m: Int -> java.time.LocalDateTime.of(2026, 12, d, h, m) }
+        // 7:00: the 4:00 update is due; a plan from yesterday 18:01 is late, one from 4:02 is not.
+        assertEquals(at(3, 4, 0), pl.ambif.ambify.shared.DiaryUpdates.lastDue(at(3, 7, 0)))
+        assertTrue(pl.ambif.ambify.shared.DiaryUpdates.late(at(2, 18, 1), at(3, 7, 0)))
+        assertEquals(false, pl.ambif.ambify.shared.DiaryUpdates.late(at(3, 4, 2), at(3, 7, 0)))
+        // 4:20: still within the half hour, yesterday's 18:00 is the last due.
+        assertEquals(at(2, 18, 0), pl.ambif.ambify.shared.DiaryUpdates.lastDue(at(3, 4, 20)))
+        assertEquals(false, pl.ambif.ambify.shared.DiaryUpdates.late(at(2, 18, 1), at(3, 4, 20)))
+        // 1:00 at night: yesterday 18:00. Nothing synced yet: never "late" (the empty plan explains).
+        assertEquals(at(2, 18, 0), pl.ambif.ambify.shared.DiaryUpdates.lastDue(at(3, 1, 0)))
+        assertEquals(false, pl.ambif.ambify.shared.DiaryUpdates.late(null, at(3, 7, 0)))
+    }
+
+    @Test
+    fun aParentSilencesTheStudentsPhonesAndSeesWhenTheyWereSwitchedOff() {
+        val w = world()
+        val students = w.timetable.week(w.owner, monday).students
+        val bartosz = students.first { it.name == "Bartosz" }
+        val filip = students.first { it.name == "Filip" }
+        w.timetable.linkStudent(w.owner, bartosz.id, w.accounts.me(w.user).id)
+
+        // Only a student with an account, and only a role that links students with accounts.
+        assertEquals("no_account", assertFailsWith<ApiException> { w.timetable.setSilence(w.owner, filip.id, true) }.code)
+        assertEquals("forbidden", assertFailsWith<ApiException> { w.timetable.setSilence(w.user, bartosz.id, true) }.code)
+        w.timetable.setSilence(w.owner, bartosz.id, true)
+
+        // The student's own phone learns it from its plan, with who switched it on.
+        val mine = w.timetable.week(w.user, monday).students.single()
+        assertTrue(mine.silent)
+        assertEquals("Michał Pacak", mine.silencedBy)
+
+        // No phone has reported yet; then the phone reports, first without Android's consent, then with it and an off.
+        assertEquals(emptyList(), w.timetable.silence(w.owner).single { it.studentId == bartosz.id }.phones)
+        w.timetable.reportSilence(w.user, SilenceReport(allowed = false))
+        assertEquals(false, w.timetable.silence(w.owner).single { it.studentId == bartosz.id }.phones.single().allowed)
+        val off = System.currentTimeMillis() - 60_000
+        w.timetable.reportSilence(w.user, SilenceReport(allowed = true, offs = listOf(SilenceOff(off, until = off + 3_600_000))))
+        w.timetable.reportSilence(w.user, SilenceReport(allowed = true, quiet = true, offs = listOf(SilenceOff(off, onAt = off + 600_000))))
+        val phone = w.timetable.silence(w.owner).single { it.studentId == bartosz.id }.phones.single()
+        assertEquals("X", phone.name)
+        assertTrue(phone.allowed)
+        assertTrue(phone.quiet)
+        assertEquals(listOf(SilenceOff(off, onAt = off + 600_000)), phone.offs)
+        assertEquals("forbidden", assertFailsWith<ApiException> { w.timetable.silence(w.user) }.code)
+
+        // Unlinking the account switches the silence off for that student.
+        w.timetable.linkStudent(w.owner, bartosz.id, null)
+        assertTrue(w.timetable.week(w.owner, monday).students.none { it.silent })
+        w.timetable.setSilence(w.owner, bartosz.id, false)
+    }
+
+    @Test
+    fun theSilenceLastsFromTheFirstToTheLastLessonThatTakesPlace() {
+        fun lesson(position: Int, time: String, cancelled: Boolean = false) = Lesson(
+            "2026-11-02", position, "Matematyka", "21", "", time,
+            if (cancelled) LessonChange(ChangeKind.CANCELLED) else null,
+        )
+        val day = listOf(lesson(1, "08:00-08:45", cancelled = true), lesson(2, "8:50-9:35"), lesson(5, "11:50-12:35"), lesson(6, "12:45-13:30", cancelled = true))
+        assertEquals(java.time.LocalTime.of(8, 50) to java.time.LocalTime.of(12, 35), SchoolSilence.window(day, "2026-11-02"))
+        assertEquals(null, SchoolSilence.window(day, "2026-11-03"))
+        assertEquals(null, SchoolSilence.window(listOf(lesson(1, "08:00-08:45", cancelled = true)), "2026-11-02"))
     }
 
     @Test

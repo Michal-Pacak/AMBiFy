@@ -1,5 +1,7 @@
 package pl.ambif.ambify.features.settings
 
+import pl.ambif.ambify.ui.components.AppButton
+import pl.ambif.ambify.ui.components.ButtonRole
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
@@ -83,6 +85,7 @@ internal fun ProfilePhotoPart(me: Me, session: AppSession, onNotice: (String) ->
     var cameraFile by remember { mutableStateOf<File?>(null) }
     var cropping by remember { mutableStateOf<Uri?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var removing by remember { mutableStateOf(false) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val file = cameraFile
         if (ok && file != null) cropping = Uri.fromFile(file)
@@ -118,18 +121,29 @@ internal fun ProfilePhotoPart(me: Me, session: AppSession, onNotice: (String) ->
         gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
     }
     if (me.photo != null) {
-        Box(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(22.dp))
-                .border(1.dp, Danger.copy(alpha = 0.6f), RoundedCornerShape(22.dp))
-                .clickable(enabled = !busy, role = Role.Button) { save(null) },
-            contentAlignment = Alignment.Center,
-        ) { Text("Usuń zdjęcie", color = Danger, fontSize = 14.sp) }
+        // B-026: red, and it asks first — the photo goes from all my circles.
+        AppButton("Usuń zdjęcie", ButtonRole.DANGER, Modifier.fillMaxWidth(), enabled = !busy) { removing = true }
         me.communities.filter { it.photosBlocked }.forEach {
             MessageBar(MessageKind.STATUS, "W kręgu „${it.name}” zdjęcia są wyłączone — tam widać Twoje inicjały.")
         }
         me.communities.filter { !it.photosBlocked && it.myPhotoHidden }.forEach {
             MessageBar(MessageKind.STATUS, "W kręgu „${it.name}” Twoje zdjęcie jest ukryte.")
         }
+    }
+
+    if (removing) {
+        pl.ambif.ambify.ui.theme.LuxuryAlertDialog(
+            onDismissRequest = { removing = false },
+            title = { Text("Usunąć zdjęcie profilowe?") },
+            text = { Text("Zmiana będzie widoczna u wszystkich we wszystkich Twoich kręgach: zamiast zdjęcia zobaczą Twoje inicjały.") },
+            confirmButton = {
+                AppButton("Usuń", ButtonRole.DANGER_CONFIRM, Modifier.fillMaxWidth()) {
+                    removing = false
+                    save(null)
+                }
+            },
+            dismissButton = { AppButton("Anuluj", ButtonRole.NORMAL, Modifier.fillMaxWidth()) { removing = false } },
+        )
     }
 
     cropping?.let { uri ->

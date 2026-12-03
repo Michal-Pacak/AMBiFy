@@ -114,6 +114,9 @@ internal fun polishDate(iso: String): String {
 
 private fun String.escaped() = replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
 
+/** B-018: escaped text with "**bold**" as <strong> (the changelog showed the stars). An unpaired "**" stays as it is. */
+internal fun String.withBold() = escaped().replace(Regex("""\*\*(.+?)\*\*"""), "<strong>$1</strong>")
+
 /**
  * The page from the mock-up: a gold download button and the install steps, readable on a phone.
  * [apkPath] is the APK base path of this channel; [kids] serves the children's build (osobny tytuł i ostrzeżenie
@@ -220,9 +223,9 @@ internal fun changelogPage(markdown: String?): String {
                     depth++
                 }
                 closeLists(level)
-                body.append("<li>${line.trimStart().removePrefix("- ").escaped()}</li>")
+                body.append("<li>${line.trimStart().removePrefix("- ").withBold()}</li>")
             }
-            else -> body.append("""<p class="muted">${line.escaped()}</p>""")
+            else -> body.append("""<p class="muted">${line.withBold()}</p>""")
         }
     }
     closeCard()
@@ -244,6 +247,7 @@ main{max-width:560px;margin:0 auto;padding:28px 16px 32px;display:flex;flex-dire
 .label{font-size:12px;font-weight:700;letter-spacing:1.6px;color:#E6C65C;margin:8px 0 0}
 ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:1.5;color:#E4DFD3}
 ul ul{margin-top:6px;gap:4px;font-size:14px;color:#C9C4B8}
+strong{color:#F7E08A;font-weight:700}
 </style>
 </head>
 <body>

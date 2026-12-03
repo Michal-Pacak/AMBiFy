@@ -160,13 +160,27 @@ object Help {
                 who = "Dodają: Owner i role z uprawnieniem „Zajęcia dodatkowe”."),
             HelpTopic("Połączenie z dziennikiem", listOf(s("Stuknij trybik → „Połącz z eduVulcan”.", Mock.TAP, "Połącz"), s("Zaloguj się w eduVulcan w trzech krokach.", Mock.TYPE)),
                 who = "Łączy: Owner albo Admin."),
+            // B-014 pkt 3.
+            HelpTopic("„Plan może być nieaktualny”", listOf(
+                s("Stuknij „Sprawdź” na pomarańczowym pasku.", Mock.TAP, "Sprawdź"),
+                s("Stuknij „Odśwież teraz”. Jeśli dziennik dalej nie odpowiada — „Połącz ponownie”.", Mock.TAP, "Odśwież teraz"),
+            ), intro = "Pasek pojawia się, gdy dziennik nie odpowiedział o 4:00 albo 18:00 — w planie może brakować zastępstw. Gdy plan jest aktualny, nic się nie pokazuje. Ten sam znak widać na widgecie Lekcje.",
+                who = "Odświeża: Owner albo Admin. Pozostali widzą tylko pasek."),
+            HelpTopic("Bez połączenia", listOf(
+                s("Plan pokazuje kopię z telefonu i godzinę, z której jest.", Mock.TAP),
+            ), intro = "Gdy wróci internet, plan odświeży się sam."),
+            // 0.7.10: school silence.
+            HelpTopic("Głośnik przy uczniu", listOf(
+                s("Stuknij głośnik przy imieniu, żeby zobaczyć stan telefonu.", Mock.TAP),
+            ), intro = "Zielony — telefon ucznia ma dźwięk. Czerwony — wyciszony. Szary — cisza nie działa (brak zgody na telefonie albo telefon się nie odzywa). Widać go, gdy w ustawieniach planu włączono wyciszanie w szkole.",
+                who = "Widzą: Owner i Admin."),
         ),
     )
 
     val EXTRAS = HelpScreen(
         "Zajęcia dodatkowe", "Basen, szachy, angielski — stałe zajęcia po szkole. Widać je w planie i na Pulpicie.",
         listOf(
-            HelpTopic("Dodawanie zajęć", listOf(s("Wpisz nazwę i miejsce.", Mock.TYPE, "Basen"), s("Zaznacz dzieci, dni i godziny.", Mock.CHECK), s("Stuknij „Zapisz”.", Mock.TAP, "Zapisz"))),
+            HelpTopic("Dodawanie zajęć", listOf(s("Wpisz nazwę i miejsce.", Mock.TYPE, "Basen"), s("Zaznacz dzieci, dni i godziny.", Mock.CHECK), s("Stuknij „Zapisz” na dole ekranu. Jeśli czegoś brakuje, ekran pokaże to pole na czerwono.", Mock.TAP, "Zapisz"))),
             HelpTopic("Zmiana i usuwanie", listOf(s("Stuknij zajęcia na liście.", Mock.TAP), s("Zmień i zapisz albo stuknij „Usuń”.", Mock.TAP, "Usuń"))),
         ),
     )
@@ -179,6 +193,13 @@ object Help {
                 s("Zaloguj się na stronie eduVulcan.", Mock.TYPE, "rodzic@…"),
                 s("Zaznacz dzieci, których plan ma się pojawić.", Mock.CHECK),
             ), who = "Owner albo Admin."),
+            // 0.7.10: school silence.
+            HelpTopic("Wyciszanie w szkole", listOf(
+                s("W karcie „Wyciszanie w szkole” włącz przełącznik przy uczniu.", Mock.TOGGLE),
+                s("Na telefonie ucznia: stuknij „Zezwól” i włącz AMBiFy w „Nie przeszkadzać” (raz).", Mock.TAP, "Zezwól"),
+                s("Pod uczniem widać stan jego telefonu i kiedy wyłączył ciszę.", Mock.TAP),
+            ), intro = "Telefon ucznia sam milknie całkowicie od pierwszej do ostatniej lekcji — według planu, także bez internetu. Uczeń może wyłączyć ciszę; zobaczysz to tutaj.",
+                who = "Włącza: Owner albo Admin. Uczeń musi mieć konto AMBiFy."),
         ),
     )
 
@@ -197,10 +218,10 @@ object Help {
             HelpTopic("Motyw", listOf(s("Stuknij „Mój motyw”.", Mock.TAP, "Mój motyw"), s("Wybierz motyw — cała aplikacja zmieni się od razu.", Mock.MENU))),
             HelpTopic("Animacje kart", listOf(s("Przełącz „Animacje kart”, żeby karty stały nieruchomo.", Mock.TOGGLE))),
             HelpTopic("Aktualizacja", listOf(s("Stuknij „Sprawdź”, żeby poszukać nowej wersji.", Mock.TAP, "Sprawdź"))),
-            HelpTopic("Zgłaszanie błędu", listOf(
-                s("Stuknij „Zgłoś błąd” w karcie „Błędy”.", Mock.TAP, "Zgłoś błąd"),
-                s("Opisz, co się stało, i stuknij „Wyślij”.", Mock.TAP, "Wyślij"),
-            ), intro = "Najprościej z „?” na ekranie, którego dotyczy błąd — wtedy dołączy się zrzut tego ekranu."),
+            HelpTopic("Błąd albo pomysł", listOf(
+                s("Stuknij „Zgłoś błąd lub pomysł” w karcie „Błędy i pomysły”.", Mock.TAP, "Zgłoś błąd lub pomysł"),
+                s("Napisz, co nie działa albo co poprawić, i stuknij „Wyślij”.", Mock.TAP, "Wyślij"),
+            ), intro = "Najprościej z „?” na ekranie, którego to dotyczy (przycisk „Błąd lub pomysł”) — wtedy dołączy się zrzut tego ekranu."),
             HelpTopic("Moje zgłoszenia", listOf(
                 s("Stuknij „Moje zgłoszenia”, żeby zobaczyć stan i odpowiedzi.", Mock.TAP, "Moje zgłoszenia"),
             ), intro = "Niebieskie kółko z „!” znaczy, że coś naprawiliśmy albo odpowiedzieliśmy."),
@@ -208,10 +229,10 @@ object Help {
     )
 
     val REPORT = HelpScreen(
-        "Zgłoś błąd", "Napisz, co nie działa. Zgłoszenie trafi do zespołu AMBiFy razem ze zrzutem ekranu.",
+        "Zgłoś błąd lub pomysł", "Napisz, co nie działa albo co poprawić. Zgłoszenie trafi do zespołu AMBiFy razem ze zrzutem ekranu.",
         listOf(
             HelpTopic("Opis", listOf(
-                s("Napisz, co robiłeś i co poszło nie tak.", Mock.TYPE, "Dodałem zdjęcie…"),
+                s("Napisz, co nie działa albo co poprawić — nie musisz wybierać, czy to błąd, czy pomysł.", Mock.TYPE, "Dodałem zdjęcie…"),
                 s("Stuknij „Wyślij”.", Mock.TAP, "Wyślij"),
             )),
             HelpTopic("Zrzut ekranu", listOf(
@@ -228,21 +249,21 @@ object Help {
     )
 
     val MY_REPORTS = HelpScreen(
-        "Moje zgłoszenia", "Twoje zgłoszone błędy i co się z nimi dzieje. Najnowsze są na górze.",
+        "Moje zgłoszenia", "Twoje zgłoszone błędy i pomysły i co się z nimi dzieje. Najnowsze są na górze.",
         listOf(
             HelpTopic("Stany", listOf(
                 s("Sprawdź znaczek przy zgłoszeniu.", Mock.TAP, "Przyjęte"),
-            ), intro = "Wysłane — czeka na przejrzenie. Przyjęte — wiemy, o co chodzi. W naprawie — będzie w nowej wersji. Naprawione — już działa. Wyjaśnione — to nie był błąd, przeczytaj odpowiedź."),
+            ), intro = "Wysłane — czeka na przejrzenie. Przyjęte — wiemy, o co chodzi. W naprawie — będzie w nowej wersji. Naprawione — już działa. Odrzucone — nie będziemy tego zmieniać; jeśli zespół coś dopisał, przeczytaj komentarz."),
             HelpTopic("Szczegóły i odpowiedź", listOf(
                 s("Stuknij zgłoszenie, żeby zobaczyć opis, zrzut i historię zgłoszenia.", Mock.TAP),
-            ), intro = "Odpowiedź zespołu AMBiFy jest na górze. Nie da się na nią odpisać."),
+            ), intro = "Komentarz zespołu AMBiFy (jeśli jest) jest na górze. Nie da się na niego odpisać."),
             HelpTopic("Gdy błąd wraca", listOf(
                 s("Otwórz ekran, na którym jest błąd, i stuknij „?”.", Mock.TAP, "?"),
-                s("Stuknij „Zgłoś błąd” i opisz, co się dzieje.", Mock.TAP, "Zgłoś błąd"),
-            ), intro = "Także gdy zgłoszenie jest „Wyjaśnione” albo „Naprawione”, a Ty nadal widzisz błąd — wyślij nowe zgłoszenie."),
+                s("Stuknij „Zgłoś” i opisz, co się dzieje.", Mock.TAP, "Zgłoś"),
+            ), intro = "Także gdy zgłoszenie jest „Odrzucone” albo „Naprawione”, a Ty nadal widzisz błąd — wyślij nowe zgłoszenie."),
             HelpTopic("Znak „!”", listOf(
                 s("Zajrzyj tutaj, a znak zniknie.", Mock.TAP),
-            ), intro = "Niebieskie kółko z „!” w Ustawieniach znaczy: błąd naprawiony albo czeka odpowiedź."),
+            ), intro = "Niebieskie kółko z „!” w Ustawieniach znaczy: błąd naprawiony albo zgłoszenie odrzucone (może z komentarzem)."),
             HelpTopic("Dołączone dane", listOf(
                 s("W zgłoszeniu stuknij „Dołączone dane”.", Mock.TAP, "Dołączone dane"),
             ), intro = "Wersja aplikacji, telefon, Android i sieć — to, co wysłało się razem z Twoim opisem."),
@@ -250,22 +271,26 @@ object Help {
     )
 
     val PLATFORM_REPORTS = HelpScreen(
-        "Zgłoszenia", "Wszystkie błędy zgłoszone z aplikacji, z opisem, zrzutem i danymi telefonu.",
+        "Zgłoszenia", "Wszystkie błędy i pomysły zgłoszone z aplikacji, z opisem, zrzutem i danymi telefonu.",
         listOf(
             HelpTopic("Przeglądanie", listOf(
-                s("Stuknij stan u góry: Wszystkie, Nowe, Przyjęte, W naprawie…", Mock.TAP, "Wszystkie"),
+                s("Stuknij listę „Rodzaj” i wybierz: Wszystkie, Błędy albo Pomysły.", Mock.TAP, "Rodzaj ▾"),
+                s("Obok, w liście „Stan”, wybierz: Nowe, Przyjęte, W naprawie, Naprawione albo Odrzucone. Wybrany filtr świeci na złoto.", Mock.TAP, "Stan ▾"),
                 s("Stuknij zgłoszenie, żeby zobaczyć szczegóły.", Mock.TAP),
             )),
+            HelpTopic("Błąd czy pomysł", listOf(
+                s("W zgłoszeniu stuknij „Błąd” albo „Pomysł”.", Mock.TAP, "Pomysł"),
+            ), intro = "Zgłaszający tego nie wybiera — decyduje zespół."),
             HelpTopic("Przyjęcie do rejestru", listOf(
-                s("Stuknij „Przyjmij do rejestru” i sprawdź numer B-.", Mock.TAP, "Przyjmij"),
+                s("Stuknij „Przyjmij do rejestru” — numer B-NNN nada serwer.", Mock.TAP, "Przyjmij"),
             )),
             HelpTopic("Naprawa", listOf(
-                s("Stuknij „W naprawie” i wpisz wersję z naprawą.", Mock.TYPE, "0.7.9"),
-            ), intro = "Po wydaniu tej wersji stan zmieni się sam na „Naprawione”."),
-            HelpTopic("To nie błąd", listOf(
-                s("Stuknij „To nie błąd” i wybierz powód.", Mock.TAP, "Tak ma działać"),
-                s("Dopisz wyjaśnienie i stuknij „Wyślij wyjaśnienie”.", Mock.TAP, "Wyślij"),
-            ), intro = "Bez wyjaśnienia nie da się wysłać — zgłaszający zawsze wie dlaczego."),
+                s("Stuknij „W naprawie” — podpowiada się następna wersja.", Mock.TYPE, "0.7.10"),
+            ), intro = "Po wydaniu tej wersji stan zmieni się sam na „Naprawione”. Wpisanie wersji, która już wyszła, pokaże ostrzeżenie."),
+            HelpTopic("Odrzucenie", listOf(
+                s("Stuknij „Odrzuć”.", Mock.TAP, "Odrzuć"),
+                s("Jeśli chcesz, dopisz komentarz (np. wybierz „Tak ma działać”) i stuknij „Odrzuć”.", Mock.TAP, "Tak ma działać"),
+            ), intro = "Komentarz jest opcjonalny. Wpisany — zgłaszający go zobaczy; bez niego zobaczy samo „Odrzucone”."),
         ),
     )
 
@@ -286,8 +311,8 @@ object Help {
         listOf(
             HelpTopic("Ustawienia kręgu", listOf(s("Stuknij krąg na liście.", Mock.TAP, "Pacakowie"), s("Wybierz: członkowie, zaproszenia, moduły, uprawnienia, wygląd.", Mock.MENU))),
             HelpTopic("Nowy krąg i dołączanie", listOf(s("Stuknij „Nowy krąg” albo „Dołącz do kręgu”.", Mock.TAP, "Nowy krąg"), s("Wpisz nazwę albo kod zaproszenia.", Mock.TYPE, "AB12CD"))),
-            HelpTopic("Awatar kręgu", listOf(s("Stuknij krąg → „Awatar kręgu”.", Mock.MENU), s("Wybierz zdjęcie z galerii albo kolor liter.", Mock.TAP, "Z galerii")), who = "Tylko Owner."),
-            HelpTopic("Opuszczanie kręgu", listOf(s("Stuknij krąg → „Opuść krąg”.", Mock.MENU)), who = "Owner najpierw przekazuje rolę komuś innemu."),
+            HelpTopic("Nazwa i awatar kręgu", listOf(s("Stuknij krąg → „Nazwa i awatar kręgu”. Nazwę zmienisz, stukając ją obok awatara.", Mock.MENU), s("Wybierz zdjęcie z galerii albo kolor liter.", Mock.TAP, "Z galerii"), s("Żeby wrócić do liter, stuknij „Usuń awatar” i potwierdź — zmianę zobaczą wszyscy w kręgu.", Mock.TAP, "Usuń awatar")), who = "Tylko Owner."),
+            HelpTopic("Opuszczanie kręgu", listOf(s("Stuknij krąg i przewiń okno na sam dół → „Opuść krąg”.", Mock.MENU)), who = "Owner najpierw przekazuje rolę komuś innemu."),
         ),
     )
 
@@ -348,7 +373,11 @@ object Help {
             HelpTopic("Tło", listOf(s("Wybierz „Ciemne” albo „Jasne”.", Mock.TAP, "Ciemne"), s("Przesuń suwaki odcienia i ilości koloru.", Mock.SWIPE))),
             HelpTopic("Styl i efekt", listOf(s("Wybierz styl obwódek i efekt dotknięcia.", Mock.TAP, "Pasy"))),
             HelpTopic("Tapeta", listOf(s("Wybierz „Wzór z kolorów” albo „Zdjęcie”.", Mock.TAP, "Zdjęcie"), s("Ustaw kadr i przyciemnienie suwakami.", Mock.SWIPE))),
-            HelpTopic("Zapisywanie", listOf(s("Stuknij „Zapisz motyw” albo „Anuluj”, żeby wrócić do poprzedniego.", Mock.TAP, "Zapisz motyw"))),
+            HelpTopic("Zapisywanie", listOf(
+                s("Wpisz nazwę motywu — bez niej zapis pokaże pole nazwy na czerwono.", Mock.TYPE, "Mój motyw"),
+                s("Stuknij „Zapisz motyw” na dole ekranu albo „Anuluj”, żeby wrócić do poprzedniego.", Mock.TAP, "Zapisz motyw"),
+            )),
+            HelpTopic("Usuwanie", listOf(s("Na końcu ekranu stuknij „Usuń motyw” i potwierdź. Motyw kręgu zniknie u wszystkich.", Mock.TAP, "Usuń motyw"))),
         ),
     )
 
@@ -362,7 +391,7 @@ object Help {
                 s("Stuknij „Przyznaj”, „Nadaj” albo „Odbierz”.", Mock.TAP, "Przyznaj"),
             )),
             HelpTopic("Kod resetu dla Ownera", listOf(s("Wpisz e-mail Ownera i stuknij „Utwórz kod”.", Mock.TAP, "Utwórz kod"))),
-            HelpTopic("Zgłoszenia błędów", listOf(s("Stuknij strzałkę w karcie „Zgłoszenia błędów”.", Mock.TAP, "›"))),
+            HelpTopic("Błędy i pomysły", listOf(s("Stuknij strzałkę w karcie „Błędy i pomysły”.", Mock.TAP, "›"))),
         ),
     )
 }

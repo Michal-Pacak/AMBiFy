@@ -1,5 +1,7 @@
 package pl.ambif.ambify.modules.timetable
 
+import pl.ambif.ambify.ui.components.AppButton
+import pl.ambif.ambify.ui.components.ButtonRole
 import android.app.NotificationManager
 import android.media.AudioAttributes
 import android.media.Ringtone
@@ -62,11 +64,11 @@ class AlarmActivity : ComponentActivity() {
                         modifier = Modifier.fillMaxWidth().padding(top = 48.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        OutlinedButton(onClick = {
+                        AppButton("Drzemka 5 min", ButtonRole.NORMAL, Modifier.weight(1f)) {
                             ReminderScheduler.snooze(this@AlarmActivity, id, title, text, minutes = 5)
                             close()
-                        }, modifier = Modifier.weight(1f).height(52.dp)) { Text("Drzemka 5 min") }
-                        Button(onClick = { close() }, modifier = Modifier.weight(1f).height(52.dp)) { Text("Wyłącz") }
+                        }
+                        AppButton("Wyłącz", ButtonRole.MAIN, Modifier.weight(1f)) { close() }
                     }
                 }
             }

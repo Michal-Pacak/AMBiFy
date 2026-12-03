@@ -49,6 +49,8 @@ fun WidgetHeader(
     openLabel: String,
     leading: (@Composable () -> Unit)? = null,
     note: (@Composable () -> Unit)? = null,
+    /** Something small before the widget's gear (the Lekcje widget: the sound symbol of the student's phone). */
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val tap = Modifier.clip(RoundedCornerShape(8.dp)).clickable(enabled = interactive, onClickLabel = openLabel, role = Role.Button, onClick = onOpen)
     // A half widget is narrow (S24: ~150 dp): no "open" button there — the title opens — and the title stays on one
@@ -61,6 +63,7 @@ fun WidgetHeader(
                 letterSpacing = if (narrow) 1.sp else 1.6.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).then(tap).padding(vertical = 8.dp),
             )
+            trailing?.invoke()
             IconButton(onClick = onSettings, enabled = interactive) {
                 Icon(AppIcons.Gear, contentDescription = "Ustawienia widgetu", tint = Luxury.TextMuted, modifier = Modifier.size(20.dp))
             }

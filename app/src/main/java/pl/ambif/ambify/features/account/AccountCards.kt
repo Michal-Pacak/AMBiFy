@@ -1,6 +1,8 @@
 package pl.ambif.ambify.features.account
 
 import androidx.compose.foundation.BorderStroke
+import pl.ambif.ambify.ui.components.AppButton
+import pl.ambif.ambify.ui.components.ButtonRole
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -163,8 +165,8 @@ internal fun RolePickerDialog(member: Member, roles: List<Role>, myRole: Role, o
                 submit.error?.let { pl.ambif.ambify.ui.components.FieldError(it) }
             }
         },
-        confirmButton = { TextButton(onClick = submit.run, enabled = !submit.busy && picked != member.role.id) { Text("Zapisz") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Anuluj") } },
+        confirmButton = { AppButton("Zapisz", ButtonRole.MAIN, Modifier.fillMaxWidth(), onClick = submit.run, enabled = !submit.busy && picked != member.role.id) },
+        dismissButton = { AppButton("Anuluj", ButtonRole.NORMAL, Modifier.fillMaxWidth(), onClick = onDismiss) },
     )
 }
 
@@ -183,11 +185,14 @@ internal fun InvitationsCard(
                     Text(invitation.code, fontFamily = FontFamily.Monospace, fontSize = 18.sp, letterSpacing = 3.sp)
                     Text("ważny do ${formatDay(invitation.expiresAt)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                TextButton(onClick = { onShare(invitation) }) { Text("Udostępnij", color = Gold) }
-                TextButton(onClick = { onCancel(invitation) }) { Text("Anuluj", color = Gold) }
+            }
+            // B-026: the invitation's actions as buttons, under the code (two side by side do not fit next to it).
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppButton("Anuluj", ButtonRole.NORMAL, Modifier.weight(1f), onClick = { onCancel(invitation) })
+                AppButton("Udostępnij", ButtonRole.NORMAL, Modifier.weight(1f), onClick = { onShare(invitation) })
             }
         }
-        ButtonsRow { FilledTonalButton(onClick = onInvite) { Text("+ Zaproś osobę") } }
+        ButtonsRow { AppButton("+ Zaproś osobę", ButtonRole.NORMAL, onClick = onInvite) }
     }
 }
 
@@ -204,7 +209,7 @@ internal fun DevicesCard(devices: List<Device>, onSignOut: (Device) -> Unit) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                if (!device.current) TextButton(onClick = { onSignOut(device) }) { Text("Wyloguj", color = Gold) }
+                if (!device.current) AppButton("Wyloguj", ButtonRole.NORMAL, onClick = { onSignOut(device) })
             }
         }
     }
@@ -230,8 +235,8 @@ internal fun ChangePasswordDialog(onDismiss: () -> Unit, onSave: suspend (Change
                 submit.error?.let { pl.ambif.ambify.ui.components.FieldError(it) }
             }
         },
-        confirmButton = { TextButton(onClick = submit.run, enabled = !submit.busy) { Text("Zapisz") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Anuluj") } },
+        confirmButton = { AppButton("Zapisz", ButtonRole.MAIN, Modifier.fillMaxWidth(), onClick = submit.run, enabled = !submit.busy) },
+        dismissButton = { AppButton("Anuluj", ButtonRole.NORMAL, Modifier.fillMaxWidth(), onClick = onDismiss) },
     )
 }
 
@@ -271,8 +276,8 @@ internal fun EditProfileDialog(me: Me, onDismiss: () -> Unit, onSave: suspend (P
                 submit.error?.let { pl.ambif.ambify.ui.components.FieldError(it) }
             }
         },
-        confirmButton = { TextButton(onClick = submit.run, enabled = !submit.busy) { Text("Zapisz") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Anuluj") } },
+        confirmButton = { AppButton("Zapisz", ButtonRole.MAIN, Modifier.fillMaxWidth(), onClick = submit.run, enabled = !submit.busy) },
+        dismissButton = { AppButton("Anuluj", ButtonRole.NORMAL, Modifier.fillMaxWidth(), onClick = onDismiss) },
     )
 }
 
@@ -295,8 +300,8 @@ internal fun CodeDialog(dialog: AccountDialog.Code, onShare: (() -> Unit)?, onDi
                 Text(dialog.text, style = MaterialTheme.typography.bodyMedium)
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Gotowe") } },
-        dismissButton = onShare?.let { share -> { TextButton(onClick = share) { Text("Udostępnij") } } },
+        confirmButton = { AppButton("Gotowe", ButtonRole.MAIN, Modifier.fillMaxWidth(), onClick = onDismiss) },
+        dismissButton = onShare?.let { share -> { AppButton("Udostępnij", ButtonRole.NORMAL, Modifier.fillMaxWidth(), onClick = share) } },
     )
 }
 
@@ -324,8 +329,8 @@ internal fun InputDialog(dialog: AccountDialog.Input, onDismiss: () -> Unit) {
                 submit.error?.let { pl.ambif.ambify.ui.components.FieldError(it) }
             }
         },
-        confirmButton = { TextButton(onClick = submit.run, enabled = !submit.busy) { Text(dialog.action) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Anuluj") } },
+        confirmButton = { AppButton(dialog.action, ButtonRole.MAIN, Modifier.fillMaxWidth(), onClick = submit.run, enabled = !submit.busy) },
+        dismissButton = { AppButton("Anuluj", ButtonRole.NORMAL, Modifier.fillMaxWidth(), onClick = onDismiss) },
     )
 }
 
@@ -335,12 +340,12 @@ internal fun ConfirmDialog(dialog: AccountDialog.Confirm, onDismiss: () -> Unit)
         onDismissRequest = onDismiss,
         title = { Text(dialog.question) },
         confirmButton = {
-            TextButton(onClick = {
+            AppButton(dialog.action, ButtonRole.DANGER_CONFIRM, Modifier.fillMaxWidth()) {
                 onDismiss()
                 dialog.onConfirm()
-            }) { Text(dialog.action) }
+            }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Anuluj") } },
+        dismissButton = { AppButton("Anuluj", ButtonRole.NORMAL, Modifier.fillMaxWidth(), onClick = onDismiss) },
     )
 }
 

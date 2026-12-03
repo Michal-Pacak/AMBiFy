@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.dp
 enum class TouchEffect { RINGS, SPARKS, LASER, RAIN, HIT }
 
 /** How a theme's headings and buttons are lettered (the fonts are in res/font). */
-enum class ThemeFont { DEFAULT, ORBITRON, MONO, RUSSO }
+enum class ThemeFont { DEFAULT, TEKTUR, MONO, RUSSO }
 
 /**
  * Every color of one theme. The app reads them through [Luxury] (the name stayed from the first theme), so a change
@@ -135,7 +135,7 @@ object Palettes {
         buttonColors = listOf(Color(0xFF00F0FF), Color(0xFFFF2FD0)), buttonHorizontal = true, glow = Color(0x4700F0FF),
         ok = Color(0xFF7CF5B0), danger = Color(0xFFFF8AB8), error = Color(0xFFFF7A9A), info = Color(0xFF8EC3F0), warning = Color(0xFFFFD27A),
         navBar = Color(0xFF150F2A), navAccent = Color(0xFF4DF3FF), navGold = Color(0xFF4DF3FF),
-        effect = TouchEffect.LASER, font = ThemeFont.ORBITRON,
+        effect = TouchEffect.LASER, font = ThemeFont.TEKTUR,
     )
 
     /** Kod: the film's code — black, #003B00, #008F11 and the bright #00FF41 (Michał, 25.11: the dull green was wrong). */
@@ -205,6 +205,8 @@ object Luxury {
     val GoldText get() = palette.accentText
     val GoldLink get() = palette.accentLink
     val OnGold get() = palette.onAccent
+    /** Dark lettering on the people's pastel colours and the blue "new" marks: the same in every theme. */
+    val OnPastel = androidx.compose.ui.graphics.Color(0xFF14141A)
     val Divider get() = palette.divider
     /** A card lit by the accent (the lesson running now). */
     val AccentTint get() = androidx.compose.ui.graphics.lerp(palette.cardTop, palette.accent, if (palette.light) 0.16f else 0.10f)
@@ -217,7 +219,7 @@ object Luxury {
 
     private val families = mutableMapOf<ThemeFont, androidx.compose.ui.text.font.FontFamily>()
 
-    /** Headings and buttons: the theme's lettering (Orbitron in Neon, typewriter in Kod, Russo One in Gaming). */
+    /** Headings and buttons: the theme's lettering (Tektur in Neon, JetBrains Mono in Kod, Russo One in Gaming). */
     val HeadingFont: androidx.compose.ui.text.font.FontFamily get() = families.getOrPut(palette.font) { headingFamily(palette.font) }
 
     /** A button's label as the theme writes it (capitals in Gaming). */

@@ -2,6 +2,39 @@
 <!-- Pełna lista zmian dla domowników (strona /zmiany). Najnowsza wersja na górze.
      Format: "## wersja · data", "### dział", "- punkt", "  - podpunkt". Okienko „Co nowego” = app/whatsnew.txt (3–4 krótkie punkty). -->
 
+## 0.7.10 · 3 grudnia 2026
+
+### Cisza w szkole
+- Owner lub Admin włącza ją w **Plan lekcji → ⚙ → Wyciszanie w szkole** przy uczniu, który ma konto AMBiFy.
+- Telefon ucznia sam milknie całkowicie od pierwszej do ostatniej lekcji: połączenia, powiadomienia, budziki, gry i filmy. Godziny bierze z planu (z odwołanymi lekcjami i zastępstwami), działa też bez internetu.
+- Za pierwszym razem telefon ucznia poprosi o zgodę na „Nie przeszkadzać”.
+- Uczeń może sam wyłączyć ciszę („Wyłącz ciszę na dziś” w powiadomieniu). Rodzic widzi w ustawieniach planu, kiedy to zrobił.
+- Przy uczniu na widgecie Lekcje i w Planie lekcji jest **głośnik**: zielony — telefon ma dźwięk, czerwony — wyciszony, szary — cisza nie działa (brak zgody albo telefon się nie odzywa).
+
+### Zgłoszenia
+- W każdej pomocy „?” jest przycisk **„Zgłoś”**: błąd albo pomysł.
+
+### Plan lekcji
+- Gdy dziennik nie odświeżył się o 4:00 albo 18:00, widget Lekcje i Plan lekcji ostrzegają: „Plan może być nieaktualny”. Owner lub Admin odświeży go przez „Sprawdź” → „Odśwież teraz”.
+- Bez internetu: wyraźny komunikat „Bez połączenia” z godziną, z której jest plan.
+- Plan lekcji i widgety zaczynają od ucznia przypisanego do Twojego konta (albo od ostatnio wybranego).
+- Formularz zajęć dodatkowych: przyciski zawsze nad klawiaturą, brakujące pole na czerwono.
+
+### Wygląd
+- Jeden rodzaj przycisków w całej aplikacji: ta sama wielkość i pełne tło, czytelne na każdej tapecie.
+- Pasek modułów jak szkło: rozmyta tapeta, razem z przyciskami Androida.
+- Przy starcie aplikacji czarny ekran zamiast przebłysku tapety.
+- Motywy Neon i Kod: nowe czcionki ze wszystkimi polskimi literami.
+
+### Kręgi
+- Okno kręgu uporządkowane w grupy Ludzie / Krąg / Tylko u mnie i da się je przewinąć. Nazwa i awatar kręgu są w jednym miejscu.
+- Usunięcie awatara kręgu albo zdjęcia profilowego najpierw pyta.
+
+### Poprawki
+- Edytor motywu: bez nazwy pokazuje, co wpisać, i przewija do pola.
+- Logowanie: „Zaloguj” nie chowa się pod klawiaturą.
+- Lista zmian: pogrubienia zamiast gwiazdek.
+
 ## 0.7.9 · 27 listopada 2026
 
 ### Zgłaszanie błędów

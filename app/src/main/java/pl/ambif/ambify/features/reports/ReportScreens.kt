@@ -121,7 +121,7 @@ fun ReportBugScreen(onBack: () -> Unit) {
             withContext(Dispatchers.IO) { outbox.add(report, shots.toList()) }
             val sent = outbox.send(session.api)
             if (sent) {
-                bubbles?.show(MessageKind.SUCCESS, "Dziękujemy! Zgłoszenie trafiło do zespołu AMBiFy.")
+                bubbles?.show(MessageKind.SUCCESS, "Dzięki! Zgłoszenie trafiło do zespołu AMBiFy.")
                 ReportsStore.refresh(context, session.api)
             } else {
                 ReportsSyncWorker.sendWhenOnline(context)
@@ -134,7 +134,7 @@ fun ReportBugScreen(onBack: () -> Unit) {
     }
 
     // B-015: "Anuluj" / "Wyślij" are pinned under the scrolling part, so they sit right above the keyboard.
-    SettingsLayout(title = "Zgłoś błąd", onBack = onBack, help = Help.REPORT, footer = {
+    SettingsLayout(title = "Zgłoś błąd lub pomysł", onBack = onBack, help = Help.REPORT, footer = {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             FramedButton("Anuluj", gold = false, modifier = Modifier.weight(1f)) { shots.forEach { it.delete() }; onBack() }
             Box(Modifier.weight(1f)) { GoldButton(if (sending) "Wysyłam…" else "Wyślij", enabled = text.isNotBlank() && !sending, onClick = ::send) }
@@ -145,7 +145,7 @@ fun ReportBugScreen(onBack: () -> Unit) {
             OutlinedTextField(
                 value = text,
                 onValueChange = { text = it.take(ReportRules.MAX_TEXT) },
-                label = { Text("Co się stało?") },
+                label = { Text("Co nie działa albo co poprawić?") },
                 placeholder = { Text("Np. „Dodałem zdjęcie do pozycji, ale się nie pokazało”") },
                 minLines = 4,
                 modifier = Modifier.fillMaxWidth(),
@@ -218,7 +218,7 @@ fun MyReportsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
         if (list == null && waiting.isEmpty()) {
             Text("Wczytuję…", color = Luxury.TextMuted)
         } else if (list.orEmpty().isEmpty() && waiting.isEmpty()) {
-            MessageBar(MessageKind.INFO, "Nie masz jeszcze zgłoszeń", "Coś nie działa? Stuknij „?” na tym ekranie, a potem „Zgłoś błąd”.")
+            MessageBar(MessageKind.INFO, "Nie masz jeszcze zgłoszeń", "Coś nie działa albo masz pomysł? Stuknij „?” na tym ekranie, a potem „Błąd lub pomysł”.")
         } else {
             LuxuryCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 4.dp), spacing = 0.dp) {
                 waiting.forEachIndexed { i, report ->
@@ -227,7 +227,7 @@ fun MyReportsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                     }
                 }
                 list.orEmpty().forEachIndexed { i, report ->
-                    val fresh = (report.status == ReportStatus.FIXED || report.status == ReportStatus.EXPLAINED) && report.statusAt > shownSeenAt
+                    val fresh = (report.status == ReportStatus.FIXED || report.status == ReportStatus.REJECTED) && report.statusAt > shownSeenAt
                     ReportRow(report.text, day(report.createdAt), dot = fresh, onClick = { onOpen(report.id) }) { StatusChip(report) }
                 }
             }
@@ -249,7 +249,7 @@ fun MyReportScreen(reportId: String, onBack: () -> Unit) {
         StatusChip(report)
         report.explanation?.let { answer ->
             LuxuryCard(spacing = 8.dp) {
-                LuxurySectionTitle("Odpowiedź zespołu AMBiFy · ${day(report.statusAt)}")
+                LuxurySectionTitle("Komentarz zespołu AMBiFy · ${day(report.statusAt)}")
                 Text(answer, fontSize = 15.sp, lineHeight = 21.sp)
             }
         }
@@ -308,7 +308,7 @@ internal fun StatusChip(report: MyReport) {
         ReportStatus.ACCEPTED -> MessageKind.STATUS to "Przyjęte"
         ReportStatus.IN_FIX -> MessageKind.STATUS to "W naprawie"
         ReportStatus.FIXED -> MessageKind.SUCCESS to ("Naprawione" + (report.fixedIn?.let { " w $it" } ?: ""))
-        ReportStatus.EXPLAINED -> MessageKind.INFO to "Wyjaśnione"
+        ReportStatus.REJECTED -> MessageKind.INFO to "Odrzucone"
     }
     MessageChip(kind, label)
 }
@@ -363,7 +363,7 @@ fun NewsDot(modifier: Modifier = Modifier) {
     ) {
         Text(
             "!", fontSize = 10.sp, lineHeight = 10.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
-            color = if (Luxury.palette.light) androidx.compose.ui.graphics.Color.White else androidx.compose.ui.graphics.Color(0xFF0B0B0D),
+            color = if (Luxury.palette.light) androidx.compose.ui.graphics.Color.White else Luxury.OnPastel,
         )
     }
 }

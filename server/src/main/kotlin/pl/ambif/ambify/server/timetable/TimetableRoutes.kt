@@ -16,6 +16,8 @@ import pl.ambif.ambify.server.accounts.session
 import pl.ambif.ambify.shared.DiaryConnectRequest
 import pl.ambif.ambify.shared.DiaryKind
 import pl.ambif.ambify.shared.ExtraActivityRequest
+import pl.ambif.ambify.shared.SilenceReport
+import pl.ambif.ambify.shared.SilenceSwitch
 import pl.ambif.ambify.shared.StudentLink
 import pl.ambif.ambify.shared.TimetablePaths
 
@@ -35,6 +37,14 @@ fun Route.timetableRoutes(service: TimetableService) {
         }
         put("${TimetablePaths.STUDENTS}/{id}") {
             call.respond(service.linkStudent(call.session(), call.parameters["id"]!!, call.receive<StudentLink>().memberId))
+        }
+        put("${TimetablePaths.STUDENTS}/{id}/silence") {
+            call.respond(service.setSilence(call.session(), call.parameters["id"]!!, call.receive<SilenceSwitch>().enabled))
+        }
+        get(TimetablePaths.SILENCE) { call.respond(service.silence(call.session())) }
+        post(TimetablePaths.SILENCE) {
+            service.reportSilence(call.session(), call.receive<SilenceReport>())
+            call.respond(HttpStatusCode.NoContent)
         }
         get(TimetablePaths.DIARY) { call.respond(service.diaryConnections(call.session())) }
         // Talks to the diary over the network: off the request threads.

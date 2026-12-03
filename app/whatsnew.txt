@@ -1,4 +1,4 @@
-Zgłaszanie błędów prosto z aplikacji
-Plan lekcji rano zawsze aktualny
-Nowy wygląd logowania i ekranu powitalnego
-Mniej przypadkowych wylogowań
+Cisza w szkole: telefon dziecka sam milknie na lekcjach
+Zgłaszanie błędów i pomysłów z każdego ekranu
+Nowe, wyraźniejsze przyciski
+Poprawki w Planie lekcji, oknie kręgu i przy starcie

@@ -1,5 +1,7 @@
 package pl.ambif.ambify.features.platform
 
+import pl.ambif.ambify.ui.components.AppButton
+import pl.ambif.ambify.ui.components.ButtonRole
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -342,9 +344,10 @@ private fun EmailAction(
             }
             ButtonsRow {
                 ops(picked).forEach { op ->
-                    FilledTonalButton(
+                    AppButton(
+                        op.label,
+                        if (op.danger) ButtonRole.DANGER else ButtonRole.NORMAL,
                         enabled = email.isNotBlank() && !busy,
-                        colors = if (op.danger) androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(contentColor = pl.ambif.ambify.ui.theme.Luxury.Danger) else androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(),
                         onClick = {
                             focus.clearFocus()
                             busy = true
@@ -361,7 +364,7 @@ private fun EmailAction(
                                 }
                             }
                         },
-                    ) { Text(op.label) }
+                    )
                 }
             }
         }

@@ -191,19 +191,12 @@ fun HelpPopup(help: HelpScreen, onClose: () -> Unit) {
             if (report == null) {
                 pl.ambif.ambify.features.timetable.GoldButton("Zamknij", onClick = onClose)
             } else {
-                // 0.7.9 (board 1 A): "Zgłoś błąd" next to "Zamknij".
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(
-                        modifier = Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
-                            .clickable(role = Role.Button) { onClose(); report(help.title) }
-                            .padding(horizontal = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Icon(AppIcons.Warning, contentDescription = null, tint = Luxury.GoldText, modifier = Modifier.size(18.dp))
-                        Text("Zgłoś błąd", fontSize = 15.sp, color = Luxury.GoldText)
+                // D1 (0.7.10, Kalendarz board 8): "Błąd lub pomysł" as an ordinary button next to "Zamknij" (B-026).
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    pl.ambif.ambify.ui.components.AppButton("Zgłoś", pl.ambif.ambify.ui.components.ButtonRole.NORMAL, Modifier.weight(1f)) {
+                        onClose(); report(help.title)
                     }
-                    Box(Modifier.weight(1f)) { pl.ambif.ambify.features.timetable.GoldButton("Zamknij", onClick = onClose) }
+                    pl.ambif.ambify.ui.components.AppButton("Zamknij", pl.ambif.ambify.ui.components.ButtonRole.MAIN, Modifier.weight(1f), onClick = onClose)
                 }
             }
         }

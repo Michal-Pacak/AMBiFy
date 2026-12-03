@@ -63,7 +63,7 @@ class TimetableRefreshWorker(context: Context, params: WorkerParameters) : Corou
             return Duration.between(now, next)
         }
 
-        private fun backgroundApi(prefs: android.content.SharedPreferences, communityId: String): ServerApi {
+        internal fun backgroundApi(prefs: android.content.SharedPreferences, communityId: String): ServerApi {
             val store = object : TokenStore {
                 override var accessToken: String?
                     get() = prefs.getString("access_token", null)

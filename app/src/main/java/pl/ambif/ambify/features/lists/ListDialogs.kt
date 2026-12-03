@@ -251,13 +251,17 @@ internal fun ListDialogs(
                     fontSize = 13.sp, color = Muted,
                 )
                 PopupButtons {
-                    DangerButton("Usuń (${items.size})", {
-                        lists.deleteAll(items)
-                        ui.prefs.marked.clear()
-                        close()
-                        onSaved("Usunięto", countWord(items.size, dialog.list) + ".")
-                    })
-                    FramedButton("Anuluj", gold = false, modifier = Modifier.fillMaxWidth(), onClick = close)
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FramedButton("Anuluj", modifier = Modifier.weight(1f), onClick = close)
+                        Box(modifier = Modifier.weight(1f)) {
+                            DangerButton("Usuń (${items.size})", {
+                                lists.deleteAll(items)
+                                ui.prefs.marked.clear()
+                                close()
+                                onSaved("Usunięto", countWord(items.size, dialog.list) + ".")
+                            })
+                        }
+                    }
                 }
             }
         }
@@ -660,7 +664,7 @@ private fun DoneDialog(ui: ListsUi, list: ListInfo, lists: ListsController, onDi
             onDismiss()
         }
         FramedButton("Archiwizuj", modifier = Modifier.fillMaxWidth()) { answer(); onArchive() }
-        DangerButton("Usuń listę", { answer(); onDelete() })
+        DangerButton("Usuń listę", { answer(); onDelete() }, confirm = false)
         if (shopping) {
             Text(
                 "Nie pytaj więcej o tę listę", fontSize = 13.sp, color = Luxury.GoldText, textAlign = TextAlign.Center,
@@ -949,15 +953,19 @@ private fun ToGroupDialog(ui: ListsUi, list: ListInfo, ids: List<String>, onDism
         }
         if (tried && target.isEmpty()) FieldError("Wybierz grupę albo „Nowa grupa”.")
         PopupButtons {
-            GoldButton("Dodaj ${items.size} do grupy") {
-                tried = true
-                when {
-                    target.isEmpty() -> Unit
-                    target == NEW_GROUP -> if (name.isNotBlank()) onDone(null, name)
-                    else -> onDone(target, "")
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FramedButton("Anuluj", modifier = Modifier.weight(1f), onClick = onDismiss)
+                Box(modifier = Modifier.weight(1f)) {
+                    GoldButton("Dodaj ${items.size} do grupy") {
+                        tried = true
+                        when {
+                            target.isEmpty() -> Unit
+                            target == NEW_GROUP -> if (name.isNotBlank()) onDone(null, name)
+                            else -> onDone(target, "")
+                        }
+                    }
                 }
             }
-            FramedButton("Anuluj", gold = false, modifier = Modifier.fillMaxWidth(), onClick = onDismiss)
         }
     }
 }
@@ -1257,16 +1265,18 @@ private fun DeleteListDialog(ui: ListsUi, list: ListInfo, onDismiss: () -> Unit,
     }
 }
 
-/** The red button of what cannot be undone. */
+/**
+ * The red button of what cannot be undone (B-026). In a decision window ("Usunąć …?") it is the decision itself:
+ * red and full; elsewhere ([confirm] false — it opens such a window) red frame and lettering.
+ */
 @Composable
-internal fun DangerButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier.fillMaxWidth()) {
-    OutlinedButton(
+internal fun DangerButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier.fillMaxWidth(), confirm: Boolean = true) {
+    pl.ambif.ambify.ui.components.AppButton(
+        label,
+        if (confirm) pl.ambif.ambify.ui.components.ButtonRole.DANGER_CONFIRM else pl.ambif.ambify.ui.components.ButtonRole.DANGER,
+        modifier,
         onClick = onClick,
-        border = BorderStroke(1.dp, Luxury.Error),
-        shape = RoundedCornerShape(24.dp),
-        colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(containerColor = Luxury.Error.copy(alpha = 0.16f)),
-        modifier = modifier.heightIn(min = 48.dp),
-    ) { Text(label, color = MessageKind.ERROR.color, fontSize = 15.sp, fontWeight = FontWeight.Medium, fontFamily = pl.ambif.ambify.ui.theme.Luxury.HeadingFont) }
+    )
 }
 
 // --- board 6: an item ---
@@ -1456,7 +1466,7 @@ private fun ItemDialog(
         }
         PopupButtons {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (item != null) DangerButton("Usuń", { confirmDelete = true }, Modifier)
+                if (item != null) DangerButton("Usuń", { confirmDelete = true }, Modifier, confirm = false)
                 else FramedButton("Anuluj", gold = false, onClick = onDismiss)
                 Box(modifier = Modifier.weight(1f)) {
                     GoldButton("Zapisz") {
@@ -1483,8 +1493,12 @@ private fun ItemDialog(
             Text("Usunąć „${item.values.name}”?", fontSize = 20.sp, fontFamily = pl.ambif.ambify.ui.theme.Luxury.HeadingFont, fontWeight = FontWeight.Medium)
             Text("Pozycja zniknie z listy u wszystkich.", fontSize = 13.sp, color = Muted)
             PopupButtons {
-                DangerButton("Usuń", { confirmDelete = false; onDelete(item) })
-                FramedButton("Anuluj", gold = false, modifier = Modifier.fillMaxWidth()) { confirmDelete = false }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FramedButton("Anuluj", modifier = Modifier.weight(1f), onClick = { confirmDelete = false })
+                    Box(modifier = Modifier.weight(1f)) {
+                        DangerButton("Usuń", { confirmDelete = false; onDelete(item) })
+                    }
+                }
             }
         }
     }
@@ -1737,7 +1751,7 @@ private fun ConflictDialog(
                     }
                 }
             }
-            DangerButton("Usuń pozycję z listy", onRemove)
+            DangerButton("Usuń pozycję z listy", onRemove, confirm = false)
         }
         Text("Bez decyzji przez 48 h rozstrzyga Owner lub Admin.", fontSize = 12.sp, color = Muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         PopupButtons {

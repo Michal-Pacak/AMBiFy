@@ -72,6 +72,29 @@ Places: **bar under the title** (a lasting state, at most one per screen), **bub
 
 Rules: one cause = one message (no network is said once, in the bar — not again for every failed request); text = what happened + what next, never codes or technical words; colour always with the icon and a title; no network with a copy on the phone is a *status*, not an error.
 
+## Buttons (B-026)
+
+Official since 0.7.10 (owner accepted 2026-12-02, canvas "AMBiFy · Standardy", board 9). One component for the whole app: `AppButton` in `app/.../ui/components/AppButton.kt` (`GoldButton`, `FramedButton`, `DangerButton` are thin wrappers kept for old call sites). "A button is a button": same height (52 dp), shape (theme's `ButtonShape`), lettering (theme's heading font, 16 sp) in every role; only the role (colour) differs.
+
+| Role | Look | For |
+|------|------|-----|
+| `MAIN` (Główny) | gold, full | the most important action — at most one per screen or window |
+| `NORMAL` (Zwykły) | full dark middle, gold frame and lettering | every other action, "Anuluj" too |
+| `DANGER` (Niebezpieczny) | full dark middle, red frame and lettering | deletes or leaves; always opens a decision window first |
+| `DANGER_CONFIRM` | red, full, white lettering | the decision itself in that window ("Usuń", "Opuść", "Odłącz") |
+| not active (`enabled = false`) | same shape, grey | never disappears without a word |
+
+- The middle is always full, never see-through — readable on a card and on any wallpaper.
+- Pressed: sinks by 3 %, the middle darkens; `MAIN` also gives a short tick (haptic). No ripple.
+- `busy = true`: a small spinner instead of the label, not clickable.
+- Footer: "Anuluj" on the left, the main action on the right, sharing the width equally; pinned above the keyboard (`SettingsLayout(footer = …)`, `PopupButtons`).
+- Deleting never stands next to saving: it goes at the end of the content (own "Usuwanie" card on screens).
+- Not buttons under this standard: the gold "dalej" circle, links in text (e.g. "Nie pamiętam hasła", the action in a bubble), choosing one of a few options (chips, tabs).
+
+## Forms
+
+After "Zapisz"/"Wyślij" with something missing: the screen scrolls to the **first** missing or wrong field (with a margin above it), the cursor goes into it, the field gets a red border and `FieldError` under it. Tapping again with something still missing goes to the first missing one again. First used in the theme editor (B-019).
+
 ## Related Documents
 
 | Document | Description |

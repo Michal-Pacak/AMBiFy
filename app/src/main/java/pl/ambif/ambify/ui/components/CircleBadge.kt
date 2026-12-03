@@ -48,7 +48,7 @@ fun CircleBadge(name: String, circle: CircleAvatar?, size: Dp = 60.dp, modifier:
         } else {
             Text(
                 initials, fontSize = (size.value * 0.36f).sp, fontWeight = FontWeight.Bold,
-                color = if (color != null) Color(0xFF14141A) else Luxury.OnGold,
+                color = if (color != null) Luxury.OnPastel else Luxury.OnGold,
             )
         }
     }

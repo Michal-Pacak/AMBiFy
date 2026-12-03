@@ -1,5 +1,7 @@
 package pl.ambif.ambify.features.account
 
+import pl.ambif.ambify.ui.components.AppButton
+import pl.ambif.ambify.ui.components.ButtonRole
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -236,13 +238,7 @@ private fun BuyRow(label: String, owner: Boolean, below: (@Composable () -> Unit
             below?.invoke()
         }
         if (owner) {
-            OutlinedButton(
-                onClick = onBuy,
-                modifier = Modifier.height(36.dp),
-                border = BorderStroke(1.dp, Luxury.GoldLink),
-                colors = ButtonDefaults.outlinedButtonColors(containerColor = Luxury.GoldBase.copy(alpha = 0.08f), contentColor = Luxury.GoldText),
-                contentPadding = PaddingValues(horizontal = 18.dp),
-            ) { Text("Kup", fontWeight = FontWeight.Medium) }
+            AppButton("Kup", ButtonRole.NORMAL, onClick = onBuy)
         } else {
             Text("niedostępny", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

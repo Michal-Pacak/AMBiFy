@@ -78,36 +78,24 @@ import pl.ambif.ambify.ui.theme.LuxuryCard
 import pl.ambif.ambify.ui.theme.LuxuryDivider
 import pl.ambif.ambify.ui.theme.LuxuryOpenMark
 import pl.ambif.ambify.ui.theme.LuxurySectionTitle
+import pl.ambif.ambify.ui.components.AppButton
+import pl.ambif.ambify.ui.components.ButtonRole
 
 private val Ok get() = Luxury.Ok
 private val Failed get() = Luxury.Error
 private val Info get() = Luxury.Info
 private val Outline get() = Luxury.Faint
 
-/** The gold main action of a screen (in the theme's colors, lettering and shape). */
+/** The main action of a screen (B-026: [AppButton], role "Główny", full width). */
 @Composable
 internal fun GoldButton(label: String, enabled: Boolean = true, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(52.dp)
-            .then(if (enabled && Luxury.palette.glow.alpha > 0f) Modifier.shadow(12.dp, Luxury.ButtonShape, ambientColor = Luxury.palette.glow, spotColor = Luxury.palette.glow) else Modifier)
-            .clip(Luxury.ButtonShape)
-            .background(if (enabled) Luxury.GoldFill else androidx.compose.ui.graphics.SolidColor(Outline))
-            .clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { Text(Luxury.label(label), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Luxury.OnGold, fontFamily = Luxury.HeadingFont) }
+    AppButton(label, ButtonRole.MAIN, Modifier.fillMaxWidth(), enabled, onClick = onClick)
 }
 
-/** A bordered action: gold for the usual ones, grey for "Odłącz", "Anuluj". */
+/** Any other action, "Anuluj" too (B-026: [AppButton], role "Zwykły"; [gold] stays only for old callers). */
 @Composable
-internal fun FramedButton(label: String, gold: Boolean = true, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    OutlinedButton(
-        onClick = onClick,
-        border = BorderStroke(1.dp, if (gold) Luxury.GoldLink else Outline),
-        shape = Luxury.SmallButtonShape,
-        modifier = modifier.heightIn(min = 44.dp),
-    ) { Text(Luxury.label(label), color = if (gold) Luxury.GoldText else Luxury.TextMuted, fontSize = 14.sp, fontFamily = Luxury.HeadingFont) }
+internal fun FramedButton(label: String, gold: Boolean = true, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    AppButton(label, ButtonRole.NORMAL, modifier, enabled, onClick = onClick)
 }
 
 /**
@@ -232,11 +220,15 @@ internal fun DiaryConnectScreen(members: List<Member>, onBack: () -> Unit, onDon
                 Text("Połączenie odłączysz w każdej chwili w Ustawieniach planu.", style = MaterialTheme.typography.bodyMedium)
             }
             Notice("Nie pamiętasz hasła? Na stronie logowania jest „Nie pamiętam hasła” — szkoła nie musi nic robić.", Info)
-            GoldButton(if (error == null) "Zaloguj się do eduVulcan" else "Spróbuj jeszcze raz") {
-                error = null
-                step = ConnectStep.LOGIN
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FramedButton("Anuluj", modifier = Modifier.weight(1f), onClick = onBack)
+                Box(modifier = Modifier.weight(1f)) {
+                    GoldButton(if (error == null) "Zaloguj się do eduVulcan" else "Spróbuj jeszcze raz") {
+                        error = null
+                        step = ConnectStep.LOGIN
+                    }
+                }
             }
-            FramedButton("Anuluj", gold = false, modifier = Modifier.fillMaxWidth(), onClick = onBack)
         }
         ConnectStep.PUPILS -> Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -395,6 +387,7 @@ internal fun TimetableSettingsScreen(
     var notice by remember { mutableStateOf<String?>(null) }
     var confirm by remember { mutableStateOf<DiaryConnection?>(null) }
     var linked by remember(students) { mutableStateOf(students) }
+    var silence by remember { mutableStateOf<List<pl.ambif.ambify.shared.StudentSilence>?>(null) }
     BackHandler(onBack = onBack)
 
     fun act(id: String?, block: suspend () -> Unit) {
@@ -410,6 +403,7 @@ internal fun TimetableSettingsScreen(
         }
     }
     LaunchedEffect(Unit) { act(null) { connections = api.diaryConnections() } }
+    LaunchedEffect(Unit) { runCatching { silence = api.silence() } }
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -479,6 +473,15 @@ internal fun TimetableSettingsScreen(
                 }
             }
         }
+        if (linked.isNotEmpty()) {
+            SilenceCard(linked, members, silence, busy) { student, on ->
+                act("silence") {
+                    linked = api.setSilence(student.id, on)
+                    silence = api.silence()
+                    onChanged()
+                }
+            }
+        }
     }
 
     confirm?.let { connection ->
@@ -487,16 +490,16 @@ internal fun TimetableSettingsScreen(
             title = { Text("Odłączyć eduVulcan?") },
             text = { Text("Plan przestanie się aktualizować z tego konta. Uczniowie, ich dotychczasowe lekcje i zajęcia dodatkowe zostają.") },
             confirmButton = {
-                androidx.compose.material3.TextButton(onClick = {
+                AppButton("Odłącz", ButtonRole.DANGER_CONFIRM, Modifier.fillMaxWidth()) {
                     confirm = null
                     act(connection.id) {
                         api.disconnectDiary(connection.id)
                         connections = connections.orEmpty().filter { it.id != connection.id }
                         onChanged()
                     }
-                }) { Text("Odłącz") }
+                }
             },
-            dismissButton = { androidx.compose.material3.TextButton(onClick = { confirm = null }) { Text("Anuluj") } },
+            dismissButton = { AppButton("Anuluj", ButtonRole.NORMAL, Modifier.fillMaxWidth(), onClick = { confirm = null }) },
         )
     }
 }
@@ -535,7 +538,7 @@ private fun ConnectionBox(connection: DiaryConnection, busy: Boolean, onSync: ()
             else if (failed) FramedButton("Połącz ponownie", onClick = onReconnect)
             else FramedButton("Odśwież teraz", onClick = onSync)
             if (failed && !busy) FramedButton("Spróbuj teraz", onClick = onSync)
-            FramedButton("Odłącz", gold = false, onClick = onDisconnect)
+            AppButton("Odłącz", ButtonRole.DANGER, onClick = onDisconnect)
         }
     }
 }
@@ -544,7 +547,11 @@ private fun syncTime(at: Long?): String {
     if (at == null) return "jeszcze nie było"
     val time = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault())
     val clock = "${time.hour}:%02d".format(time.minute)
-    return if (time.toLocalDate() == LocalDate.now()) "dziś $clock" else "${time.toLocalDate().dayMonth()} $clock"
+    return when (time.toLocalDate()) {
+        LocalDate.now() -> "dziś $clock"
+        LocalDate.now().minusDays(1) -> "wczoraj $clock"
+        else -> "${time.toLocalDate().dayMonth()} $clock"
+    }
 }
 
 /** The server updates every connection at 4:00 and 18:00 (B-014). */

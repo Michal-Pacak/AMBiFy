@@ -58,7 +58,7 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
 - **Zgłoszenie (oryginał):**
   > ekran dla noweo usera (bez kręgu jest beznadziejny) powinien być w stylu Luxury a jest jakiś taki nijaki,
 - **Zgłoszony:** 26.11.2026 (po 0.7.8)
-- **Status:** w TEST (0.7.91–0.7.92, 26.11.2026) · plan: 0.7.9 — nowa oprawa także logowania, rejestracji, dołączenia z kodem i nowego hasła (kanwa 0.7.9, plansze 5–6)
+- **Status:** naprawiony w 0.7.9 (PROD 27.11.2026) · wcześniej: w TEST (0.7.91–0.7.92, 26.11.2026) · plan: 0.7.9 — nowa oprawa także logowania, rejestracji, dołączenia z kodem i nowego hasła (kanwa 0.7.9, plansze 5–6)
 - **Co się dzieje:** ekran „Witaj, …! Nie należysz jeszcze do żadnego kręgu” (wybór „Załóż krąg” / „Dołącz do kręgu”) wygląda jak ekran logowania: czarne tło, zwykłe przyciski Material, pola bez złotych kart.
 - **Przyczyna:** `StartScreen` w `app/.../features/auth/AuthScreens.kt` używa `AuthLayout` (stałe czarne tło `Color.Black`, bez `LuxuryCard`, bez fal/efektów) i `StartChoice` (Material `Button`/`OutlinedButton` z zaokrągleniem 20 dp i kolorami `AuthColors`, w tym niezwiązane z motywem `Tonal #3B4258`). Ekran powstał razem z logowaniem, przed złotymi kartami.
 - **Proponowana naprawa:** przerobić na styl aplikacji — tło motywu, dwie `LuxuryCard` („Załóż krąg” z polem nazwy i złotym przyciskiem, „Dołącz do kręgu” z polem kodu), nagłówek pismem motywu, logo AMBiFy; kolory z palety zamiast `AuthColors.Tonal`. Przy okazji ujednolicić rejestrację i reset hasła. Zmiana wyglądu → najpierw makieta na kanwie do akceptacji.
@@ -67,7 +67,7 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
 - **Zgłoszenie (oryginał):**
   > Filip mówi, że go wylogowało - możesz to sprawdzic ?
 - **Zgłoszony:** 26.11.2026 (PROD 0.7.8)
-- **Status:** w TEST (0.7.91–0.7.92, 26.11.2026) · plan: 0.7.9 — zrobione (1) serwer: poprzedni token działa, dopóki telefon nie użyje nowego (najdłużej 7 dni), V017; (2) `commit()` zamiast `apply()`; (3) wpis „wylogowanie: …” w logu kids. Do zrobienia przez Michała: (4) bateria AMBiFy na Realme Filipa „Bez ograniczeń”.
+- **Status:** naprawiony w 0.7.9 (PROD 27.11.2026) · wcześniej: w TEST (0.7.91–0.7.92, 26.11.2026) · plan: 0.7.9 — zrobione (1) serwer: poprzedni token działa, dopóki telefon nie użyje nowego (najdłużej 7 dni), V017; (2) `commit()` zamiast `apply()`; (3) wpis „wylogowanie: …” w logu kids. Do zrobienia przez Michała: (4) bateria AMBiFy na Realme Filipa „Bez ograniczeń”.
 - **Co się dzieje (logi kids, `/var/lib/ambify-monitor`, telefon RMX3493):** ostatnia udana wysyłka 26.11 07:55. Potem przez 7,5 h zero wysyłek i zero wpisów „wysyłka nieudana” (choć telefon był używany 13:44–15:11). 15:22:01 Filip otwiera AMBiFy (jeszcze 0.7.7) → 15:22:03 „wysyłka nieudana: ServerError: Zaloguj się ponownie.” → serwer odrzucił też odświeżenie sesji → aplikacja wylogowała. 15:22:46 samoaktualizacja do 0.7.8 (nie ona wylogowała — była 40 s później). Wdrożenie serwera 0.7.8 o 9:27 nie ruszało sesji (inni nie zostali wylogowani).
 - **Przyczyna (najbardziej prawdopodobna):** jednorazowe tokeny odświeżania. Każde odświeżenie (co ≥1 h, token dostępu żyje 60 min) daje nowy token odświeżania, a stary od razu przestaje działać (`AccountService.refresh`). Jeśli serwer zmienił token, ale telefon nie zapisał nowego — odpowiedź zgubiona przy przełączaniu Wi-Fi/LTE albo słabym zasięgu (limit 6 s), albo Android (Realme agresywnie ubija procesy) zabił aplikację zanim `SharedPreferences.apply()` zapisało token na dysk — przy następnym odświeżeniu telefon wysyła stary token → 401 → wylogowanie. Inne możliwe (nie do sprawdzenia bez dostępu do bazy PROD): ktoś wylogował Filipa w „Członkowie”/„Urządzenia”, reset hasła Filipa, logowanie na jego konto z telefonu o tej samej nazwie.
 - **Poboczne:** między 7:55 a 15:22 nie ruszyła ani jedna godzinna wysyłka w tle (brak nawet wpisu o błędzie) — WorkManager na Realme prawdopodobnie wstrzymany przez oszczędzanie baterii.
@@ -79,7 +79,7 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
   >
   > na s24
 - **Zgłoszony:** 26.11.2026 (TEST 0.7.92, S24, konto Platform Admin)
-- **Status:** w TEST 0.7.94 — sprawdzone przez Michała 27.11 („jest ok”) · plan: 0.7.9
+- **Status:** naprawiony w 0.7.9 (PROD 27.11.2026) · wcześniej: w TEST 0.7.94 — sprawdzone przez Michała 27.11 („jest ok”) · plan: 0.7.9
 - **Co się dzieje:** na karcie „Zgłoszenia błędów” w panelu Platform Admin plakietka obok tytułu łamie się w trzy linie: „3 / nowyc / h”. Przez nią karta jest wysoka, a wiersz „Nowe: 3 · W naprawie: 0 · Wszystkie: 8” też zawija się w dwie linie. Przy okazji zła odmiana: powinno być „3 nowe” (2–4 → „nowe”, 5+ → „nowych”, 22–24 → „nowe”).
 - **Przyczyna:** `PlatformReportsCard` w `app/.../features/platform/PlatformReports.kt:86-88`. Tytuł `LuxurySectionTitle("Zgłoszenia błędów")` (wersaliki z dużym odstępem liter) i plakietka `MessageChip` siedzą w jednym `Row` w kolumnie o `weight(1f)`, obok przycisku „>”. Tytuł zabiera prawie całą szerokość, a `MessageChip` nie ma `softWrap = false`/`maxLines = 1`, więc dostaje resztkę miejsca i zawija tekst po literach. Na S10+ (węższy font/skala) tego nie było widać. Odmiana: `if (fresh == 1) "nowe" else "nowych"` nie zna reguły 2–4.
 - **Proponowana naprawa:** plakietkę przenieść pod tytuł (do wiersza ze statystykami albo osobno nad nim) i dać jej `maxLines = 1`. Statystyki skrócić do „3 nowe · 0 w naprawie · 8 razem”. Odmianę liczby wziąć z jednej funkcji (np. `plural(n, "nowe", "nowe", "nowych")`) — sprawdzić, czy taka już jest w projekcie. Drobna zmiana układu tej samej karty, zgodna z kanwą (plansza 4) — pokazać zrzut przed PROD.
@@ -89,7 +89,7 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
 - **Zgłoszenie (oryginał):**
   > Tam gdzie sa moje zgloszenia nie ma informacji o tel, androidzie ito
 - **Zgłoszony:** 26.11.2026 (TEST 0.7.92, S24)
-- **Status:** w TEST 0.7.96 — sprawdzone przez Michała 27.11 („Ok”) · plan: 0.7.9 — plansza 8; `MyReport` + appVersion/appCode/phone/android/network, zwinięta karta „Dołączone dane”, temat w pomocy MY_REPORTS
+- **Status:** naprawiony w 0.7.9 (PROD 27.11.2026) · wcześniej: w TEST 0.7.96 — sprawdzone przez Michała 27.11 („Ok”) · plan: 0.7.9 — plansza 8; `MyReport` + appVersion/appCode/phone/android/network, zwinięta karta „Dołączone dane”, temat w pomocy MY_REPORTS
 - **Co się dzieje:** szczegóły zgłoszenia w Ustawienia → Aplikacja → Błędy → Moje zgłoszenia pokazują tekst, ekran, zrzuty, stan i historię, ale nie pokazują tego, co aplikacja dołączyła: wersji aplikacji, telefonu, Androida i sieci. Okno zgłoszenia obiecuje „Co dołączymy (wersja, telefon, ekran)”, a potem użytkownik tego nigdzie nie widzi. Panel Platform Admin te dane pokazuje.
 - **Przyczyna:** to luka w projekcie, nie w kodzie. Plansza 3 kanwy 0.7.9 (`Moje.dc.html`) nie miała tych danych, a kod zrobiono według kanwy. Serwer zapisuje je (`bug_reports`: app_version, phone, android, network), ale `MyReport` w `shared/.../Reports.kt:67` nie ma tych pól. `ReportService.mine` ich nie wysyła, a `MyReportScreen` (`app/.../features/reports/ReportScreens.kt:235`) nie ma ich czym pokazać.
 - **Proponowana naprawa:**
@@ -103,7 +103,7 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
 - **Zgłoszenie (oryginał):** Claude zauważył to na zrzutach ze zgłoszeń TEST i zapytał, czy zapisać. Michał odpowiedział:
   > rodzaj moze ten sama ale inne miejsce wiec oddzielnie je rozwiazujemy
 - **Zgłoszony:** 26.11.2026 (TEST 0.7.92, S24; zrzuty ze zgłoszeń Uli 23:02 i Pata 22:55)
-- **Status:** w TEST 0.7.95 — sprawdzone przez Michała 27.11 („działa”) · plan: 0.7.9
+- **Status:** naprawiony w 0.7.9 (PROD 27.11.2026) · wcześniej: w TEST 0.7.95 — sprawdzone przez Michała 27.11 („działa”) · plan: 0.7.9
 - **0.7.94 — nie działa (Michał, 27.11, zgłoszenie z S10+ „b010” ze zrzutem `docs/images/bledy/B-010.jpg`):** „Druga społeczność test…” nadal ucięte przy 28 sp. Przyczyna: pomiar szerokości (`rememberTextMeasurer`) nie znał odstępów między literami z motywu (`LocalTextStyle`, 0,5 sp), więc liczył nazwę jako węższą, niż jest naprawdę, i uznawał, że się mieści.
 - **0.7.95:** pomiar tym samym stylem co tekst (`LocalTextStyle.current.merge(…)`) + zabezpieczenie: gdy prawdziwy układ wciąż się nie mieści (`onTextLayout` → `hasVisualOverflow`), czcionka maleje o 1 sp, do 20 sp.
 - **Co się dzieje:** nazwa kręgu na górze Pulpitu jest pisana dużą czcionką. Na S24 „Społeczność testowa” łamie się w środku słowa na „Społeczno / ść testowa”. „Druga społeczność testowa” skraca się do „Druga / społeczno…”, więc nie widać końca nazwy. Prawdziwe kręgi z długim pojedynczym słowem (np. „Pacakowie-Kowalscy”) będą wyglądać tak samo.
@@ -121,7 +121,7 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
 
   W czacie dodał: „jest jeszcze bug dotyczaący kropki” / „B-104”.
 - **Zgłoszony:** 26.11.2026 (TEST 0.7.92)
-- **Status:** w TEST 0.7.97 (27.11.2026, po poprawce odświeżania) · plan: 0.7.9 — wariant A z planszy 9: niebieskie (kolor informacji) kółko 14 dp z „!”; STANDARD dla całej aplikacji: „masz tu coś do przeczytania albo zrobienia”
+- **Status:** naprawiony w 0.7.9 (PROD 27.11.2026) · wcześniej: w TEST 0.7.97 (27.11.2026, po poprawce odświeżania) · plan: 0.7.9 — wariant A z planszy 9: niebieskie (kolor informacji) kółko 14 dp z „!”; STANDARD dla całej aplikacji: „masz tu coś do przeczytania albo zrobienia”
 - **Co się dzieje:** przy „Moje zgłoszenia” (i wyżej, przy „Aplikacja” w Ustawieniach) jest kropka 8 dp w kolorze złota, tuż obok złotej liczby „2” i „›”. Na ciemnym tle ginie wśród innych złotych elementów i nie wygląda jak sygnał „masz odpowiedź”.
 - **Przyczyna:** `NewsDot` w `app/.../features/reports/ReportScreens.kt:306` to 8 dp `Luxury.GoldBase`, czyli ten sam kolor co tekst obok. Jest użyta w `SettingsRow` (`SettingsScreens.kt:292`), w karcie hubu Ustawień (`:88`) i w wierszach listy (`ReportRow`). Kanwa (plansza 3) też miała małą kropkę.
 - **Proponowana naprawa:** propozycja Michała: wykrzyknik w kółku. Np. kółko 18–20 dp z „!”, wypełnione kolorem innym niż złoto (kolor STAN/UWAGA z kanwy komunikatów), z opisem dla czytnika „Nowa odpowiedź”. Te same miejsca: hub Ustawień → Aplikacja → Moje zgłoszenia → wiersz zgłoszenia. Zmiana wyglądu: najpierw plansza na kanwie (2–3 warianty), zgodna z kanwą komunikatów; potem pomoc „?” (MY_REPORTS, APP), gdzie dziś jest mowa o „kropce”.
@@ -134,7 +134,7 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
 - **Zgłoszenie (oryginał):** z aplikacji TEST (Ula User, S24, ekran „Moje zgłoszenia”, 26.11 23:10, ze zrzutem). W panelu TEST oznaczone „W naprawie 0.7.92”. Treść:
   > Na dole tego ekranu sa jakies instrukcje o ponobum zgloszeniu zamiast w pomocy
 - **Zgłoszony:** 26.11.2026 (TEST 0.7.92)
-- **Status:** w TEST 0.7.94 — sprawdzone przez Michała 27.11 („jest OK”) · plan: 0.7.9
+- **Status:** naprawiony w 0.7.10 (PROD 03.12.2026) · wcześniej: dokończenie w 0.7.107 (zbudowane 03.12, czeka na S10+): okno „W naprawie” podpowiada następną wersję (np. 0.7.10 na PROD) i ostrzega pod polem, gdy wpisana wersja już wyszła · wcześniej: naprawiony w 0.7.9
 - **Co się dzieje:** pod „Historią zgłoszenia” w zgłoszeniu ze stanem „Wyjaśnione” jest szary dopisek „Jeśli to jednak błąd, zgłoś go jeszcze raz z „?” na ekranie, którego dotyczy.” To instrukcja obsługi, a według standardu pomocy instrukcje są w „?”, nie na ekranie.
 - **Przyczyna:** `MyReportScreen`, `app/.../features/reports/ReportScreens.kt:267-269`.
 - **Proponowana naprawa:** usunąć dopisek z ekranu. W pomocy MY_REPORTS (`HelpContent.kt`) dodać zwinięty temat „Gdy błąd wraca” (1–2 kroki: otwórz ekran z błędem → „?” → „Zgłoś błąd”). Bez kanwy (tylko usunięcie tekstu).
@@ -147,7 +147,7 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
   Claude znalazł dziurę i zaproponował łatkę. Michał zdecydował:
   > tak blokujemy opcje resetu dla ownera z możliwościa przejęcia konta
 - **Zgłoszony:** 26.11.2026
-- **Status:** w TEST (serwer TEST, 26.11.2026) · plan: 0.7.9
+- **Status:** naprawiony w 0.7.9 (PROD 27.11.2026) · wcześniej: w TEST (serwer TEST, 26.11.2026) · plan: 0.7.9
 - **Co się działo:** każdy Owner/Admin z wyższą rolą w DOWOLNYM kręgu osoby mógł utworzyć kod resetu jej hasła. Kod widzi tylko on, a e-mail osoby zna z listy członków. Mógł więc sam ustawić nowe hasło i zalogować się na jej konto, a tym samym wejść do wszystkich jej kręgów (np. Owner klubu do kręgu rodzinnego).
 - **Przyczyna:** `AccountService.createResetCode` (`server/.../accounts/AccountService.kt`) sprawdzał tylko rolę w bieżącym kręgu (`requireManageable`). Hasło należy do konta, nie do kręgu.
 - **Naprawa (zrobiona):**
@@ -163,7 +163,7 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
   > - Jakie są zasady odświeżania danych w planie lekcji ?
   > - Jak możemy zrobic żeby takich sytuuacji uniknąć ?
 - **Zgłoszony:** 27.11.2026 (PROD 0.7.8, S24)
-- **Status:** w TEST 0.7.93 (27.11.2026) · plan: 0.7.9 — WYSOKI priorytet (realna szkoda: dziecko obudzone za wcześnie).
+- **Status:** naprawiony w 0.7.9 (PROD 27.11.2026) · wcześniej: w TEST 0.7.93 (27.11.2026) · plan: 0.7.9 — WYSOKI priorytet (realna szkoda: dziecko obudzone za wcześnie).
 - **Decyzja Michała (27.11):**
   > ja bym na pewno dodal kolejne pobranienie danych i ewentualne odświeżanie widgetów na 4 w nocy (raczej nikt nie doda zastępstw między 4 a 6 rano). Dodatkowo może to być przy każdym wywołaniu aplikacji.
 - **Zrobione:**
@@ -171,7 +171,7 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
   - Pulpit pobiera plan przy każdym powrocie do aplikacji (`ON_RESUME`, nie częściej niż co minutę), przy zmianie dnia i co 15 min;
   - nowy `TimetableRefreshWorker` raz dziennie ok. 4:30 (z siecią) odświeża kopię planu w telefonie dla każdego kręgu z kopią, a wylogowanie go wyłącza;
   - teksty „codziennie o 18:00” → „o 4:00 i 18:00” (pomoc, ekran dziennika, „następne odświeżenie”).
-  - Dopisek „stan z …” na widgecie (pkt 3) — jeszcze nie, wymaga kanwy.
+  - Pkt 3 (03.12, TEST 0.7.110; kanwa Kalendarz plansza 11, Michał wybrał wariant B „cisza, gdy wszystko gra”): serwer wysyła `TimetableWeek.diarySyncedAt` (najstarsza udana aktualizacja dziennika kręgu); `DiaryUpdates.late()` = ostatnia zaplanowana aktualizacja (4:00/18:00) + 30 min jest nowsza niż udana → pomarańczowa uwaga na widgecie Lekcje (na pół szerokości krótko) i pasek „Plan może być nieaktualny” w Planie lekcji z „Sprawdź” (Owner/Admin → ustawienia z „Odśwież teraz”); bez połączenia — złoty komunikat zamiast szarego tekstu; test `aDiaryUpdateIsLateAfterHalfAnHourPastFourOrSix`.
 - **Co się dzieje:** aplikacja była w tle z otwartym Pulpitem. Rano po powrocie widget „Lekcje” pokazał stary plan (8:00). Po przejściu na „Plan lekcji” i z powrotem dane się odświeżyły (8:50).
 - **Przyczyna:** `HomeScreen` (`app/.../features/home/HomeScreen.kt:144-146`) pobiera plan tylko w `LaunchedEffect(communityId, needsTimetable)`, czyli tylko przy tworzeniu ekranu Pulpitu. Gdy Android trzyma aplikację w pamięci, powrót do niej nie tworzy ekranu od nowa, więc plan się nie odświeża. Odświeża się zegar (`now` co 30 s), więc etykiety „DZIŚ/JUTRO” się przesuwają, ale dane są sprzed wielu godzin. Przejście do innego modułu i powrót tworzy Pulpit od nowa, stąd „synchronizacja” po przełączeniu. Widget nie pokazuje też, z której godziny są dane.
 - **Zasady dziś:**
@@ -189,17 +189,18 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
 - **Zgłoszenie (oryginał, w czacie):**
   > Dodatkowo zauważyłem , że zgłoszenie błędu nie dostosowuje się wielkością do otwartej klawiatury (lub nie ma przypietych przycisków) a miało to być standardem
 - **Zgłoszony:** 27.11.2026 (TEST 0.7.94, S10+)
-- **Status:** w TEST 0.7.95 — sprawdzone przez Michała 27.11 („działa — taki ma być standard”) · plan: 0.7.9
+- **Status:** naprawiony w 0.7.9 (PROD 27.11.2026) · wcześniej: w TEST 0.7.95 — sprawdzone przez Michała 27.11 („działa — taki ma być standard”) · plan: 0.7.9
 - **Co się dzieje:** podczas pisania opisu klawiatura zasłania „Anuluj” i „Wyślij”; trzeba ją schować albo przewinąć, żeby wysłać.
 - **Przyczyna:** „Zgłoś błąd” to zwykły ekran (`SettingsLayout`), a przyciski były na dole karty, w przewijanej części, pod polem tekstowym, zrzutami i „Co dołączymy”. Standard „przyciski przypięte nad klawiaturą” (`PopupButtons`) był zrobiony tylko dla okien (`LuxuryPopup`), nie dla ekranów z formularzem.
 - **Naprawa:** `SettingsLayout` dostał parametr `footer` — przyciski stoją pod przewijaną częścią, zawsze na ekranie i tuż nad klawiaturą (cała nawigacja ma `imePadding`). „Zgłoś błąd” używa go dla „Anuluj”/„Wyślij”.
 - **Do sprawdzenia później:** inne ekrany z formularzem na `SettingsLayout` i przyciskiem na dole — przejrzeć i przenieść do `footer`.
+- **Dokończenie w 0.7.10 (TEST 0.7.105, 02.12.2026, sprawdzone na S10+):** przegląd wszystkich ekranów z polami. Edytor motywu → `footer` (B-019). Formularz zajęć dodatkowych: przypięte „Anuluj | Zapisz” nad klawiaturą + standard formularzy (błąd pod polem, przewinięcie do pierwszego brakującego: Dla kogo / Nazwa / Kiedy). Logowanie, rejestracja, kod zaproszenia, reset hasła: pole z kursorem przewija się razem z miejscem do przycisku („Zaloguj” był pod klawiaturą). Okna (`LuxuryPopup`) miały to już od 0.7.7. Czeka na sprawdzenie Michała.
 
 ## B-016 · „Moje zgłoszenia”: brak oddzielenia między zgłoszeniami
 - **Zgłoszenie (oryginał):** z aplikacji TEST (Pat, S10+, ekran „Moje zgłoszenia”, 27.11 11:28, ze zrzutem `docs/images/bledy/B-016.jpg`):
   > brak rozdzielenia pomiędzy zgłoszeniami. może być subtelne ale musi byc
 - **Zgłoszony:** 27.11.2026 (TEST 0.7.94)
-- **Status:** w TEST 0.7.97 (27.11.2026) · plan: 0.7.9
+- **Status:** naprawiony w 0.7.9 (PROD 27.11.2026) · wcześniej: w TEST 0.7.97 (27.11.2026) · plan: 0.7.9
 - **Co się dzieje:** zgłoszenia na liście w jednej karcie stoją jedno pod drugim bez żadnej linii; trudno ocenić, gdzie kończy się jedno, a zaczyna drugie.
 - **Przyczyna:** kanwa (plansza 3) miała cienką linię między wierszami (`border-bottom`), a `ReportRow` w kodzie jej nie dostał.
 - **Naprawa:** `ReportRow(divider = …)` rysuje `LuxuryDivider` (1 dp, kolor `Luxury.Divider`) nad każdym wierszem poza pierwszym — w „Moje zgłoszenia” i w panelu Platformy → Zgłoszenia.
@@ -214,8 +215,110 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
 - **Zgłoszenie (oryginał, w czacie):**
   > Chcę testowac bez przełaczania ale to podało nowy błąd - na platformie admina powinna być opcja sortowania "Wszytkie" ustawiona jako default
 - **Zgłoszony:** 27.11.2026 (TEST 0.7.96)
-- **Status:** w TEST 0.7.97 (27.11.2026) · plan: 0.7.9
+- **Status:** naprawiony w 0.7.9 (PROD 27.11.2026) · wcześniej: w TEST 0.7.97 (27.11.2026) · plan: 0.7.9
 - **Co się dzieje:** lista Platforma → Zgłoszenia otwiera się na filtrze „Nowe”. Nie ma filtru pokazującego wszystkie zgłoszenia naraz, więc po zmianie stanu zgłoszenie znika z widoku i trzeba przełączać filtry.
 - **Przyczyna:** `Filter` w `PlatformReports.kt` miał tylko stany (Nowe, Przyjęte, W naprawie, Naprawione, Wyjaśnione), domyślnie `Filter.NEW`. Kanwa (plansza 4) też nie miała „Wszystkie”.
 - **Naprawa:** nowy filtr `ALL("Wszystkie")` jako pierwszy i domyślny; pomoc PLATFORM_REPORTS wymienia „Wszystkie”.
 
+
+## B-018 · Strona /zmiany: pogrubienia widać jako gwiazdki
+- **Zgłoszenie:** Claude zauważył przy sprawdzaniu PROD 0.7.9 (27.11.2026). Michał: „dobra - to dopisz”.
+- **Zgłoszony:** 27.11.2026 (PROD 0.7.9; było już w 0.7.8)
+- **Status:** naprawiony w 0.7.10 (PROD 03.12.2026) · wcześniej: na serwerze TEST (03.12.2026): `changelogPage` zamienia `**tekst**` na złote pogrubienie (`String.withBold()`, po zabezpieczeniu znaków), test `changelogPageShowsBoldInsteadOfStars`; /zmiany na TEST bez gwiazdek (zrzut sprawdzony) · na PROD z wydaniem serwera 0.7.10 · **naprawa zaakceptowana przez Michała 02.12 → 0.7.10**
+- **Co się dzieje:** na stronie „Lista zmian” (`/zmiany`, link „Wszystkie zmiany ›” z „Co nowego”) słowa wyróżnione w `app/changelog.md` przez `**…**` pokazują się dosłownie z gwiazdkami, np. „\*\*prognozę na 16 dni\*\*”. 4 miejsca (1 w 0.7.8, 3 w 0.7.9).
+- **Przyczyna:** `server/.../releases/AppReleases.kt` zamienia changelog na HTML (nagłówki, punkty, `escaped()`), ale nie obsługuje pogrubienia.
+- **Proponowana naprawa:** po `escaped()` zamieniać `**tekst**` na `<strong>tekst</strong>` (regex nie przechodzący przez koniec linii); test w `server/src/test`; TEST → PROD razem z następnym wydaniem serwera.
+
+## B-019 · Nowy motyw bez nazwy: „Zapisz motyw” nic nie mówi
+- **Zgłoszenie (oryginał, w czacie — błąd od Filipa):**
+  > Najpierw kwestia błędów w aktualnym buildzie - mamy juz jeden bład od Filipa. jeśli nie wpiszesz nazwy nowego motywu to nie możesz go zapisac ale po kliknieciu zna zapisz nie wiesz co cie blokuje.
+- **To samo z aplikacji PROD** (Filip, Realme RMX3493, Android 13, wersja kids 0.7.9, ekran „Wygląd”, 27.11, zrzut `docs/images/bledy/B-019.jpg`, zgłoszenie 62449621):
+  > przy braku nazwy nie pokazuje co trzeba wpisać i nie przenosi cię do góry
+- **Zgłoszony:** 27.11.2026 (PROD 0.7.9, telefon Filipa)
+- **Status:** naprawiony w 0.7.10 (PROD 03.12.2026) · wcześniej: w TEST 0.7.102 (02.12.2026): pole nazwy na czerwono + „Wpisz nazwę motywu.” pod polem, przewinięcie z zapasem i kursor; przyciski przypięte nad klawiaturą; „Usuń motyw” w karcie „Usuwanie” na końcu, z pytaniem. Sprawdzone na S10+ · czeka na sprawdzenie Michała · **naprawa zaakceptowana przez Michała 02.12 → 0.7.10**
+- **Co się dzieje:** w edytorze motywu (Ustawienia → Wygląd → Nowy motyw) bez nazwy „Zapisz motyw” nie zapisuje, a na ekranie nic się nie zmienia — nie wiadomo, co blokuje.
+- **Przyczyna:** `features/settings/ThemeScreens.kt` (edytor, ok. l. 540): przy pustej nazwie ustawia `notice = "Wpisz nazwę motywu."` i `isError` pola „Nazwa motywu”. Oba są na samej GÓRZE przewijanego ekranu (`SettingsLayout(notice = …)` + pierwsze pole karty), a przycisk jest na samym dole, pod kolorami, tapetą i suwakami — po przewinięciu w dół komunikatu ani czerwonego pola nie widać. Dodatkowo przyciski „Zapisz motyw / Anuluj / Usuń” są w przewijanej części, a nie przypięte nad klawiaturą (standard B-015).
+- **Proponowana naprawa:** przy pustej nazwie przewinąć do pola „Nazwa motywu”, ustawić na nim kursor i pokazać pod nim „błąd pola” z kanwy Standardy („Wpisz nazwę motywu.”) zamiast paska u góry; przyciski przenieść do `SettingsLayout(footer = …)` (B-015). Ewentualnie: domyślna nazwa („Mój motyw”) — do decyzji Michała. Bez zmiany wyglądu poza standardami, więc bez nowej planszy.
+
+## B-020 · Okno kręgu: za dużo opcji, nie da się przewinąć
+- **Zgłoszenie (oryginał, w czacie):**
+  > dodaj że ustawienia kręgu nam się rozrosły (mamy już sporo opcji a ekran jest nieprzesuwalny -
+- **Zgłoszony:** 27.11.2026 (PROD 0.7.9)
+- **Status:** naprawiony w 0.7.10 (PROD 03.12.2026) · wcześniej: w TEST 0.7.106 (02.12.2026, wg planszy 10 Kalendarza): `LuxuryPopup` z przypiętym nagłówkiem (awatar kręgu, nazwa, rola), przewijany środek ze strzałką „więcej”, grupy LUDZIE / KRĄG / TYLKO U MNIE, „Nazwa i awatar kręgu” w jednym oknie (nazwa zmieniana z tego okna), na końcu oddzielone „Przekaż rolę Ownera” i „Opuść krąg”; prośby jako niebieska liczba. Pomoc „?” Kręgów zaktualizowana. Sprawdzone na S10+ (Owner) · czeka na sprawdzenie Michała · **naprawa zaakceptowana przez Michała 02.12 → 0.7.10**
+- **Co się dzieje:** Ustawienia → Kręgi → stuknięcie kręgu otwiera okno z opcjami. U Ownera jest ich do 13 (Członkowie, Zaproszenia, Prośby, Moduły, Role i uprawnienia, Wygląd, Zdjęcia profilowe, Zmień nazwę, Awatar kręgu, Kalendarz Google, Ustaw jako bieżącą, Przekaż rolę Ownera, Opuść krąg). Okno nie przewija się, więc na mniejszym ekranie dolne opcje (m.in. „Opuść krąg”) są ucięte i niedostępne.
+- **Przyczyna:** `features/settings/CommunitiesScreen.kt`, `CommunityPopup` (ok. l. 232): okno zbudowane ręcznie z `Dialog { Column(...) }`, bez `verticalScroll`. Nie używa `LuxuryPopup` (`ui/theme/LuxuryPopup.kt`), który ma przewijaną środkową część i przypięty nagłówek.
+- **Proponowana naprawa:**
+  1. Technicznie: przejść na `LuxuryPopup(header = { awatar + nazwa + rola }, …)` — środek się przewija, nagłówek zostaje, strzałka „więcej poniżej” jak w innych oknach.
+  2. „Rozrosły się” (Michał): uporządkować okno, zanim Kalendarz doda kolejne pozycje (kategorie, przyjmowanie/wysyłanie wydarzeń z innych kręgów — C1). Propozycja do kanwy: grupy z nagłówkami, np. LUDZIE (Członkowie, Zaproszenia, Prośby), KRĄG (Moduły, Role i uprawnienia, Wygląd, Zdjęcia, Nazwa i awatar razem), MOJE (Kalendarz Google, Ustaw jako bieżącą), na dole oddzielnie Przekaż rolę / Opuść krąg. Albo zamiast okna — pełny ekran „Krąg”. Zmiana wyglądu → najpierw plansza ([[feedback-ui-consult-first]]).
+
+## B-021 · Panel Platformy: „Przyjmij do rejestru” powinno samo nadać numer
+- **Zgłoszenie (oryginał, w czacie):**
+  > Dopisz do listy błąd admina - jak klikam do rejestru powinien z automattu wskakiwac bład z numerem. Ja nie przegladam rejestry wiec nie wiem jaki numer nadac - jak uznam że musimy nad tym popracować to klikam przyjmij do rejkestru i koniec.
+- **Zgłoszony:** 27.11.2026 (PROD 0.7.9)
+- **Status:** naprawiony w 0.7.10 (PROD 03.12.2026) · wcześniej: serwer na TEST (03.12.2026): V018 (licznik `next_bug_number` w server_info, start max(B-027, najwyższy w bazie+1) — TEST: B-105; „Wyjaśnione” → „Odrzucone” (na łączu nadal `EXPLAINED` dla 0.7.9), kolumna `kind`), „Przyjmij” bez numeru = numer z licznika, odpowiedź PUT = zgłoszenie z numerem; 117/117 testów serwera. Aplikacja zbudowana (0.7.107, panel: jedno stuknięcie, „Odrzuć” z opcjonalnym komentarzem, filtr Błędy/Pomysły) — czeka na sprawdzenie na S10+ (odpięty 03.12) · **naprawa zaakceptowana przez Michała 02.12 → 0.7.10** · B-021a (rejestr w aplikacji, wspólna baza) — później, najpierw plansza
+- **Co się dzieje:** „Przyjmij do rejestru” otwiera okno z polem „Numer w rejestrze błędów”. Na PROD pole ma tylko „B-”, bo żadne zgłoszenie nie ma jeszcze numeru; Michał nie zna numeracji rejestru (prowadzi go Claude w docs/09_Rejestr_bledow.md), więc nie wie, co wpisać.
+- **Przyczyna:** `features/platform/PlatformReports.kt` (`Sheet.Accept`, ok. l. 221): podpowiedź = najwyższy numer spośród zgłoszeń w TEJ bazie + 1, a przy braku numerów samo „B-”. Baza nie zna rejestru (numery z czatu — B-018…B-021 — nie są w bazie), a TEST i PROD liczą osobno (na TEST jest już B-104). Serwer (`ReportService.update`, ACCEPTED) wymaga numeru od klienta.
+- **Proponowana naprawa:** numer nadaje serwer: „Przyjmij do rejestru” = jedno stuknięcie (bez okna z polem), serwer bierze następny wolny numer z licznika (tabela/ustawienie `next_bug_number`, startowo ustawione na następny numer z rejestru przy wdrożeniu) i zwraca go („Przyjęte jako B-022.”). Numery z czatu Claude też bierze z tego licznika (np. przez endpoint Platformy albo przy wdrożeniu), żeby rejestr i baza się nie rozjechały. TEST ma osobny zakres (zostaje jak jest, np. B-1xx). Zmiana okna → pokazać Michałowi na kanwie przed kodem.
+
+- **B-021a (Michał, 02.12.2026):**
+  > Platform Admin powinien widzieć listę bugów z numerami, żeby móc w nie wejść i poznać szczegóły w aplikacji - to powinna być jedna Baza dla test i prod
+  > jeżeli analizę i propozycję naprawy wpisuję wprost do rejestru (przez serwer) to tam też powinna być opcja decyzji czy propozycja jest ok, czy może nie ok - czy coś skomentować.
+  - Rejestr w panelu Platform Admina (lista B-NNN + szczegóły: oryginał, zrzuty, przyczyna, propozycja, historia), jedna baza i numeracja TEST+PROD, przy propozycji naprawy decyzja Michała: OK / Nie OK / komentarz. Najpierw plansza.
+
+## B-022 · Plan lekcji: zawsze startuje od Bartosza, nie od osoby z telefonu
+- **Zgłoszenie (oryginał):** z aplikacji PROD (Filip, Realme RMX3493, Android 13, wersja kids 0.7.9, ekran „Plan lekcji”, 27.11, zrzuty `docs/images/bledy/B-022.jpg`, zgłoszenie bc79a344):
+  > Bartek wyskakuje jako pierwszy i (ja Filip) nie mogę tego zmienić i zawsze muszę zmienić na Filip nawet jak zmienię Wajdę w np. pulpit itd. i wrucę pojawia się Bartek
+- **Zgłoszony:** 27.11.2026 (PROD 0.7.9)
+- **Status:** naprawiony w 0.7.10 (PROD 03.12.2026) · wcześniej: w TEST 0.7.101 (02.12.2026): `StudentChoice` — uczeń powiązany z kontem → ostatnio wybrany (per krąg) → pierwszy; widget „Lekcje” i „Jutro w szkole” też. Sprawdzone na S10+ (Owner/Admin/User) · czeka na sprawdzenie Michała · **naprawa zaakceptowana przez Michała 02.12 → 0.7.10**
+- **Co się dzieje:** u Filipa Plan lekcji zawsze otwiera się na „Bartosz” (pierwszy na liście). Po przełączeniu na „Filip” i wyjściu do innego modułu (np. Pulpit) i powrocie znów jest Bartosz.
+- **Przyczyna:** `features/timetable/TimetableScreen.kt` l. 128 i 206: `studentId` startuje jako `null`, a wtedy wybierany jest `students.firstOrNull()` (kolejność alfabetyczna). Wybór jest tylko w `rememberSaveable`, który znika przy powrocie na główny ekran modułu z paska (zasada „moduł = jego ekran główny”). `Student.memberId` (powiązanie ucznia z kontem) nie jest używane do wyboru domyślnego.
+- **Proponowana naprawa:** domyślnie uczeń powiązany z moim kontem (`memberId == ja`); jeśli brak — ostatnio wybrany, zapamiętany w telefonie na stałe (per krąg), a dopiero potem pierwszy. Ta sama zasada dla widgetu „Lekcje” przy nowym dodaniu. Sprawdzić u Filipa, czy uczeń „Filip” ma ustawione powiązanie z jego kontem.
+
+## B-023 · Sugestia: „społeczność” zamiast „krąg”
+- **Zgłoszenie (oryginał):** z aplikacji PROD (Filip, Realme RMX3493, Android 13, wersja kids 0.7.9, ekran „Kręgi”, 27.11, zrzut `docs/images/bledy/B-023.jpg`, zgłoszenie 8a4ca242):
+  > nazwa społeczności nazywa się kręgiem (moim zdaniem społeczność lepiej brzmi)
+- **Zgłoszony:** 27.11.2026 (PROD 0.7.9)
+- **Status:** otwarty · plan: wydanie po 0.8.0 (nazwa grupy wybierana przez użytkownika)
+- **27.11.2026 (Michał):** na razie nierozwiązane — powrót do „społeczności” mu się nie podoba, ale „krąg” podoba mu się coraz mniej. Szuka nowej nazwy (prompt do innych AI przygotowany w czacie). Nie wchodzi do 0.8.0, dopóki nazwa nie jest wybrana.
+- **Decyzja (Michał, 27.11.2026):** każdy użytkownik sam wybiera, jak nazywa grupę u siebie (ustawienie aplikacji, nie grupy):
+  > JA myslalem raczej w kontekscie decyzji usera na poziomie aplikacji. My miedzy soba to nazywamy kręgiem, filip ma ekipe, żona rodzinę a bartek zbiór ciołków
+  - pytanie przy pierwszym logowaniu (można pominąć) + zmiana w Ustawienia → Aplikacja → „Nazwa grupy”;
+  - lista predefiniowana: Rodzina, Ekipa, Grono (decyzja 27.11) + „Własne…” od razu (odmiana zgadywana jak jednostki w 0.7.2, podgląd zdań, ręczna poprawka; w wielowyrazowej odmienia się pierwsze słowo);
+  - domyślnie (pominięte pytanie): „Społeczność”;
+  - teksty z serwera (strony, e-maile, „Co nowego”, odpowiedzi na zgłoszenia) — słowo neutralne;
+  - **plan: osobne wydanie po 0.8.0** (ok. 200 miejsc w 29 plikach + pomoc „?”). Zgłoszenie Filipa → po wdrożeniu „Naprawione”.
+- **Co się dzieje:** w aplikacji grupa nazywa się „krąg”, a Filip woli „społeczność” (tak nazywała się wcześniej).
+- **Przyczyna:** świadoma decyzja o nazewnictwie, nie błąd w kodzie.
+- **Proponowana naprawa:** jeśli Michał zmieni zdanie — zamiana słowa w całej aplikacji, pomocy i opisach (z odmianą: kręgu/kręgiem → społeczności/społecznością) w jednym wydaniu; jeśli nie — odpowiedź w panelu „To nie błąd” z wyjaśnieniem.
+
+## B-024 · Start aplikacji: przez chwilę widać tapetę Premium zamiast czarnego ekranu
+- **Zgłoszenie (oryginał):** z aplikacji PROD (Filip, Realme RMX3493, wersja kids 0.7.9, ekran „Pulpit”, 28.11, zrzut `docs/images/bledy/B-024.jpg`, zgłoszenie a6046a15):
+  > podczas odpalania aplikacji jak ma się tapetę z premium to widać ją zamiast całego czarnego obrazu (to źle wygląda)
+- **Zgłoszony:** 28.11.2026 (PROD 0.7.9)
+- **Status:** naprawiony w 0.7.10 (PROD 03.12.2026) · wcześniej: w TEST 0.7.100 (02.12.2026, wariant B „Szkło” bez szkła u góry) — czeka na sprawdzenie Michała · **naprawa zaakceptowana przez Michała 02.12 → 0.7.10**
+- **Co się dzieje:** przy uruchamianiu, przy ustawionej tapecie (Premium), zamiast jednolitego czarnego ekranu startowego pokazuje się tapeta.
+- **Przyczyna (wstępnie):** warstwa tapety (`ui/theme/WallpaperLayer.kt`) jest rysowana od razu pod ekranem startowym, zanim pojawi się właściwa treść; do potwierdzenia na TEST z tapetą.
+- **Proponowana naprawa:** na czas ekranu startowego tło jednolite (kolor motywu), tapeta dopiero na Pulpicie/ekranach treści.
+- **Uzupełnienie Michała (02.12.2026, pierwszy do naprawy w 0.8.0):**
+  > Faktycznie jest tak że po uruchomieniu Ambify cały czas pozostajeę włączony górny pasek z powiadomieniami oraz pasek nawigacyjny abdroida. Te paski nie mają tła nie są modyfikowalne przez aplikację. Albo je ukryjemy i zjedziemy na sam dół paskiem aMbify (wtedy całe tło bedzie c zarne na splash) albo musimy odpalać splash z czarnym tłem i dopiero po wejsciu na pulpit ustawiac tapete.
+  - Warianty do decyzji: (A) ukryć paski systemowe (tryb pełnoekranowy) i opuścić pasek modułów AMBiFy na sam dół; (B) splash zawsze na czarnym tle, tapeta dopiero po wejściu na Pulpit.
+  - **Decyzja wstępna (02.12):** wariant B (splash czarny, tapeta od Pulpitu, pas w kolorze motywu pod paskami systemowymi) — Michał chce najpierw zobaczyć na TEST.
+
+## B-025 · Edytor motywu: nie da się zmienić czcionki
+- **Zgłoszenie (oryginał):** z aplikacji PROD (Filip, Realme RMX3493, wersja kids 0.7.9, ekran „Edytor motywu”, 29.11, zrzut `docs/images/bledy/B-025.jpg`, zgłoszenie f3774f04):
+  > nieda się zmienić tcionki
+- **Zgłoszony:** 29.11.2026 (PROD 0.7.9)
+- **Status:** otwarty · pomysł — decyzja Michała
+- **Co się dzieje:** edytor ma kolory, styl i tapetę, ale nie ma wyboru pisma.
+- **Przyczyna:** świadomy zakres edytora (25.11): pismo jest częścią gotowego motywu (`Luxury.HeadingFont`), własny motyw dziedziczy je bez wyboru. To nie błąd, tylko brak funkcji.
+- **Proponowana naprawa:** jeśli Michał chce — w edytorze wybór pisma nagłówków z krótkiej listy (np. 4–6 krojów), najpierw plansza; inaczej w panelu „Odrzuć” z komentarzem.
+
+## B-026 · Przyciski z obrysem na tapecie są prawie niewidoczne
+- **Zgłoszenie (oryginał, w czacie, TEST 0.7.100, S10+, ekran „Edytor motywu”, zrzut `docs/images/bledy/B-026.png`):**
+  > jest ok ale zobacz aktualny screen ekranu edycja motywu - czemu anuluj i usuń motyw są inne?
+- **Zgłoszony:** 02.12.2026 (TEST 0.7.100; to samo na PROD 0.7.9 przy tapecie)
+- **Status:** naprawiony w 0.7.10 (PROD 03.12.2026) · wcześniej: w TEST 0.7.102 (02.12.2026): standard przycisków zaakceptowany 02.12 (kanwa Standardy, plansza 9) — jeden `AppButton` (Główny/Zwykły/Niebezpieczny/Usuń w oknie/nieaktywny, 52 dp, pełny środek, efekt naciśnięcia), przerobione wszystkie przyciski aplikacji, stopki „Anuluj | akcja”, usuwanie na końcu treści; opis w docs/06_Luxury_Theme.md · czeka na sprawdzenie Michała
+- **Co się dzieje:** pod kartami edytora są „Zapisz motyw” (pełny złoty) oraz „Anuluj” i „Usuń motyw” (sam szary obrys i szary napis). Te dwa stoją bezpośrednio na tapecie — wzór prześwituje, napisy zlewają się z tłem i wyglądają na wyłączone.
+- **Przyczyna:** `FramedButton` (`features/timetable/DiaryScreens.kt:104`) to `OutlinedButton` z przezroczystym środkiem — zaprojektowany na ciemną kartę. Bez tapety tło ekranu jest ciemne, więc nie było tego widać; z tapetą (od 0.7.7) każdy taki przycisk poza kartą traci czytelność.
+- **02.12 Michał:** „przycisk to przycisk — musi być jakiś standard” → propozycja standardu: kanwa Standardy, plansza 9.
+- **Proponowana naprawa (pierwsza wersja):** `FramedButton` dostaje nieprzezroczysty środek w kolorze karty (na kartach bez zmian, bo kolor ten sam; poza kartą czytelny na każdej tapecie). Do tego (B-019/B-015) przyciski edytora przypięte w stopce nad klawiaturą. Sprawdzić inne przyciski z obrysem poza kartami.

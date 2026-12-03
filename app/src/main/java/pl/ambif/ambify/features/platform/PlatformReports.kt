@@ -1,5 +1,8 @@
 package pl.ambif.ambify.features.platform
 
+import pl.ambif.ambify.ui.components.ButtonRole
+import pl.ambif.ambify.ui.components.AppButton
+import pl.ambif.ambify.shared.ReportKind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -84,7 +87,7 @@ internal fun PlatformReportsCard(onOpen: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 // B-008: the chip sits under the title (beside it, it got squeezed and broke into letters on the S24).
-                LuxurySectionTitle("Zgłoszenia błędów")
+                LuxurySectionTitle("Błędy i pomysły")
                 if (fresh > 0) MessageChip(MessageKind.STATUS, "$fresh ${pl.ambif.ambify.features.lists.plural(fresh, "nowe", "nowe", "nowych")}")
                 Text(
                     if (all == null) "Wczytuję…" else "$fixing w naprawie · ${all.orEmpty().size} razem",
@@ -103,7 +106,15 @@ private enum class Filter(val label: String, val statuses: Set<ReportStatus>) {
     ACCEPTED("Przyjęte", setOf(ReportStatus.ACCEPTED)),
     FIXING("W naprawie", setOf(ReportStatus.IN_FIX)),
     DONE("Naprawione", setOf(ReportStatus.FIXED)),
-    EXPLAINED("Wyjaśnione", setOf(ReportStatus.EXPLAINED)),
+    // 0.7.10: "Odrzucone" instead of "Wyjaśnione".
+    REJECTED("Odrzucone", setOf(ReportStatus.REJECTED)),
+}
+
+/** D1: what the team decided a report is; "Wszystkie" also shows the ones not decided yet. */
+private enum class KindFilter(val label: String, val kinds: Set<ReportKind?>) {
+    ALL("Wszystkie", setOf(null, ReportKind.BUG, ReportKind.IDEA)),
+    BUGS("Błędy", setOf(ReportKind.BUG)),
+    IDEAS("Pomysły", setOf(ReportKind.IDEA)),
 }
 
 /** The list (board 4): filters by state; who, circle, screen, when; "Dla dzieci" only here. */
@@ -113,15 +124,22 @@ fun PlatformReportsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
     val api = LocalAppSession.current.api
     val all by PlatformReportsStore.all.collectAsState()
     var filter by rememberSaveable { mutableStateOf(Filter.ALL) }
+    var kindFilter by rememberSaveable { mutableStateOf(KindFilter.ALL) }
     LaunchedEffect(Unit) { PlatformReportsStore.refresh(api) }
     SettingsLayout(title = "Zgłoszenia", onBack = onBack, help = Help.PLATFORM_REPORTS) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Filter.entries.forEach { f ->
-                val count = all.orEmpty().count { it.report.status in f.statuses }
-                Chip("${f.label} $count", on = f == filter) { filter = f }
-            }
+        // D1 (Kalendarz, board 9) + Michał 03.12: two drop-down lists side by side; other options only after a tap.
+        val ofKind = all.orEmpty().filter { it.kind in kindFilter.kinds }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterDropdown(
+                "Rodzaj", KindFilter.entries.map { k -> k to "${k.label} (${all.orEmpty().count { it.kind in k.kinds }})" },
+                kindFilter, Modifier.weight(1f),
+            ) { kindFilter = it }
+            FilterDropdown(
+                "Stan", Filter.entries.map { f -> f to "${f.label} (${ofKind.count { it.report.status in f.statuses }})" },
+                filter, Modifier.weight(1f),
+            ) { filter = it }
         }
-        val shown = all.orEmpty().filter { it.report.status in filter.statuses }
+        val shown = ofKind.filter { it.report.status in filter.statuses }
         if (all != null && shown.isEmpty()) {
             MessageBar(MessageKind.INFO, "Nic tu nie ma")
         } else if (shown.isNotEmpty()) {
@@ -130,6 +148,7 @@ fun PlatformReportsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                     val meta = listOfNotNull(item.reporterName, item.circle, item.report.screen, day(item.report.createdAt)).joinToString(" · ")
                     ReportRow(item.report.text, meta, dot = false, onClick = { onOpen(item.report.id) }) {
                         if (item.kids) MessageChip(MessageKind.INFO, "Dla dzieci")
+                        item.kind?.let { KindPill(it) }
                         item.number?.let { Text(it, fontSize = 12.sp, color = Luxury.GoldText) }
                     }
                 }
@@ -138,6 +157,7 @@ fun PlatformReportsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
     }
 }
 
+/** Starts of the optional comment for "Odrzuć" (0.7.10); none is needed. */
 private val Reasons = listOf(
     "Tak ma działać" to "Tak ma działać: ",
     "Nie da się powtórzyć" to "Nie udało nam się tego powtórzyć. Jeśli zdarzy się znowu, zgłoś to od razu — zrzut bardzo pomoże.",
@@ -146,9 +166,8 @@ private val Reasons = listOf(
 )
 
 private sealed interface Sheet {
-    data object Accept : Sheet
     data object Fix : Sheet
-    data object Explain : Sheet
+    data object Reject : Sheet
 }
 
 /** One report (boards 4 and 7): text, screenshots, the phone's data, and the state change. */
@@ -164,13 +183,15 @@ fun PlatformReportScreen(reportId: String, onBack: () -> Unit) {
     var zoom by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) { if (all == null) PlatformReportsStore.refresh(api) }
 
-    fun change(update: ReportUpdate, done: String) {
+    /** [done] gets the report as the server answered (B-021: with the number it gave). */
+    fun change(update: ReportUpdate, done: (PlatformReport?) -> String) {
         scope.launch {
             try {
-                api.updateReport(reportId, update)
+                val answer = api.updateReport(reportId, update)
+                val fresh = runCatching { kotlinx.serialization.json.Json { ignoreUnknownKeys = true }.decodeFromString<PlatformReport>(answer) }.getOrNull()
                 PlatformReportsStore.refresh(api)
                 sheet = null
-                notice = MessageKind.SUCCESS to done
+                notice = MessageKind.SUCCESS to done(fresh)
             } catch (e: ServerError) {
                 notice = MessageKind.ERROR to e.message
             }
@@ -203,87 +224,120 @@ fun PlatformReportScreen(reportId: String, onBack: () -> Unit) {
                 Data("Sieć", item.network ?: "—")
                 Data("Kiedy", day(report.createdAt))
             }
-            report.explanation?.let { Data("Wyjaśnienie", it) }
+            report.explanation?.let { Data("Komentarz", it) }
             report.fixedIn?.let { Data("Naprawa w", it) }
+        }
+        // D1: the team says what it is; the reporter never chooses.
+        LuxurySectionTitle("Rodzaj", modifier = Modifier.padding(start = 4.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ReportKind.entries.forEach { k ->
+                Chip(k.label, on = item.kind == k) { if (item.kind != k) change(ReportUpdate(kind = k)) { "Rodzaj: ${k.label.lowercase()}." } }
+            }
         }
         if (report.status != ReportStatus.FIXED) {
             LuxurySectionTitle("Zmień stan", modifier = Modifier.padding(start = 4.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (report.status == ReportStatus.SENT) Box(Modifier.width(220.dp)) { GoldButton("Przyjmij do rejestru") { sheet = Sheet.Accept } }
-                FramedButton("W naprawie") { sheet = Sheet.Fix }
-                FramedButton("To nie błąd", gold = false) { sheet = Sheet.Explain }
+            // B-021: "Przyjmij do rejestru" is one tap — the server gives the number.
+            if (report.status == ReportStatus.SENT) {
+                AppButton("Przyjmij do rejestru", ButtonRole.MAIN, Modifier.fillMaxWidth()) {
+                    change(ReportUpdate(ReportStatus.ACCEPTED)) { fresh -> fresh?.number?.let { "Przyjęte jako $it." } ?: "Przyjęte do rejestru." }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppButton("W naprawie", ButtonRole.NORMAL, Modifier.weight(1f)) { sheet = Sheet.Fix }
+                if (report.status != ReportStatus.REJECTED) AppButton("Odrzuć", ButtonRole.NORMAL, Modifier.weight(1f)) { sheet = Sheet.Reject }
             }
         }
     }
 
     val current = item ?: return
     when (sheet) {
-        Sheet.Accept -> {
-            val next = remember(all) {
-                val top = all.orEmpty().mapNotNull { it.number?.removePrefix("B-")?.toIntOrNull() }.maxOrNull()
-                top?.let { "B-%03d".format(it + 1) } ?: "B-"
-            }
-            OneField("Przyjmij do rejestru", "Numer w rejestrze błędów", next, "Zgłaszający zobaczy stan „Przyjęte”.", "Przyjmij",
-                onDismiss = { sheet = null }) { change(ReportUpdate(ReportStatus.ACCEPTED, number = it), "Przyjęte jako ${it.uppercase()}.") }
+        Sheet.Fix -> FixSheet(current.report.fixedIn, onDismiss = { sheet = null }) { version ->
+            change(ReportUpdate(ReportStatus.IN_FIX, fixedIn = version)) { fresh -> if (fresh?.report?.status == ReportStatus.FIXED) "Naprawione w $version — ta wersja już wyszła." else "W naprawie, wersja $version." }
         }
-        Sheet.Fix -> OneField("W naprawie", "Wersja z naprawą", current.report.fixedIn ?: BuildConfig.VERSION_NAME.substringBefore("-"),
-            "Gdy ta wersja trafi do wszystkich, stan zmieni się sam na „Naprawione”, a zgłaszający zobaczy to w „Co nowego”.", "Zapisz",
-            onDismiss = { sheet = null }) { change(ReportUpdate(ReportStatus.IN_FIX, fixedIn = it), "W naprawie, wersja $it.") }
-        Sheet.Explain -> ExplainSheet(onDismiss = { sheet = null }) { change(ReportUpdate(ReportStatus.EXPLAINED, explanation = it), "Wysłano wyjaśnienie.") }
+        Sheet.Reject -> RejectSheet(onDismiss = { sheet = null }) { comment ->
+            change(ReportUpdate(ReportStatus.REJECTED, explanation = comment)) { if (comment == null) "Odrzucone." else "Odrzucone, komentarz wysłany." }
+        }
         null -> Unit
     }
     zoom?.let { path -> ZoomDialog(onClose = { zoom = null }) { ServerShot(path, Modifier.fillMaxSize(), ContentScale.Fit) } }
 }
 
-/** "To nie błąd" (board 7): a reason gives the start of the answer; nothing goes without words. */
+/**
+ * "Odrzuć" (0.7.10): the comment is optional. Written, the reporter sees it in "Moje zgłoszenia"; empty, just
+ * "Odrzucone". The chips only start a comment.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ExplainSheet(onDismiss: () -> Unit, onSend: (String) -> Unit) {
-    var reason by remember { mutableStateOf(0) }
-    var text by remember { mutableStateOf(Reasons[0].second) }
+private fun RejectSheet(onDismiss: () -> Unit, onSend: (String?) -> Unit) {
+    var reason by remember { mutableStateOf<Int?>(null) }
+    var text by remember { mutableStateOf("") }
     LuxuryPopup(onDismiss = onDismiss) {
-        Text("To nie błąd", fontSize = 20.sp, fontFamily = Luxury.HeadingFont, fontWeight = FontWeight.Medium)
-        Text("Zgłaszający zobaczy tę odpowiedź w „Moje zgłoszenia”. Nie może na nią odpisać.", fontSize = 14.sp, color = Luxury.TextMuted)
+        Text("Odrzuć zgłoszenie", fontSize = 20.sp, fontFamily = Luxury.HeadingFont, fontWeight = FontWeight.Medium)
+        Text("Zgłaszający zobaczy stan „Odrzucone”. Komentarz jest opcjonalny — jeśli go wpiszesz, też go zobaczy (nie może odpisać).", fontSize = 14.sp, color = Luxury.TextMuted)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Reasons.forEachIndexed { i, (label, start) -> Chip(label, on = i == reason) { reason = i; text = start } }
         }
         OutlinedTextField(
             value = text,
             onValueChange = { text = it.take(ReportRules.MAX_EXPLANATION) },
-            label = { Text("Wyjaśnienie") },
+            label = { Text("Komentarz (opcjonalnie)") },
             minLines = 3,
             modifier = Modifier.fillMaxWidth(),
             colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Luxury.GoldBase, unfocusedBorderColor = Luxury.Outline),
         )
-        // "Tak ma działać: " alone says nothing: a sentence more is needed.
-        val ready = text.trim().length >= ReportRules.MIN_EXPLANATION && text.trim() != Reasons[0].second.trim()
         PopupButtons {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                FramedButton("Anuluj", gold = false, modifier = Modifier.weight(1f), onClick = onDismiss)
-                Box(Modifier.weight(1.4f)) { GoldButton("Wyślij wyjaśnienie", enabled = ready) { onSend(text.trim()) } }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppButton("Anuluj", ButtonRole.NORMAL, Modifier.weight(1f), onClick = onDismiss)
+                AppButton("Odrzuć", ButtonRole.MAIN, Modifier.weight(1f)) {
+                    // A chip used as it is goes as it is; a bare start ("Tak ma działać: ") ends with a full stop instead.
+                    val comment = text.trim().takeIf { it.isNotEmpty() }?.let { if (it.endsWith(":")) it.dropLast(1) + "." else it }
+                    onSend(comment)
+                }
             }
         }
     }
 }
 
+/**
+ * "W naprawie" (B-012): suggests the NEXT version (a released one would turn "Naprawione" at once) and warns under
+ * the field when the typed version is already out.
+ */
 @Composable
-private fun OneField(title: String, label: String, start: String, info: String, action: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
-    var value by remember { mutableStateOf(start) }
+private fun FixSheet(current: String?, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    val installed = BuildConfig.VERSION_NAME.substringBefore("-")
+    val next = remember { installed.split('.').let { p -> (p.dropLast(1) + ((p.last().toIntOrNull() ?: 0) + 1).toString()).joinToString(".") } }
+    var value by remember { mutableStateOf(current ?: next) }
+    val released = value.isNotBlank() && pl.ambif.ambify.shared.versionAtLeast(installed, value.trim())
     LuxuryPopup(onDismiss = onDismiss) {
-        Text(title, fontSize = 20.sp, fontFamily = Luxury.HeadingFont, fontWeight = FontWeight.Medium)
+        Text("W naprawie", fontSize = 20.sp, fontFamily = Luxury.HeadingFont, fontWeight = FontWeight.Medium)
         OutlinedTextField(
-            value = value, onValueChange = { value = it.take(20) }, label = { Text(label) }, singleLine = true,
+            value = value, onValueChange = { value = it.take(20) }, label = { Text("Wersja z naprawą") }, singleLine = true,
+            isError = released,
             modifier = Modifier.fillMaxWidth(),
             colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Luxury.GoldBase, unfocusedBorderColor = Luxury.Outline),
         )
-        Text(info, fontSize = 13.sp, color = Luxury.TextMuted, lineHeight = 18.sp)
+        if (released) pl.ambif.ambify.ui.components.FieldError("Wersja ${value.trim()} już wyszła (ta aplikacja to $installed) — zgłoszenie od razu zmieni się na „Naprawione”.")
+        Text("Gdy ta wersja trafi do wszystkich, stan zmieni się sam na „Naprawione”, a zgłaszający zobaczy to w „Co nowego”.", fontSize = 13.sp, color = Luxury.TextMuted, lineHeight = 18.sp)
         PopupButtons {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                FramedButton("Anuluj", gold = false, modifier = Modifier.weight(1f), onClick = onDismiss)
-                Box(Modifier.weight(1f)) { GoldButton(action, enabled = value.isNotBlank()) { onSave(value.trim()) } }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppButton("Anuluj", ButtonRole.NORMAL, Modifier.weight(1f), onClick = onDismiss)
+                AppButton("Zapisz", ButtonRole.MAIN, Modifier.weight(1f), enabled = value.isNotBlank()) { onSave(value.trim()) }
             }
         }
     }
+}
+
+/** BŁĄD / POMYSŁ in the list and the report (board 9 pills). */
+@Composable
+private fun KindPill(kind: ReportKind) {
+    val (bg, fg) = when (kind) {
+        ReportKind.BUG -> androidx.compose.ui.graphics.Color(0x1FFF8A80) to androidx.compose.ui.graphics.Color(0xFFFFADA6)
+        ReportKind.IDEA -> androidx.compose.ui.graphics.Color(0x26B9A6F2) to androidx.compose.ui.graphics.Color(0xFFC9BAF5)
+    }
+    Text(
+        kind.label.uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = fg,
+        modifier = Modifier.clip(RoundedCornerShape(9.dp)).background(bg).padding(horizontal = 8.dp, vertical = 3.dp),
+    )
 }
 
 @Composable
@@ -291,6 +345,39 @@ private fun Data(label: String, value: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(label, fontSize = 13.sp, color = Luxury.TextMuted, modifier = Modifier.width(86.dp))
         Text(value, fontSize = 13.sp, modifier = Modifier.weight(1f))
+    }
+}
+
+/** A filter as a drop-down list: the label above, the chosen option (gold when it is not "Wszystkie") and ▾. */
+@Composable
+private fun <T> FilterDropdown(label: String, options: List<Pair<T, String>>, chosen: T, modifier: Modifier, onPick: (T) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val active = chosen != options.first().first
+    val shape = RoundedCornerShape(12.dp)
+    Box(modifier) {
+        Column(
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(shape)
+                .then(if (active) Modifier.background(Luxury.GoldFill) else Modifier.background(Luxury.CardBottom).border(1.dp, Luxury.GoldLink, shape))
+                .clickable(role = Role.DropdownList, onClickLabel = "Wybierz: $label") { open = true }
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            val color = if (active) Luxury.OnGold else Luxury.Text
+            Text(label.uppercase(), fontSize = 11.sp, letterSpacing = 1.sp, color = if (active) Luxury.OnGold else Luxury.GoldText)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(options.first { it.first == chosen }.second, fontSize = 15.sp, color = color, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f), maxLines = 1)
+                Text("▾", fontSize = 16.sp, color = color)
+            }
+        }
+        androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            options.forEach { (value, text) ->
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text(text, color = if (value == chosen) Luxury.GoldText else Luxury.Text, fontWeight = if (value == chosen) FontWeight.Medium else FontWeight.Normal) },
+                    trailingIcon = if (value == chosen) ({ Text("✓", color = Luxury.GoldText) }) else null,
+                    onClick = { open = false; onPick(value) },
+                )
+            }
+        }
     }
 }
 

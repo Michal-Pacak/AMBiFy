@@ -52,6 +52,7 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import pl.ambif.ambify.features.timetable.Substitution
 import pl.ambif.ambify.features.timetable.cancelled
+import pl.ambif.ambify.features.timetable.sound
 import pl.ambif.ambify.features.timetable.dayMonth
 import pl.ambif.ambify.features.timetable.extrasOn
 import pl.ambif.ambify.features.timetable.short
@@ -74,8 +75,16 @@ import pl.ambif.ambify.ui.theme.LuxuryOpenButton
 import pl.ambif.ambify.ui.theme.LuxurySectionTitle
 
 /** The timetable weeks the Dashboard has (this one and the next), and when they were saved if from the phone's copy. */
-data class TimetableData(val weeks: List<TimetableWeek>, val offlineSince: Long? = null) {
+data class TimetableData(
+    val weeks: List<TimetableWeek>,
+    val offlineSince: Long? = null,
+    /** 0.7.10: the school silence of the students' phones (for those who switch it), else null. */
+    val silence: List<pl.ambif.ambify.shared.StudentSilence>? = null,
+) {
     val students: List<Student> get() = weeks.flatMap { it.students }.distinctBy { it.id }
+
+    /** B-014 pkt 3: the oldest last good update from the diaries in these weeks. */
+    val diarySyncedAt: Long? get() = weeks.mapNotNull { it.diarySyncedAt }.minOrNull()
 
     fun days(studentId: String): Map<LocalDate, List<Lesson>> =
         weeks.flatMap { it.lessons[studentId].orEmpty() }.groupBy { LocalDate.parse(it.date) }
@@ -104,21 +113,37 @@ internal fun LessonsWidget(
     onSettings: () -> Unit,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
+    myMemberId: String? = null,
 ) {
     val all = data?.students.orEmpty()
     val people = widget.people.mapNotNull { id -> all.firstOrNull { it.id == id } }.ifEmpty { all }
     var picked by remember(widget.id) { mutableStateOf(store?.person(widget.id)) }
-    val student = people.firstOrNull { it.id == picked } ?: people.firstOrNull()
+    // B-022: the person picked on this widget, else the student linked to my account, else the first.
+    val student = people.firstOrNull { it.id == picked }
+        ?: people.firstOrNull { myMemberId != null && it.memberId == myMemberId }
+        ?: people.firstOrNull()
     var expanded by remember(widget.id) { mutableStateOf(false) }
     val day = student?.let { LessonsDays.of(data!!.days(it.id), now) }
 
     LuxuryCard(modifier = modifier, contentPadding = PaddingValues(start = 16.dp, end = 6.dp, top = 4.dp, bottom = 10.dp), spacing = 0.dp) {
         val single = student?.takeIf { people.size == 1 }
         val name = listOfNotNull(single?.name?.substringBefore(' '), day?.dayTag).joinToString(" · ").ifEmpty { null }
+        // 0.7.10: the sound symbol of the shown student's phone, when the school silence is on for them.
+        var phonePopup by remember { mutableStateOf(false) }
+        val silence = data?.silence?.takeIf { student?.silent == true }?.firstOrNull { it.studentId == student?.id }
+        val symbol: (@Composable () -> Unit)? = if (student?.silent == true && data?.silence != null) {
+            { pl.ambif.ambify.features.timetable.SoundSymbol(silence.sound(), onClick = if (interactive) ({ phonePopup = true }) else null) }
+        } else null
         WidgetHeader(
             module = "Lekcje", name = name, interactive = interactive, onSettings = onSettings, onOpen = onOpen, openLabel = "Otwórz Plan lekcji",
             leading = single?.let { s -> { PersonAvatar(s.name, s.avatar, size = 22.dp) } },
+            trailing = symbol,
         )
+        if (phonePopup && student != null) {
+            pl.ambif.ambify.features.timetable.SilencePhonePopup(
+                student, silence, data?.weeks.orEmpty().flatMap { it.lessons[student.id].orEmpty() }, onSettings = null,
+            ) { phonePopup = false }
+        }
         if (people.size > 1 && widget.slot != WidgetSlot.FULL) {
             // B-001: at half width the chips did not fit; "‹ child ›" like the places in Pogoda, and a swipe.
             PersonArrows(people, student?.id, interactive) { id ->
@@ -167,8 +192,17 @@ internal fun LessonsWidget(
                 }
             }
         }
-        data?.offlineSince?.let { since ->
-            Muted("Bez połączenia z serwerem · plan z ${savedAt(since)}", inner.padding(top = 6.dp), size = 11)
+        // B-014 pkt 3 (Kalendarz, board 11, variant B): silent while the plan is fresh; one message when it is not.
+        val offline = data?.offlineSince
+        val synced = data?.diarySyncedAt
+        when {
+            offline != null -> WidgetNote(pl.ambif.ambify.ui.components.MessageKind.STATUS, AppIcons.Offline, "Bez połączenia · plan z ${savedAt(offline)}", inner)
+            synced != null && pl.ambif.ambify.shared.DiaryUpdates.late(local(synced), now) -> WidgetNote(
+                pl.ambif.ambify.ui.components.MessageKind.WARNING, AppIcons.Warning,
+                // Half width: short, the whole story is in Plan lekcji (one tap away).
+                if (widget.slot == WidgetSlot.FULL) lateText(synced, now) else "Plan z ${savedAt(synced)} — może być nieaktualny", inner,
+                onClick = onOpen.takeIf { interactive },
+            )
         }
     }
 }
@@ -316,9 +350,37 @@ private fun Muted(text: String, modifier: Modifier = Modifier, size: Int = 13) {
     Text(text, fontSize = size.sp, color = Luxury.TextMuted, modifier = modifier.padding(vertical = 6.dp))
 }
 
-/** "dziś, 18:05" or "14.11, 18:05". */
-private fun savedAt(at: Long): String {
+/** "dziś, 18:05", "wczoraj, 18:05" or "14.11, 18:05". */
+internal fun savedAt(at: Long): String {
     val time = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault())
-    val day = if (time.toLocalDate() == LocalDate.now()) "dziś" else time.toLocalDate().dayMonth()
+    val day = when (time.toLocalDate()) {
+        LocalDate.now() -> "dziś"
+        LocalDate.now().minusDays(1) -> "wczoraj"
+        else -> time.toLocalDate().dayMonth()
+    }
     return "$day, ${time.hour}:%02d".format(time.minute)
+}
+
+private fun local(at: Long): LocalDateTime = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).toLocalDateTime()
+
+/** B-014 pkt 3: "Plan z wczoraj, 18:01 — dziennik nie odpowiedział o 4:00. Zastępstw z rana może brakować." */
+internal fun lateText(synced: Long, now: LocalDateTime): String {
+    val due = pl.ambif.ambify.shared.DiaryUpdates.lastDue(now)
+    val missing = if (due.hour < 12) "Zastępstw z rana może brakować." else "Zmian z dzisiaj może brakować."
+    return "Plan z ${savedAt(synced)} — dziennik nie odpowiedział o ${due.hour}:00. $missing"
+}
+
+/** A small message inside a widget (Komunikaty standard: colour with its icon); [onClick] makes it a link. */
+@Composable
+private fun WidgetNote(kind: pl.ambif.ambify.ui.components.MessageKind, icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, modifier: Modifier, onClick: (() -> Unit)? = null) {
+    val shape = RoundedCornerShape(10.dp)
+    Row(
+        modifier = modifier.padding(top = 8.dp).fillMaxWidth().clip(shape).background(kind.fill).border(1.dp, kind.border, shape)
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClickLabel = "Otwórz Plan lekcji", onClick = onClick) else Modifier)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = kind.color, modifier = Modifier.size(15.dp).padding(top = 1.dp))
+        Text(text, fontSize = 12.sp, lineHeight = 16.sp, color = kind.color)
+    }
 }

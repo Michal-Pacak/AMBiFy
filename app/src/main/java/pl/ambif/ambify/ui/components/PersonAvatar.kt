@@ -138,9 +138,9 @@ private fun AvatarZoomDialog(name: String, avatar: Avatar?, photo: String?, onDi
             Text(name, fontSize = 22.sp, fontFamily = pl.ambif.ambify.ui.theme.Luxury.HeadingFont, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
             if (photo == null && avatar?.photo != null) Text("zdjęcie ukryte w tym kręgu", fontSize = 12.sp, color = Luxury.TextMuted)
             problem?.let { Text(it, fontSize = 13.sp, color = Luxury.Danger, textAlign = TextAlign.Center) }
-            PopupButton("Zamknij", Luxury.Text, Luxury.Outline, onDismiss)
+            PopupButton("Zamknij", ButtonRole.NORMAL, onDismiss)
             if (mayHide) {
-                PopupButton("Ukryj zdjęcie w tym kręgu", Luxury.Danger, Luxury.Danger.copy(alpha = 0.6f)) {
+                PopupButton("Ukryj zdjęcie w tym kręgu", ButtonRole.DANGER) {
                     scope.launch {
                         try {
                             session.api.setPhotoHidden(owner!!, true)
@@ -161,13 +161,8 @@ private fun AvatarZoomDialog(name: String, avatar: Avatar?, photo: String?, onDi
 }
 
 @Composable
-private fun PopupButton(label: String, color: Color, border: Color, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp))
-            .border(1.dp, border, RoundedCornerShape(24.dp)).clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { Text(label, color = color, fontSize = 15.sp, fontFamily = pl.ambif.ambify.ui.theme.Luxury.HeadingFont) }
-}
+private fun PopupButton(label: String, role: ButtonRole, onClick: () -> Unit) =
+    AppButton(label, role, Modifier.fillMaxWidth(), onClick = onClick)
 
 @Composable
 private fun Initials(name: String, avatar: Avatar?, size: Dp, modifier: Modifier) {

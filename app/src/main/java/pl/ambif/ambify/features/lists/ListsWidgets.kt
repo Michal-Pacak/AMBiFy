@@ -1,5 +1,7 @@
 package pl.ambif.ambify.features.lists
 
+import pl.ambif.ambify.ui.components.AppButton
+import pl.ambif.ambify.ui.components.ButtonRole
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -482,13 +484,21 @@ fun ListsWidgetSettings(
         }
         PopupButtons {
             if (isNew) {
-                GoldButton("Dodaj na pulpit", enabled = ready) { onSave(draft) }
-                FramedButton("Anuluj", gold = false, modifier = Modifier.fillMaxWidth(), onClick = onDismiss)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FramedButton("Anuluj", modifier = Modifier.weight(1f), onClick = onDismiss)
+                    Box(modifier = Modifier.weight(1f)) {
+                        GoldButton("Dodaj na pulpit", enabled = ready) { onSave(draft) }
+                    }
+                }
             } else {
-                GoldButton("Zapisz", enabled = ready) { onSave(draft) }
-                DangerButton("Usuń z pulpitu", onDelete)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FramedButton("Anuluj", modifier = Modifier.weight(1f), onClick = onDismiss)
+                    Box(modifier = Modifier.weight(1f)) { GoldButton("Zapisz", enabled = ready) { onSave(draft) } }
+                }
             }
         }
+        // B-026: removing is not next to saving — at the end of the content (the Pulpit offers "Cofnij").
+        if (!isNew) DangerButton("Usuń z pulpitu", onDelete, confirm = false)
         Spacer(Modifier.height(2.dp))
     }
 }

@@ -34,6 +34,7 @@ import pl.ambif.ambify.shared.MyReport
 import pl.ambif.ambify.shared.NewReport
 import pl.ambif.ambify.shared.PlatformReport
 import pl.ambif.ambify.shared.RegisterRequest
+import pl.ambif.ambify.shared.ReportKind
 import pl.ambif.ambify.shared.ReportPaths
 import pl.ambif.ambify.shared.ReportStatus
 import pl.ambif.ambify.shared.ReportUpdate
@@ -135,19 +136,18 @@ class ReportsTest {
     }
 
     @Test
-    fun inFixTurnsFixedWhenThatVersionIsPublishedAndExplainedNeedsAReason() = app {
+    fun inFixTurnsFixedWhenThatVersionIsPublishedAndRejectedTakesAnOptionalComment() = app {
         val admin = client.admin()
         val ola = client.join(admin, "Ola")
         val bug = client.send("POST", ReportPaths.REPORTS, report("tapeta"), ola.accessToken).body<MyReport>()
         val notBug = client.send("POST", ReportPaths.REPORTS, report("spinacz"), ola.accessToken).body<MyReport>()
 
         assertEquals(HttpStatusCode.BadRequest, client.send("PUT", ReportPaths.platform(bug.id), ReportUpdate(ReportStatus.ACCEPTED, number = "7"), admin.accessToken).status)
-        assertEquals(HttpStatusCode.NoContent, client.send("PUT", ReportPaths.platform(bug.id), ReportUpdate(ReportStatus.ACCEPTED, number = "b-007"), admin.accessToken).status)
-        assertEquals(HttpStatusCode.NoContent, client.send("PUT", ReportPaths.platform(bug.id), ReportUpdate(ReportStatus.IN_FIX, fixedIn = "0.7.9"), admin.accessToken).status)
+        assertEquals(HttpStatusCode.OK, client.send("PUT", ReportPaths.platform(bug.id), ReportUpdate(ReportStatus.ACCEPTED, number = "b-007"), admin.accessToken).status)
+        assertEquals(HttpStatusCode.OK, client.send("PUT", ReportPaths.platform(bug.id), ReportUpdate(ReportStatus.IN_FIX, fixedIn = "0.7.9"), admin.accessToken).status)
         assertEquals(HttpStatusCode.Forbidden, client.send("PUT", ReportPaths.platform(bug.id), ReportUpdate(ReportStatus.IN_FIX, fixedIn = "0.7.9"), ola.accessToken).status)
-        assertEquals(HttpStatusCode.BadRequest, client.send("PUT", ReportPaths.platform(notBug.id), ReportUpdate(ReportStatus.EXPLAINED), admin.accessToken).status, "no bare Wyjaśnione")
         val why = "Tak ma działać: zdjęcie otwiera się po stuknięciu w pozycję."
-        assertEquals(HttpStatusCode.NoContent, client.send("PUT", ReportPaths.platform(notBug.id), ReportUpdate(ReportStatus.EXPLAINED, explanation = why), admin.accessToken).status)
+        assertEquals(HttpStatusCode.OK, client.send("PUT", ReportPaths.platform(notBug.id), ReportUpdate(ReportStatus.REJECTED, explanation = why), admin.accessToken).status)
 
         publish("0.7.8")
         var mine = client.send<Unit>("GET", ReportPaths.REPORTS, token = ola.accessToken).body<List<MyReport>>().associateBy { it.text }
@@ -161,6 +161,37 @@ class ReportsTest {
         assertEquals("0.7.9", fixed.fixedIn)
         assertEquals(listOf(ReportStatus.SENT, ReportStatus.ACCEPTED, ReportStatus.IN_FIX, ReportStatus.FIXED), fixed.history.map { it.status })
         assertEquals("B-007", client.send<Unit>("GET", ReportPaths.PLATFORM, token = admin.accessToken).body<List<PlatformReport>>().first { it.report.id == bug.id }.number)
+    }
+
+    @Test
+    fun acceptGivesTheNextNumberRejectNeedsNoCommentAndTheTeamSetsTheKind() = app {
+        // B-021 + D1 (0.7.10).
+        val admin = client.admin()
+        val ola = client.join(admin, "Ola")
+        val a = client.send("POST", ReportPaths.REPORTS, report("widget"), ola.accessToken).body<MyReport>()
+        val b = client.send("POST", ReportPaths.REPORTS, report("imieniny"), ola.accessToken).body<MyReport>()
+        val c = client.send("POST", ReportPaths.REPORTS, report("stary telefon"), ola.accessToken).body<MyReport>()
+        val d = client.send("POST", ReportPaths.REPORTS, report("bez sensu"), ola.accessToken).body<MyReport>()
+
+        val first = client.send("PUT", ReportPaths.platform(a.id), ReportUpdate(ReportStatus.ACCEPTED), admin.accessToken).body<PlatformReport>()
+        assertEquals("B-027", first.number, "an empty register starts after B-026")
+        // A 0.7.9 phone still types a number: kept, and the counter goes past it.
+        assertEquals("B-040", client.send("PUT", ReportPaths.platform(c.id), ReportUpdate(ReportStatus.ACCEPTED, number = "B-040"), admin.accessToken).body<PlatformReport>().number)
+        assertEquals("B-041", client.send("PUT", ReportPaths.platform(b.id), ReportUpdate(ReportStatus.ACCEPTED, number = "B-"), admin.accessToken).body<PlatformReport>().number)
+        // Accepting again keeps its number.
+        assertEquals("B-027", client.send("PUT", ReportPaths.platform(a.id), ReportUpdate(ReportStatus.ACCEPTED), admin.accessToken).body<PlatformReport>().number)
+
+        val idea = client.send("PUT", ReportPaths.platform(b.id), ReportUpdate(kind = ReportKind.IDEA), admin.accessToken).body<PlatformReport>()
+        assertEquals(ReportKind.IDEA, idea.kind)
+        assertEquals(ReportStatus.ACCEPTED, idea.report.status, "the kind alone does not change the state")
+        assertEquals(HttpStatusCode.BadRequest, client.send("PUT", ReportPaths.platform(b.id), ReportUpdate(), admin.accessToken).status)
+
+        val rejected = client.send("PUT", ReportPaths.platform(d.id), ReportUpdate(ReportStatus.REJECTED), admin.accessToken).body<PlatformReport>()
+        assertEquals(ReportStatus.REJECTED, rejected.report.status)
+        assertEquals(null, rejected.report.explanation, "no comment = just \"Odrzucone\"")
+        // 0.7.9 phones know only the old name.
+        val raw = client.send<Unit>("GET", ReportPaths.REPORTS, token = ola.accessToken).bodyAsText()
+        assertTrue("\"EXPLAINED\"" in raw && "REJECTED" !in raw)
     }
 
     @Test

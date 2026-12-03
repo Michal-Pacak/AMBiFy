@@ -1,0 +1,38 @@
+#!/usr/bin/python3 -I
+# Read-only look at bug reports on PROD, for Claude sessions running as mlody.
+# Installed root-owned as /usr/local/sbin/ambify-reports (mlody must NOT be able to change it) and run as the
+# "ambify" account through /etc/sudoers.d/ambify-reports:
+#   sudo -n -u ambify /usr/local/sbin/ambify-reports new            -> new (SENT) reports as JSON
+#   sudo -n -u ambify /usr/local/sbin/ambify-reports all            -> the last 50 reports as JSON
+#   sudo -n -u ambify /usr/local/sbin/ambify-reports shots <id>     -> the report's screenshots as a tar on stdout
+# It never writes: the database is opened read-only and screenshots are only streamed.
+import json
+import re
+import sqlite3
+import sys
+import tarfile
+
+DB = "/var/lib/ambify/ambify.db"
+REPORTS = "/var/lib/ambify/reports"
+COLUMNS = "id, text, screen, app_version, app_code, phone, android, kids, network, created_at, shots, status, number, fixed_in, explanation"
+
+
+def rows(where: str):
+    db = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
+    db.row_factory = sqlite3.Row
+    return [dict(r) for r in db.execute(f"SELECT {COLUMNS} FROM bug_reports {where}")]
+
+
+def main(args):
+    if args == ["new"]:
+        print(json.dumps(rows("WHERE status = 'SENT' ORDER BY created_at"), ensure_ascii=False, indent=1))
+    elif args == ["all"]:
+        print(json.dumps(rows("ORDER BY created_at DESC LIMIT 50"), ensure_ascii=False, indent=1))
+    elif len(args) == 2 and args[0] == "shots" and re.fullmatch(r"[0-9a-f-]{36}", args[1]):
+        with tarfile.open(fileobj=sys.stdout.buffer, mode="w|") as tar:
+            tar.add(f"{REPORTS}/{args[1]}", arcname=args[1])
+    else:
+        sys.exit("użycie: ambify-reports new | all | shots <id zgłoszenia>")
+
+
+main(sys.argv[1:])

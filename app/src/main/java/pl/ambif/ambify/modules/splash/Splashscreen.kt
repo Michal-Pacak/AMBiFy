@@ -1,5 +1,7 @@
 package pl.ambif.ambify.modules.splash
 
+import pl.ambif.ambify.ui.components.AppButton
+import pl.ambif.ambify.ui.components.ButtonRole
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -76,9 +78,7 @@ fun SplashScreen(
                     text = error,
                     color = Color(0xFFFF8A80),
                 )
-                Button(onClick = onNavigateToHome) {
-                    Text(text = "Przejdź dalej")
-                }
+                AppButton("Przejdź dalej", ButtonRole.MAIN, onClick = onNavigateToHome)
             }
             Spacer(modifier = Modifier.weight(1f))
             Text(

@@ -1,5 +1,10 @@
 package pl.ambif.ambify.features.auth
 
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import pl.ambif.ambify.ui.components.AppButton
+import pl.ambif.ambify.ui.components.ButtonRole
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -237,15 +242,7 @@ fun LoginScreen(onSignedIn: () -> Unit, onCreateAccount: () -> Unit, onForgotPas
         }
         if (BuildConfig.TEST_LOGIN) TestLogin(onSignedIn)
         Text("Nie masz konta?", color = AuthColors.Muted, fontSize = 15.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
-        OutlinedButton(
-            onClick = onCreateAccount,
-            modifier = Modifier.fillMaxWidth().height(54.dp),
-            shape = Luxury.ButtonShape,
-            border = BorderStroke(1.5.dp, Luxury.GoldBase),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = Luxury.Text),
-        ) {
-            Text("Załóż konto", fontSize = 16.sp, fontFamily = Luxury.HeadingFont)
-        }
+        AppButton("Załóż konto", ButtonRole.NORMAL, Modifier.fillMaxWidth(), onClick = onCreateAccount)
         Text(
             "Konto zakładasz bez kodu. Krąg wybierasz w następnym kroku.",
             color = AuthColors.Muted, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
@@ -329,17 +326,10 @@ private fun TestLogin(onSignedIn: () -> Unit) {
             "User" to "user@test.ambify",
             "Platform Admin" to "platform@test.ambify",
         ).forEach { (role, email) ->
-            OutlinedButton(
-                onClick = {
-                    chosen = email
-                    submit.run()
-                },
-                enabled = !submit.busy,
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                shape = Luxury.SmallButtonShape,
-                border = BorderStroke(1.dp, Luxury.GoldLink),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Luxury.GoldText),
-            ) { Text("Wejdź jako $role", fontSize = 16.sp) }
+            AppButton("Wejdź jako $role", ButtonRole.NORMAL, Modifier.fillMaxWidth(), enabled = !submit.busy) {
+                chosen = email
+                submit.run()
+            }
         }
         submit.error?.let { Text(it, color = AuthColors.Error, fontSize = 14.sp) }
     }
@@ -435,12 +425,29 @@ internal fun AuthField(
     last: Boolean = false,
     onDone: () -> Unit = {},
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    // B-015: typing here keeps the form's button in sight above the keyboard ("Zaloguj" was hidden under it):
+    // once the keyboard is up, the field and the space below it, down to the button, scroll into view.
+    val inView = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    var height by remember { mutableStateOf(0) }
+    val below = with(density) { (if (last) 110.dp else 190.dp).toPx() }
+    Column(
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier
+            .bringIntoViewRequester(inView)
+            .onSizeChanged { height = it.height },
+    ) {
         Text(label, color = Luxury.GoldText, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp))
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().onFocusChanged { state ->
+                if (state.isFocused) scope.launch {
+                    kotlinx.coroutines.delay(350) // the keyboard slides in first
+                    inView.bringIntoView(androidx.compose.ui.geometry.Rect(0f, 0f, 1f, height + below))
+                }
+            },
             singleLine = true,
             textStyle = textStyle,
             shape = RoundedCornerShape(14.dp),
@@ -500,17 +507,6 @@ private fun CodeField(label: String, value: String, onValueChange: (String) -> U
 private fun SubmitButton(text: String, submit: Submit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 8.dp)) {
         submit.error?.let { pl.ambif.ambify.ui.components.MessageBar(pl.ambif.ambify.ui.components.MessageKind.ERROR, it) }
-        Box(
-            modifier = Modifier.fillMaxWidth().height(52.dp).clip(Luxury.ButtonShape)
-                .background(Luxury.GoldFill, alpha = if (submit.busy) 0.6f else 1f)
-                .clickable(enabled = !submit.busy, role = androidx.compose.ui.semantics.Role.Button, onClick = submit.run),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (submit.busy) {
-                CircularProgressIndicator(modifier = Modifier.size(22.dp), color = Luxury.OnGold, strokeWidth = 2.dp)
-            } else {
-                Text(Luxury.label(text), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, fontFamily = Luxury.HeadingFont, color = Luxury.OnGold)
-            }
-        }
+        AppButton(text, ButtonRole.MAIN, Modifier.fillMaxWidth(), busy = submit.busy, onClick = submit.run)
     }
 }

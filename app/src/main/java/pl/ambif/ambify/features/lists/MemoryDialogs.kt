@@ -227,12 +227,16 @@ internal fun MemoryDialog(
         LuxuryPopup(onDismiss = { forget = null }) {
             Text("Usunąć „${nameOf(entry.values)}” z pamięci?", fontSize = 20.sp, fontFamily = pl.ambif.ambify.ui.theme.Luxury.HeadingFont, fontWeight = FontWeight.Medium)
             Text("Zniknie z podpowiedzi u wszystkich w kręgu. Pozycje na listach zostają; dodany ponownie wróci do pamięci.", fontSize = 13.sp, color = Muted, lineHeight = 19.sp)
-            DangerButton("Usuń z pamięci", {
-                lists.forget(list.id, entry.values)
-                chosen.remove(entry.key)
-                forget = null
-            })
-            FramedButton("Anuluj", gold = false, modifier = Modifier.fillMaxWidth()) { forget = null }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FramedButton("Anuluj", modifier = Modifier.weight(1f), onClick = { forget = null })
+                Box(modifier = Modifier.weight(1f)) {
+                    DangerButton("Usuń z pamięci", {
+                        lists.forget(list.id, entry.values)
+                        chosen.remove(entry.key)
+                        forget = null
+                    })
+                }
+            }
         }
     }
     picking?.let { pick ->

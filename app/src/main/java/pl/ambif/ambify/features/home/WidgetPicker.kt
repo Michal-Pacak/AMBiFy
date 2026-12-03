@@ -1,5 +1,7 @@
 package pl.ambif.ambify.features.home
 
+import pl.ambif.ambify.ui.components.AppButton
+import pl.ambif.ambify.ui.components.ButtonRole
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -211,25 +213,9 @@ private fun WidgetRow(type: WidgetType, locked: Boolean, there: Boolean, onAdd: 
     }
 }
 
-/** A small outlined "Dodaj" under the widget's description (still a 48 dp touch target). */
+/** "Dodaj" under the widget's description (B-026: an ordinary button). */
 @Composable
-private fun SmallAddButton(onClick: () -> Unit) {
-    Box(
-        modifier = Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.CenterEnd,
-    ) {
-        Row(
-            modifier = Modifier
-                .clip(RoundedCornerShape(16.dp))
-                .border(1.dp, Luxury.GoldLink, RoundedCornerShape(16.dp))
-                .padding(horizontal = 14.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(AppIcons.Plus, contentDescription = null, tint = Luxury.GoldText, modifier = Modifier.size(14.dp))
-            Text(" Dodaj", fontSize = 13.sp, color = Luxury.GoldText, fontFamily = pl.ambif.ambify.ui.theme.Luxury.HeadingFont)
-        }
-    }
-}
+private fun SmallAddButton(onClick: () -> Unit) = AppButton("+ Dodaj", ButtonRole.NORMAL, onClick = onClick)
 
 private fun widgetsWord(count: Int) = when {
     count == 1 -> "1 widget"
@@ -354,21 +340,21 @@ internal fun LessonsSettings(
         Spacer(Modifier.height(4.dp))
         PopupButtons {
             if (isNew) {
-                GoldButton("Dodaj na pulpit", enabled = people.isNotEmpty()) { onSave(draft) }
-                FramedButton("Anuluj", gold = false, modifier = Modifier.fillMaxWidth(), onClick = onDismiss)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FramedButton("Anuluj", modifier = Modifier.weight(1f), onClick = onDismiss)
+                    Box(modifier = Modifier.weight(1f)) {
+                        GoldButton("Dodaj na pulpit", enabled = people.isNotEmpty()) { onSave(draft) }
+                    }
+                }
             } else {
-                GoldButton("Zapisz") { onSave(draft) }
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 44.dp)
-                        .clip(RoundedCornerShape(22.dp))
-                        .border(1.dp, Danger.copy(alpha = 0.6f), RoundedCornerShape(22.dp))
-                        .clickable(role = Role.Button, onClick = onDelete),
-                    contentAlignment = Alignment.Center,
-                ) { Text("Usuń z pulpitu", color = Danger, fontSize = 14.sp) }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FramedButton("Anuluj", modifier = Modifier.weight(1f), onClick = onDismiss)
+                    Box(modifier = Modifier.weight(1f)) { GoldButton("Zapisz") { onSave(draft) } }
+                }
             }
         }
+        // B-026: removing is not next to saving — at the end of the content (the Pulpit offers "Cofnij").
+        if (!isNew) AppButton("Usuń z pulpitu", ButtonRole.DANGER, Modifier.fillMaxWidth(), onClick = onDelete)
         Spacer(Modifier.width(1.dp))
     }
 }

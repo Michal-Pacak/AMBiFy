@@ -61,8 +61,8 @@ fun Route.reportRoutes(reports: ReportService) {
         }
         get(ReportPaths.PLATFORM) { call.respond(reports.all(call.session())) }
         put("${ReportPaths.PLATFORM}/{id}") {
-            reports.update(call.session(), call.parameters["id"]!!, call.receive<ReportUpdate>())
-            call.respond(HttpStatusCode.NoContent)
+            // 0.7.10: answers with the report (B-021: the number the server gave); 0.7.9 phones ignore the body.
+            call.respond(reports.update(call.session(), call.parameters["id"]!!, call.receive<ReportUpdate>()))
         }
     }
 }

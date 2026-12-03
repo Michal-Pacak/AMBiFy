@@ -1,5 +1,6 @@
 package pl.ambif.ambify.shared
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
@@ -23,7 +24,7 @@ object ReportRules {
     const val MAX_TEXT = 2000
     const val MAX_SHOTS = 3
     const val MAX_SHOT_BYTES = 5L * 1024 * 1024
-    /** "To nie błąd" always says why: no bare "Wyjaśnione" (board 7). */
+    /** 0.7.9 only ("To nie błąd" had to say why); since 0.7.10 "Odrzuć" takes an optional comment. */
     const val MIN_EXPLANATION = 10
     const val MAX_EXPLANATION = 600
 }
@@ -34,7 +35,19 @@ enum class ReportStatus(val label: String) {
     ACCEPTED("Przyjęte"),
     IN_FIX("W naprawie"),
     FIXED("Naprawione"),
-    EXPLAINED("Wyjaśnione"),
+    /**
+     * 0.7.10: "Odrzucone" (was "Wyjaśnione"), with an optional comment for the reporter. On the wire it keeps the
+     * old name, so 0.7.9 phones still read it (they show "Wyjaśnione").
+     */
+    @SerialName("EXPLAINED")
+    REJECTED("Odrzucone"),
+}
+
+/** What a report turned out to be: the team decides in the panel, the reporter never chooses (D1). */
+@Serializable
+enum class ReportKind(val label: String) {
+    BUG("Błąd"),
+    IDEA("Pomysł"),
 }
 
 /** What the phone adds by itself (board 1): the person and circle come from the session. */
@@ -74,7 +87,7 @@ data class MyReport(
     val statusAt: Long,
     /** The version with the fix (IN_FIX and FIXED). */
     val fixedIn: String? = null,
-    /** EXPLAINED: the team's answer. */
+    /** REJECTED: the team's comment, if they wrote one. */
     val explanation: String? = null,
     /** Paths of the screenshots. */
     val shots: List<String> = emptyList(),
@@ -101,18 +114,22 @@ data class PlatformReport(
     val network: String? = null,
     /** B-NNN once it is in the bug register. */
     val number: String? = null,
+    /** Set by the team (0.7.10); null = not decided yet. */
+    val kind: ReportKind? = null,
 )
 
 /**
- * The Platform Admin changes a report: ACCEPTED (with [number]), IN_FIX (with [fixedIn]; it turns FIXED by itself
- * once that version is published) or EXPLAINED (with [explanation]).
+ * The Platform Admin changes a report: ACCEPTED (B-021: no [number] = the server gives the next one; 0.7.9 phones
+ * still send one), IN_FIX (with [fixedIn]; it turns FIXED by itself once that version is published) or REJECTED
+ * (optional [explanation], shown to the reporter). [kind] alone (no [status]) marks it as a bug or an idea.
  */
 @Serializable
 data class ReportUpdate(
-    val status: ReportStatus,
+    val status: ReportStatus? = null,
     val number: String? = null,
     val fixedIn: String? = null,
     val explanation: String? = null,
+    val kind: ReportKind? = null,
 )
 
 /** "0.7.9" ≤ "0.7.10" ≤ "0.7.91": compared number by number. */

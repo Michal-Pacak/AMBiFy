@@ -186,6 +186,7 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
         ReminderScheduler.restore(context)
+        runCatching { SilenceScheduler.replan(context) }
         pl.ambif.ambify.modules.update.AppUpdater.of(context).restoreNight()
         if (pl.ambif.ambify.BuildConfig.KIDS) {
             pl.ambif.ambify.modules.monitor.MonitorQueue.of(context).add(

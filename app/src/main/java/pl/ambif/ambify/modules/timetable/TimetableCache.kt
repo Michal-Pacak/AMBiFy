@@ -24,6 +24,8 @@ object TimetableCache {
         val dir = dir(context, communityId).apply { mkdirs() }
         runCatching { File(dir, "${week.monday}.json").writeText(json.encodeToString(SavedWeek(now, week))) }
         prune(dir)
+        // The school silence follows the plan: a new copy may move its hours or switch it on or off.
+        runCatching { SilenceScheduler.replan(context) }
     }
 
     fun load(context: Context, communityId: String, monday: String): SavedWeek? =

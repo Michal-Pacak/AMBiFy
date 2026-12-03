@@ -180,6 +180,8 @@ Requested 2026-11-18; mock-ups approved first.
 - [ ] After v0.8 (owner's decision 2026-11-27): events shown in other communities — both Owners agree (receiving: off / after approval / on; sending: a role permission), only a member of both communities can share, the event stays LINKED (read-only there, follows changes, can be hidden), names of people outside the target community are hidden ("+N osób z …"). v0.8 prepares the data model only
 - [ ] To consider (owner, 2026-11-27): limits of categories (community + private) and colours — show all palette colours with used ones crossed out; above some number of people person colours probably have to give way (e.g. only categories / own colour). Needs a separate design
 - [ ] After v0.8 (owner, 2026-11-27): one "Czeka na Ciebie" hub for everything waiting for my action (calendar and timetable approvals, community requests, answers to my reports, new reports for the Platform Admin) — icon with a count in the Dashboard header, maybe a widget; people must not have to look for such places
+- [ ] To consider (owner, 2026-12-02): the AMBiFy logo on the module bar changes with the theme (colours/style of the active theme)
+- [ ] Later (owner, 2026-12-02, B-024): a theme option "navigation bar style" — today (0.7.10) the module bar and Android's buttons are one pane of glass (blurred wallpaper); other styles (e.g. solid, pedestal, axis — canvas https://claude.ai/artifact/1x2vERxEk17WmjZhNMC2xj) could be picked per theme
 
 ### Stage 7 — School & Dashboard (v0.9)
 
@@ -223,6 +225,8 @@ Moved forward (owner's decision 2026-11-16): released as **v0.6.10, before Stage
 Missions → Communication → Google Calendar sync → push notifications → Finance, Documents.
 
 Other school diaries (after v1.0 of the current scope): Librus Synergia first, then Mobidziennik and others — each one more implementation of `SchoolDiary` on the server.
+
+Circle options (owner, 2026-12-02): the circle's menu (Kręgi → ⋮) has many options (members, invitations, modules, roles, look, photos, name, avatar, Google, hand over, leave) — organise them (groups/order); mock-up first.
 
 ---
 

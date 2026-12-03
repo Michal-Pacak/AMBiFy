@@ -3,6 +3,14 @@ package pl.ambif.ambify.ui.theme
 import android.content.Context
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -13,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -44,7 +53,12 @@ object WallpaperImages {
     fun file(photoId: String): File? = dir?.resolve("$photoId.jpg")
 
     /** The photo, from the phone or downloaded once. */
-    suspend fun load(photoId: String): ImageBitmap? = withContext(Dispatchers.IO) {
+    // The screen and the glass under the bars show the same photo: decode it once.
+    private var last: Pair<String, ImageBitmap>? = null
+
+    suspend fun load(photoId: String): ImageBitmap? = last?.takeIf { it.first == photoId }?.second ?: loadFile(photoId)?.also { last = photoId to it }
+
+    private suspend fun loadFile(photoId: String): ImageBitmap? = withContext(Dispatchers.IO) {
         val target = file(photoId) ?: return@withContext null
         if (!target.isFile) {
             val part = File(target.path + ".part")
@@ -73,7 +87,8 @@ fun WallpaperLayer(modifier: Modifier = Modifier) {
 @Composable
 fun WallpaperView(wallpaper: Wallpaper, palette: Palette, modifier: Modifier = Modifier) {
     val dim = palette.background.copy(alpha = wallpaper.dim / 100f)
-    Box(modifier = modifier.fillMaxSize()) {
+    // Clipped: a tilted pattern (rhombs) must not spill outside the dimmed area in full colours.
+    Box(modifier = modifier.fillMaxSize().clipToBounds()) {
         val photo = wallpaper.photoId
         if (photo != null) {
             var bitmap by remember(photo) { mutableStateOf<ImageBitmap?>(null) }
@@ -211,3 +226,36 @@ fun DrawScope.drawPattern(pattern: String, trio: List<Color>) {
         }
     }
 }
+
+/**
+ * B-024 (variant B, Michał 02.12): "glass" under the module bar and Android's buttons — the same wallpaper as behind
+ * the screens, lined up with it, blurred and tinted with the bar's colour, so the bar and Android's buttons look like
+ * one pane. Without a wallpaper it is simply the bar's colour (as before).
+ */
+@Composable
+fun WallpaperGlass(modifier: Modifier = Modifier) {
+    val palette = Luxury.palette
+    val wallpaper = palette.wallpaper
+    if (wallpaper == null) {
+        Box(modifier.background(palette.navBar))
+        return
+    }
+    val root = androidx.compose.ui.platform.LocalView.current.rootView
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    Box(modifier.onGloballyPositioned { origin = it.positionInWindow() }.clipToBounds()) {
+        Box(
+            Modifier
+                .layout { measurable, constraints ->
+                    val screen = measurable.measure(Constraints.fixed(root.width.coerceAtLeast(1), root.height.coerceAtLeast(1)))
+                    layout(constraints.maxWidth, constraints.maxHeight) {
+                        screen.place(-origin.x.roundToInt(), -origin.y.roundToInt())
+                    }
+                }
+                .blur(GlassBlur, BlurredEdgeTreatment.Rectangle),
+        ) { WallpaperView(wallpaper, palette) }
+        Box(Modifier.fillMaxSize().background(palette.navBar.copy(alpha = GlassTint)))
+    }
+}
+
+private val GlassBlur = 14.dp
+private const val GlassTint = 0.6f

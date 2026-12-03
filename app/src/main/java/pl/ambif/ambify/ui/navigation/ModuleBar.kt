@@ -1,6 +1,14 @@
 package pl.ambif.ambify.ui.navigation
 
 import pl.ambif.ambify.ui.theme.Luxury
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxHeight
+import pl.ambif.ambify.ui.theme.WallpaperGlass
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateIntOffsetAsState
@@ -269,10 +277,19 @@ fun ModuleBar(
     val barShape = remember { CenterCradleShape(halfWidth = 64.dp, depth = CradleDepth) }
     val reorderEnabled = hasPanel && expansion >= 0.99f
 
+    // B-024 (variant B): the bar is a pane of "glass" (the blurred wallpaper) that goes on under Android's buttons.
+    // Side buttons (landscape) get their own pane from NavSideGlass, so here only the bottom ones.
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.navigationBars)
+            .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
+            .onGloballyPositioned { NavBarGeometry.topInWindow = it.positionInWindow().y + with(density) { CradleDepth.toPx() } },
+    ) {
+    WallpaperGlass(Modifier.matchParentSize().clip(CradlePart(barShape, CradleDepth, bump = false)))
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
             .height(BarRowHeight + panelHeight * expansion)
             .onSizeChanged { barWidthPx = it.width.toFloat() }
             .draggable(
@@ -306,6 +323,7 @@ fun ModuleBar(
             )
             .clipToBounds(),
     ) {
+        WallpaperGlass(Modifier.fillMaxSize().clip(CradlePart(barShape, CradleDepth, bump = true)))
         Surface(
             modifier = Modifier
                 .fillMaxSize()
@@ -328,7 +346,7 @@ fun ModuleBar(
                     }
                 },
             shape = barShape,
-            color = NavigationBarColor,
+            color = Color.Transparent,
         ) {}
 
         if (barWidthPx > 0f) {
@@ -423,6 +441,7 @@ fun ModuleBar(
                     .zIndex(2f),
             )
         }
+    }
     }
 }
 
@@ -564,5 +583,53 @@ private class CenterCradleShape(
     }
 }
 
+/** The glass under the bar: the bump above the bar's line ([bump]) or everything below that line. */
+private class CradlePart(private val cradle: CenterCradleShape, private val depth: Dp, private val bump: Boolean) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val line = with(density) { depth.toPx() }.coerceAtMost(size.height)
+        return if (bump) {
+            Outline.Generic(Path().apply { addPath(cradle.topEdgePath(size, density)); lineTo(0f, line); close() })
+        } else {
+            Outline.Rectangle(Rect(0f, line, size.width, size.height))
+        }
+    }
+}
+
+/** Where the bar's gold line runs (in the window), for the side pane in landscape to meet it. */
+object NavBarGeometry {
+    var topInWindow by mutableFloatStateOf(0f)
+}
+
 private fun NavDestination?.isCurrent(route: String): Boolean =
     this?.hierarchy?.any { it.route == route } == true
+
+/**
+ * B-024 (variant B), landscape: Android's buttons stand on the side that is the phone's bottom — right or left,
+ * depending on which way it is turned. That side gets a pane of the same glass, full height, with the gold line on
+ * its inner edge down to the bar's line, so bar and side make one "L".
+ */
+@Composable
+fun NavSideGlass() {
+    val density = LocalDensity.current
+    val direction = androidx.compose.ui.platform.LocalLayoutDirection.current
+    val insets = WindowInsets.navigationBars
+    val left = insets.getLeft(density, direction)
+    val right = insets.getRight(density, direction)
+    if (left == 0 && right == 0) return
+    val onRight = right > 0
+    val width = with(density) { (if (onRight) right else left).toDp() }
+    Box(Modifier.fillMaxSize()) {
+        Box(
+            Modifier
+                .align(if (onRight) Alignment.CenterEnd else Alignment.CenterStart)
+                .fillMaxHeight()
+                .width(width)
+                .drawWithContent {
+                    drawContent()
+                    val x = if (onRight) 0f else size.width
+                    val origin = NavBarGeometry.topInWindow.coerceIn(0f, size.height)
+                    drawLine(NavigationAccent, Offset(x, 0f), Offset(x, origin), strokeWidth = 1.5.dp.toPx())
+                },
+        ) { WallpaperGlass(Modifier.fillMaxSize()) }
+    }
+}

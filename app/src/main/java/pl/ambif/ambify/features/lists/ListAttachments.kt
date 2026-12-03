@@ -1,5 +1,7 @@
 package pl.ambif.ambify.features.lists
 
+import pl.ambif.ambify.ui.components.AppButton
+import pl.ambif.ambify.ui.components.ButtonRole
 import android.content.ActivityNotFoundException
 import android.content.ContentValues
 import android.content.Context
@@ -327,14 +329,8 @@ private fun AttachmentRow(
 }
 
 @Composable
-private fun AddButton(label: String, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    Box(
-        modifier = modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(22.dp))
-            .background(if (enabled) Luxury.GoldBase.copy(alpha = 0.08f) else Color.Transparent)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { Text(label, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = if (enabled) Luxury.GoldText else Faint, fontFamily = pl.ambif.ambify.ui.theme.Luxury.HeadingFont) }
-}
+private fun AddButton(label: String, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) =
+    AppButton(label, ButtonRole.NORMAL, modifier, enabled = enabled, onClick = onClick)
 
 @Composable
 private fun PickRow(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {

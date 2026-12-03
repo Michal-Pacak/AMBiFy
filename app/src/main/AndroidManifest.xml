@@ -14,6 +14,8 @@
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- 0.7.10: school silence ("Nie przeszkadzać" during lessons), after the student allows it once. -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <!-- The app updates itself from the home server (not from the Play Store). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Bez tego Android 12+ ignoruje „instaluj bez pytania” i każda samoaktualizacja (także nocna) czeka na stuknięcie. -->
@@ -55,6 +57,13 @@
             android:turnScreenOn="true"
             android:theme="@style/Theme.AMBiFy" />
         <receiver android:name=".modules.timetable.ReminderReceiver" android:exported="false" />
+        <receiver android:name=".modules.timetable.SilenceReceiver" android:exported="false" />
+        <!-- Cisza w szkole: Android mówi, że dostęp do „Nie przeszkadzać” dano albo zabrano (akcja chroniona). -->
+        <receiver android:name=".modules.timetable.SilenceAccessReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.app.action.NOTIFICATION_POLICY_ACCESS_GRANTED_CHANGED" />
+            </intent-filter>
+        </receiver>
         <receiver android:name=".modules.update.UpdateReceiver" android:exported="false" />
         <!-- Po samoaktualizacji: otwiera nową wersję / powiadamia, że gotowe (akcja chroniona, wysyła ją tylko system). -->
         <receiver android:name=".modules.update.UpdatedReceiver" android:exported="true">

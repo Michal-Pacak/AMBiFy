@@ -165,9 +165,13 @@ internal fun TomorrowWidget(
     onSettings: () -> Unit,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
+    myMemberId: String? = null,
 ) {
     val today = now.toLocalDate()
-    val student = data?.chosen(widget)?.firstOrNull()
+    // B-022: no one set in the settings = the student linked to my account, else the first.
+    val student = data?.chosen(widget)?.let { people ->
+        people.firstOrNull { widget.people.isEmpty() && myMemberId != null && it.memberId == myMemberId } ?: people.firstOrNull()
+    }
     val days = student?.let { data.days(it.id) }.orEmpty()
     val date = days.keys.filter { it.isAfter(today) && days[it].orEmpty().any { l -> !l.cancelled } }.minOrNull()
     val lessons = date?.let { days[it] }.orEmpty().sortedBy { it.position }

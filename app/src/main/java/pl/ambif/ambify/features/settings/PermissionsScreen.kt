@@ -1,5 +1,7 @@
 package pl.ambif.ambify.features.settings
 
+import pl.ambif.ambify.ui.components.AppButton
+import pl.ambif.ambify.ui.components.ButtonRole
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -118,7 +120,7 @@ fun PermissionsScreen(communityId: String, onBack: () -> Unit) {
             }
             if (owner) {
                 ButtonsRow {
-                    FilledTonalButton(onClick = {
+                    AppButton("+ Dodaj rolę", ButtonRole.NORMAL, onClick = {
                         // A new role lands just above the lowest one; arrows move it where it belongs.
                         val below = if (roles.size >= 2) roles[roles.size - 2] else current.roles.first { it.owner }
                         dialog = AccountDialog.Input(
@@ -130,7 +132,7 @@ fun PermissionsScreen(communityId: String, onBack: () -> Unit) {
                             reload()
                             dialog = null
                         }
-                    }) { Text("+ Dodaj rolę") }
+                    })
                 }
             }
         }
@@ -275,8 +277,8 @@ fun RequestsScreen(communityId: String, onBack: () -> Unit) {
                 Text(request.summary, style = MaterialTheme.typography.bodyLarge)
                 Text("prosi: ${request.requesterName}", style = MaterialTheme.typography.bodySmall, color = Luxury.TextMuted)
                 ButtonsRow {
-                    FilledTonalButton(onClick = { act("Odrzucono.") { api.decide(request.id, approve = false) } }) { Text("Odrzuć") }
-                    FilledTonalButton(onClick = { act("Zatwierdzono.") { api.decide(request.id, approve = true) } }) { Text("Zatwierdź") }
+                    AppButton("Odrzuć", ButtonRole.NORMAL, onClick = { act("Odrzucono.") { api.decide(request.id, approve = false) } })
+                    AppButton("Zatwierdź", ButtonRole.MAIN, onClick = { act("Zatwierdzono.") { api.decide(request.id, approve = true) } })
                 }
             }
         }
