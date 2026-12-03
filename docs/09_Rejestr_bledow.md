@@ -309,6 +309,7 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
   > nieda się zmienić tcionki
 - **Zgłoszony:** 29.11.2026 (PROD 0.7.9)
 - **Status:** otwarty · pomysł — decyzja Michała
+- **Numer w panelu zgłoszeń (PROD):** B-027 — przy przyjęciu 03.12 serwer nadał kolejny numer zamiast B-025 (pole numeru zostało z samym „B-”); to ta sama sprawa.
 - **Co się dzieje:** edytor ma kolory, styl i tapetę, ale nie ma wyboru pisma.
 - **Przyczyna:** świadomy zakres edytora (25.11): pismo jest częścią gotowego motywu (`Luxury.HeadingFont`), własny motyw dziedziczy je bez wyboru. To nie błąd, tylko brak funkcji.
 - **Proponowana naprawa:** jeśli Michał chce — w edytorze wybór pisma nagłówków z krótkiej listy (np. 4–6 krojów), najpierw plansza; inaczej w panelu „Odrzuć” z komentarzem.
