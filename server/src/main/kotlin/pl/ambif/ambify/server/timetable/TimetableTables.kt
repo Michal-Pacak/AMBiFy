@@ -85,6 +85,9 @@ object SilencePhones : Table("school_silence_phones") {
     /** V020: the parent's command (its time) this phone has applied. */
     val appliedAt = long("applied_at").nullable()
     val seenAt = long("seen_at")
+    /** V021: why it was quiet (school, a schedule, a parent) and until when. */
+    val why = text("why").nullable()
+    val quietUntil = long("quiet_until").nullable()
     override val primaryKey = PrimaryKey(sessionId)
 }
 
@@ -106,4 +109,20 @@ object SilenceOverrides : Table("silence_overrides") {
     val untilAt = long("until_at").nullable()
     val byName = text("by_name")
     override val primaryKey = PrimaryKey(userId)
+}
+
+/** V021: a silence schedule of a student's phones; [days] "1,2,3" (Monday = 1), [pausedUntil] an ISO date. */
+object SilenceScheduleRows : Table("silence_schedules") {
+    val id = text("id")
+    val studentId = text("student_id")
+    val organizationId = text("organization_id")
+    val name = text("name")
+    val fromMin = integer("from_min")
+    val toMin = integer("to_min")
+    val days = text("days")
+    val enabled = bool("enabled")
+    val pausedUntil = text("paused_until").nullable()
+    val byName = text("by_name")
+    val createdAt = long("created_at")
+    override val primaryKey = PrimaryKey(id)
 }

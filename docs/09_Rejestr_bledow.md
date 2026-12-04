@@ -264,6 +264,7 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
   > Platform Admin powinien widzieć listę bugów z numerami, żeby móc w nie wejść i poznać szczegóły w aplikacji - to powinna być jedna Baza dla test i prod
   > jeżeli analizę i propozycję naprawy wpisuję wprost do rejestru (przez serwer) to tam też powinna być opcja decyzji czy propozycja jest ok, czy może nie ok - czy coś skomentować.
   - Rejestr w panelu Platform Admina (lista B-NNN + szczegóły: oryginał, zrzuty, przyczyna, propozycja, historia), jedna baza i numeracja TEST+PROD, przy propozycji naprawy decyzja Michała: OK / Nie OK / komentarz. Najpierw plansza.
+  - **Część zrobiona w 0.7.12 (04.12.2026, TEST 0.7.123):** przyjęcie zgłoszenia pod istniejącym numerem — w szczegółach nowego zgłoszenia przycisk „To już jest w rejestrze…” → lista nadanych numerów (najnowsze na górze, z pierwszymi słowami zgłoszenia) → stuknięcie = „Przyjęte” z tym numerem, dymek „Dołączone do B-NNN.”. Tylko aplikacja (serwer od 0.7.10 przyjmuje podany numer i nie cofa licznika). Pomoc „?” panelu: temat „Ten sam błąd jeszcze raz”. Sprawdzone na S10+ (platform@ TEST). Reszta B-021a (rejestr w aplikacji, wspólna baza, decyzje) — później.
 
 ## B-022 · Plan lekcji: zawsze startuje od Bartosza, nie od osoby z telefonu
 - **Zgłoszenie (oryginał):** z aplikacji PROD (Filip, Realme RMX3493, Android 13, wersja kids 0.7.9, ekran „Plan lekcji”, 27.11, zrzuty `docs/images/bledy/B-022.jpg`, zgłoszenie bc79a344):
@@ -327,11 +328,26 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
 ## B-027 · (numer zajęty w panelu PROD przez B-025)
 - Numer B-027 dostało w panelu zgłoszeń PROD zgłoszenie z B-025 („nieda się zmienić tcionki”). W rejestrze nie używać; kolejne numery od B-028.
 
-## B-028 · Panel 0.7.9: „Przyjęte jako B-.” zamiast nadanego numeru
-- **Zgłoszenie (oryginał):** z aplikacji PROD (Michał, Samsung SM-S928B, Android 17, wersja 0.7.9, ekran „Zgłoszenia”, 03.12 18:09, zrzut `docs/images/bledy/B-028.jpg`, zgłoszenie 9400723c):
+## B-028 · Ekran ucięty prostą linią nad paskiem modułów (przerwa przy „garbie”)
+- **Zgłoszenie (oryginał):** z aplikacji PROD (Michał, Samsung SM-S928B, Android 17, wersja 0.7.11, ekran „Aplikacja”, 04.12 11:19, zrzut `docs/images/bledy/B-028.jpg`, zgłoszenie af9650d3):
+  > ekran pulpitu jest uciety nad paskiem nawigacji. jest widoczna przerwa. czy da sie go uciac nizej - wzdlu linii paska nawigacji (krzywej)?
+- **Połączone z B-029** (04.12, decyzja Michała): z aplikacji PROD (Filip, Realme RMX3493, Android 13, kids 0.7.10, ekran „Pulpit”, 04.12 11:07, zrzuty `docs/images/bledy/B-028b.jpg`, `B-028c.jpg` — Filip zaznaczył przerwę na niebiesko, zgłoszenie 461824b4):
+  > ucina trochę nad paskiem
+- **Zgłoszony:** 04.12.2026 (PROD 0.7.10 i 0.7.11)
+- **Status:** naprawiony w 0.7.12 (PROD 04.12.2026) · wcześniej: w TEST 0.7.122 (04.12.2026) · naprawa zatwierdzona przez Michała 04.12: dolny odstęp ekranów mniejszy o `CradleDepth` (`AppNavHost.kt`), treść pod szkłem garbu; sprawdzone na S10+ (Pulpit, Ustawienia, Plan lekcji, Listy)
+- **Co się dzieje:** treść ekranu (karty, listy) kończy się prostą poziomą linią na wysokości szczytu „garbu” z logo. Po obu stronach garbu, między tą linią a złotą linią paska, zostaje pas ok. 15 dp, w którym widać tylko tapetę/tło — wygląda jak ucięty ekran.
+- **Przyczyna:** `Scaffold` w `ui/navigation/AppNavHost.kt` daje ekranom dolny odstęp równy całej wysokości `ModuleBar` razem z garbem (`CradleDepth = 15.dp` w `ModuleBar.kt`). Garb jest tylko na środku, ale odstęp jest na całej szerokości.
+- **Proponowana naprawa:** odstęp dolny ekranów mniejszy o `CradleDepth` (tylko gdy pasek jest widoczny) — treść dochodzi do złotej linii paska, a na środku chowa się pod szkłem garbu, więc jest ucięta wzdłuż krzywej. Sprawdzić końce przewijanych list (ostatni element nie może zostać pod garbem — dolny margines list ≥ 16 dp).
+
+## B-029 · (połączone z B-028)
+- Zgłoszenie Filipa „ucina trochę nad paskiem” (panel PROD: B-029) — ta sama sprawa co B-028, opis tam. W panelu przy naprawie oznaczyć oba.
+
+## B-030 · Panel 0.7.9: „Przyjęte jako B-.” zamiast nadanego numeru
+- **Zgłoszenie (oryginał):** z aplikacji PROD (Michał, Samsung SM-S928B, Android 17, wersja 0.7.9, ekran „Zgłoszenia”, 03.12 18:09, zrzut `docs/images/bledy/B-030.jpg`, zgłoszenie 9400723c):
   > zobacz numeracje
+- **Numer w panelu zgłoszeń (PROD):** B-030 (04.12 przenumerowane z B-028 — w panelu B-028 i B-029 dostały zgłoszenia o pasku).
 - **Zgłoszony:** 03.12.2026 (PROD 0.7.9 z serwerem 0.7.10)
-- **Status:** otwarty · analiza: dotyczy tylko starej 0.7.9 z nowym serwerem; w 0.7.10 nie występuje
+- **Status:** naprawiony w 0.7.10 (zamknięte 04.12.2026 za zgodą Michała; od 0.7.10 dymek pokazuje numer nadany przez serwer, bez zmian w kodzie) · analiza: dotyczy tylko starej 0.7.9 z nowym serwerem; w 0.7.10 nie występuje
 - **Co się dzieje:** w oknie „Przyjmij do rejestru” (0.7.9) pole numeru podpowiada samo „B-” (na PROD nie było jeszcze żadnego numeru). Po „Przyjmij” z tym „B-” dymek mówi „Przyjęte jako B-.”, a zgłoszenie dostaje B-027 — numer, którego w rejestrze nie było w planie (sprawa to B-025).
 - **Przyczyna:** serwer 0.7.10 (B-021) traktuje „B-” jak brak numeru i nadaje kolejny z licznika; aplikacja 0.7.9 pokazuje w dymku to, co wpisano, a nie numer z odpowiedzi serwera. Podpowiedź „B-” w 0.7.9 wynika z tego, że na PROD żadne zgłoszenie nie miało numeru.
-- **Proponowana naprawa:** nic w kodzie — 0.7.10 nie ma już pola numeru i dymek pokazuje numer od serwera („Przyjęte jako B-027.”). Po aktualizacji telefonu Michała problem znika. Zostaje kwestia przyjmowania z istniejącym numerem (sprawy już w rejestrze): w 0.7.10 nie da się go wpisać — do decyzji, czy dodać opcjonalne pole (B-021a / 0.7.11).
+- **Proponowana naprawa:** nic w kodzie — 0.7.10 nie ma już pola numeru i dymek pokazuje numer od serwera („Przyjęte jako B-027.”). Po aktualizacji telefonu Michała problem znika. Zostaje kwestia przyjmowania z istniejącym numerem (sprawy już w rejestrze): w 0.7.10 nie da się go wpisać — do decyzji, czy dodać opcjonalne pole (B-021a / 0.7.11). → zrobione w 0.7.12: „To już jest w rejestrze…” (wybór z listy, bez wpisywania).

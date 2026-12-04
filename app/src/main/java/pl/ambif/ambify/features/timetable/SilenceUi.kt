@@ -76,7 +76,7 @@ internal fun StudentSilence?.sound(now: Long = System.currentTimeMillis()): Soun
 
 /** Whether a student gets the sound symbol: school silence on, a parent's command, or a phone that reports. */
 internal fun StudentSilence?.shown(student: Student) =
-    this != null && (student.silent || override != null || phones.isNotEmpty())
+    this != null && (student.silent || override != null || phones.isNotEmpty() || schedules.isNotEmpty())
 
 private fun SilencePhone.working(now: Long) = allowed && now - seenAt < SchoolSilence.QUIET_AFTER_MILLIS
 
@@ -146,7 +146,7 @@ private fun PhoneNote(phone: SilencePhone, first: String, now: Long) {
         else -> {
             val off = phone.offToday(now)
             if (off != null && !phone.quiet) MessageKind.INFO to "${phone.name}: $first $off."
-            else MessageKind.SUCCESS to "${phone.name} · działa · teraz ${if (phone.quiet) "wyciszony" else "ma dźwięk"} (stan z ${savedAt(phone.seenAt)})."
+            else MessageKind.SUCCESS to "${phone.name} · działa · teraz ${if (phone.quiet) "wyciszony" + (phone.reason()?.let { " ($it)" } ?: "") else "ma dźwięk"} (stan z ${savedAt(phone.seenAt)})."
         }
     }
     Note(kind, text)
@@ -165,9 +165,17 @@ private fun Note(kind: MessageKind, text: String, indent: Boolean = true) {
     }
 }
 
+/** "Noc do 6:00", "cisza w szkole do 13:30", or the parent's name: why the phone is quiet, from its report. */
+internal fun SilencePhone.reason(): String? {
+    val why = why ?: return null
+    val till = until?.let { " do ${clock(it)}" } ?: ""
+    return if (why == "Szkoła") "cisza w szkole$till" else "$why$till"
+}
+
 /**
- * Plan lekcji → ⚙: "WYCISZANIE W SZKOLE" — a switch per student with an account (for those who link students), and
- * under it the state of each of the account's phones and the last week's offs.
+ * Plan lekcji → ⚙: "WYCISZANIE TELEFONU" (0.7.12, plansza 15) — per student with an account: "W szkole" (the switch
+ * from 0.7.10) and the list of schedules (each with its own switch; a tap edits it; "+ Dodaj harmonogram"), then the
+ * state of each of the account's phones and the last week's offs.
  */
 @Composable
 internal fun SilenceCard(
@@ -176,12 +184,14 @@ internal fun SilenceCard(
     silence: List<StudentSilence>?,
     busy: String?,
     onSwitch: (Student, Boolean) -> Unit,
+    onSchedule: (Student, pl.ambif.ambify.shared.SilenceSchedule?) -> Unit = { _, _ -> },
+    onScheduleSwitch: (pl.ambif.ambify.shared.SilenceSchedule, Boolean) -> Unit = { _, _ -> },
 ) {
     val now = System.currentTimeMillis()
     LuxuryCard {
-        LuxurySectionTitle("WYCISZANIE W SZKOLE")
+        LuxurySectionTitle("WYCISZANIE TELEFONU")
         Text(
-            "Telefon ucznia sam milknie całkowicie od pierwszej do ostatniej lekcji: połączenia, budziki, gry i filmy. Dziecko może samo włączyć dźwięk.",
+            "Telefon ucznia sam milknie całkowicie: połączenia, budziki, gry i filmy — w szkole i w godzinach z harmonogramów. Dziecko może samo włączyć dźwięk.",
             fontSize = 13.sp, lineHeight = 18.sp, color = Luxury.TextMuted,
         )
         students.forEachIndexed { index, student ->
@@ -197,17 +207,42 @@ internal fun SilenceCard(
                     Text("${student.name} · ${student.clazz}", fontSize = 15.sp)
                     Text(member?.let { "konto AMBiFy: ${it.name}" } ?: "bez konta AMBiFy", fontSize = 12.sp, color = Luxury.TextMuted)
                 }
-                Switch(
-                    checked = student.silent,
-                    enabled = member != null && busy == null,
-                    onCheckedChange = { onSwitch(student, it) },
-                    colors = SwitchDefaults.colors(checkedTrackColor = Luxury.GoldButton, checkedThumbColor = Luxury.OnGold),
-                )
+            }
+            if (member != null) {
+                val schedules = silence?.firstOrNull { it.studentId == student.id }?.schedules.orEmpty()
+                Column(modifier = Modifier.padding(start = 42.dp)) {
+                    SubTitle("W SZKOLE")
+                    Row(
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Od pierwszej do ostatniej lekcji", fontSize = 15.sp)
+                            Text("według planu, z zastępstwami", fontSize = 12.sp, color = Luxury.TextMuted)
+                        }
+                        Switch(
+                            checked = student.silent,
+                            enabled = busy == null,
+                            onCheckedChange = { onSwitch(student, it) },
+                            colors = SwitchDefaults.colors(checkedTrackColor = Luxury.GoldButton, checkedThumbColor = Luxury.OnGold),
+                        )
+                    }
+                    SubTitle("HARMONOGRAMY")
+                    schedules.forEach { schedule ->
+                        ScheduleRow(schedule, enabled = busy == null, onEdit = { onSchedule(student, schedule) }) { onScheduleSwitch(schedule, it) }
+                    }
+                    if (silence != null && schedules.size < pl.ambif.ambify.shared.SilenceSchedules.MAX_PER_STUDENT) Text(
+                        "+ Dodaj harmonogram", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Luxury.GoldLink,
+                        modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, enabled = busy == null) { onSchedule(student, null) }
+                            .heightIn(min = 44.dp).padding(vertical = 12.dp),
+                    )
+                }
             }
             when {
                 member == null -> Text("Najpierw przypisz konto w „Uczniowie i konta”.", fontSize = 12.sp, color = Luxury.TextMuted, modifier = Modifier.padding(start = 42.dp, bottom = 6.dp))
                 silence == null -> Unit
-                !student.silent && silence.firstOrNull { it.studentId == student.id }?.override == null -> Unit
+                !student.silent && silence.firstOrNull { it.studentId == student.id }.let { it?.override == null && it?.schedules.isNullOrEmpty() } -> Unit
                 else -> {
                     val entry = silence.firstOrNull { it.studentId == student.id }
                     val override = entry?.override
@@ -229,6 +264,11 @@ internal fun SilenceCard(
             }
         }
     }
+}
+
+@Composable
+private fun SubTitle(text: String) {
+    Text(text, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp, color = Luxury.TextMuted, modifier = Modifier.padding(top = 8.dp, bottom = 2.dp))
 }
 
 /** "do 21:00" / "do odwołania" for a parent's silence. */
@@ -305,7 +345,10 @@ internal fun SilencePhonePopup(
                 when (state) {
                     SoundState.QUIET -> when {
                         override.quietNow(now) -> "Wyciszony · ${untilText(override?.until)} (${override?.by?.substringBefore(' ')})"
-                        else -> "Wyciszony" + (until?.let { " · cisza w szkole do ${it.hour}:%02d".format(it.minute) } ?: "")
+                        else -> "Wyciszony" + (
+                            silence?.phones.orEmpty().firstOrNull { it.quiet && it.why != null }?.reason()?.let { " · $it" }
+                                ?: until?.let { " · cisza w szkole do ${it.hour}:%02d".format(it.minute) } ?: ""
+                            )
                     }
                     SoundState.LOUD -> "Ma dźwięk"
                     SoundState.NONE -> "Cisza nie działa"
@@ -454,19 +497,20 @@ fun SilenceAccessHost() {
     if (!needed || later) return
     val who = SilenceScheduler.requestedBy(context)?.substringBefore(' ')
     LuxuryPopup(onDismiss = { later = true }) {
-        Text("Cisza w szkole", fontSize = 20.sp, fontFamily = Luxury.HeadingFont, fontWeight = FontWeight.Medium)
+        Text(if (SilenceScheduler.requestedForSchool(context)) "Cisza w szkole" else "Wyciszanie telefonu", fontSize = 20.sp, fontFamily = Luxury.HeadingFont, fontWeight = FontWeight.Medium)
         Text(
             buildAnnotatedString {
                 if (who != null) withStyle(SpanStyle(fontWeight = FontWeight.Medium, color = Luxury.Text)) { append(who) } else append("Rodzic")
                 append(
-                    if (SilenceScheduler.requestedForSchool(context)) " włączył(a) dla Ciebie wyciszanie telefonu w czasie lekcji, według Twojego planu."
-                    else " chce móc wyciszać Twój telefon z AMBiFy.",
+                    SilenceScheduler.requestedFor(context).let { what ->
+                    if (what.isNotEmpty()) " włączył(a) dla Ciebie wyciszanie telefonu $what." else " chce móc wyciszać Twój telefon z AMBiFy."
+                },
                 )
             },
             fontSize = 14.sp, lineHeight = 20.sp, color = Luxury.TextMuted,
         )
         Text("Na następnym ekranie znajdź AMBiFy i zezwól jej na dostęp do „Nie przeszkadzać”.", fontSize = 14.sp, lineHeight = 20.sp, color = Luxury.TextMuted)
-        Text("W razie potrzeby dźwięk włączysz sam: „Wyłącz ciszę na dziś” w powiadomieniu.", fontSize = 13.sp, lineHeight = 18.sp, color = Luxury.TextMuted)
+        Text("W razie potrzeby dźwięk włączysz sam: „Wyłącz ciszę” w powiadomieniu.", fontSize = 13.sp, lineHeight = 18.sp, color = Luxury.TextMuted)
         PopupButtons {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AppButton("Później", ButtonRole.NORMAL, Modifier.weight(1f)) { later = true }

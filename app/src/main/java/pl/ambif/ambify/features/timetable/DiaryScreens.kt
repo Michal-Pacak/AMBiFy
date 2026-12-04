@@ -388,6 +388,21 @@ internal fun TimetableSettingsScreen(
     var confirm by remember { mutableStateOf<DiaryConnection?>(null) }
     var linked by remember(students) { mutableStateOf(students) }
     var silence by remember { mutableStateOf<List<pl.ambif.ambify.shared.StudentSilence>?>(null) }
+    // 0.7.12: the schedule form (student, schedule or null for a new one) over this screen.
+    var scheduleOf by remember { mutableStateOf<Pair<pl.ambif.ambify.shared.Student, pl.ambif.ambify.shared.SilenceSchedule?>?>(null) }
+    val bubbles = pl.ambif.ambify.features.reports.LocalAppBubbles.current
+    scheduleOf?.let { (student, schedule) ->
+        ScheduleFormScreen(
+            student, schedule,
+            first = silence?.firstOrNull { it.studentId == student.id }?.schedules.isNullOrEmpty(),
+            onBack = { scheduleOf = null },
+        ) { fresh, message ->
+            silence = fresh
+            scheduleOf = null
+            bubbles?.show(pl.ambif.ambify.ui.components.MessageKind.SUCCESS, message)
+        }
+        return
+    }
     BackHandler(onBack = onBack)
 
     fun act(id: String?, block: suspend () -> Unit) {
@@ -474,13 +489,18 @@ internal fun TimetableSettingsScreen(
             }
         }
         if (linked.isNotEmpty()) {
-            SilenceCard(linked, members, silence, busy) { student, on ->
-                act("silence") {
-                    linked = api.setSilence(student.id, on)
-                    silence = api.silence()
-                    onChanged()
-                }
-            }
+            SilenceCard(
+                linked, members, silence, busy,
+                onSwitch = { student, on ->
+                    act("silence") {
+                        linked = api.setSilence(student.id, on)
+                        silence = api.silence()
+                        onChanged()
+                    }
+                },
+                onSchedule = { student, schedule -> scheduleOf = student to schedule },
+                onScheduleSwitch = { schedule, on -> act("silence") { silence = saveScheduleQuick(api, schedule, enabled = on) } },
+            )
         }
     }
 

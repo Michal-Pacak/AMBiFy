@@ -44,6 +44,13 @@ fun Route.timetableRoutes(service: TimetableService) {
         get(TimetablePaths.SILENCE) { call.respond(service.silence(call.session())) }
         post(TimetablePaths.SILENCE_COMMAND) { call.respond(service.command(call.session(), call.receive<pl.ambif.ambify.shared.SilenceCommand>())) }
         get(TimetablePaths.SILENCE_MINE) { call.respond(service.mine(call.session())) }
+        post(TimetablePaths.SILENCE_SCHEDULES) {
+            call.respond(service.saveSchedule(call.session(), null, call.receive<pl.ambif.ambify.shared.SilenceScheduleRequest>()))
+        }
+        put("${TimetablePaths.SILENCE_SCHEDULES}/{id}") {
+            call.respond(service.saveSchedule(call.session(), call.parameters["id"]!!, call.receive<pl.ambif.ambify.shared.SilenceScheduleRequest>()))
+        }
+        delete("${TimetablePaths.SILENCE_SCHEDULES}/{id}") { call.respond(service.deleteSchedule(call.session(), call.parameters["id"]!!)) }
         post(TimetablePaths.SILENCE) {
             service.reportSilence(call.session(), call.receive<SilenceReport>())
             call.respond(HttpStatusCode.NoContent)

@@ -10,6 +10,8 @@ import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.between
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inList
+import java.util.UUID
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
@@ -53,6 +55,9 @@ import pl.ambif.ambify.shared.MySilence
 import pl.ambif.ambify.shared.OverrideKind
 import pl.ambif.ambify.shared.SilenceCommand
 import pl.ambif.ambify.shared.SilenceOverride
+import pl.ambif.ambify.shared.SilenceSchedule
+import pl.ambif.ambify.shared.SilenceScheduleRequest
+import pl.ambif.ambify.shared.SilenceSchedules
 import pl.ambif.ambify.server.accounts.Sessions
 import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.less
@@ -395,9 +400,10 @@ class TimetableService(
                     SilencePhone(
                         phone[Sessions.deviceName], phone[SilencePhones.allowed], phone[SilencePhones.seenAt], offs,
                         phone[SilencePhones.quiet], phone[SilencePhones.appliedAt],
+                        phone[SilencePhones.why], phone[SilencePhones.quietUntil],
                     )
                 }
-            StudentSilence(student.id, phones, overrideOf(student.memberId!!))
+            StudentSilence(student.id, phones, overrideOf(student.memberId!!), schedulesOf(listOf(student.id)))
         }
     }
 
@@ -410,6 +416,8 @@ class TimetableService(
                 it[quiet] = report.quiet
                 it[appliedAt] = report.appliedAt
                 it[seenAt] = now
+                it[why] = report.why?.take(60)
+                it[quietUntil] = report.until
             }
             if (updated == 0) SilencePhones.insert {
                 it[sessionId] = session.sessionId
@@ -418,6 +426,8 @@ class TimetableService(
                 it[quiet] = report.quiet
                 it[appliedAt] = report.appliedAt
                 it[seenAt] = now
+                it[why] = report.why?.take(60)
+                it[quietUntil] = report.until
             }
             for (off in report.offs.take(50)) {
                 val changed = SilenceOffs.update({ (SilenceOffs.sessionId eq session.sessionId) and (SilenceOffs.offAt eq off.offAt) }) {
@@ -469,7 +479,100 @@ class TimetableService(
     }
 
     /** 0.7.11: what the parents set for the caller's own phones (asked after a push and at every start). */
-    fun mine(session: UserSession): MySilence = transaction(database) { MySilence(overrideOf(session.userId)) }
+    fun mine(session: UserSession): MySilence = transaction(database) {
+        // Every community where a student is linked with this account (the phone does not care which).
+        val students = Students.selectAll().where { Students.memberId eq session.userId }.map { it[Students.id] }
+        MySilence(overrideOf(session.userId), schedulesOf(students))
+    }
+
+    /**
+     * 0.7.12: adds ([id] null) or changes a silence schedule of a student; the same right as switching the school
+     * silence, the student needs an account. The student's phones are woken by push and fetch the schedules.
+     */
+    fun saveSchedule(session: UserSession, id: String?, request: SilenceScheduleRequest): List<StudentSilence> {
+        val memberId = transaction(database) {
+            val membership = accounts.requireAction(session, Action.TIMETABLE_LINK_VULCAN)
+            val student = Students.selectAll().where { (Students.id eq request.studentId) and (Students.organizationId eq membership.organizationId) }
+                .singleOrNull() ?: throw ApiException(HttpStatusCode.NotFound, "not_found", "Nie znaleziono.")
+            val memberId = student[Students.memberId]
+                ?: throw ApiException(HttpStatusCode.BadRequest, "no_account", "Najpierw przypisz uczniowi konto AMBiFy.")
+            val name = request.name.trim()
+            when {
+                name.isEmpty() -> throw ApiException(HttpStatusCode.BadRequest, "bad_name", "Wpisz nazwę.")
+                name.length > SilenceSchedules.MAX_NAME -> throw ApiException(HttpStatusCode.BadRequest, "bad_name", "Nazwa jest za długa.")
+                request.from !in 0 until 24 * 60 || request.to !in 0 until 24 * 60 ->
+                    throw ApiException(HttpStatusCode.BadRequest, "bad_time", "Wybierz godzinę.")
+                request.from == request.to -> throw ApiException(HttpStatusCode.BadRequest, "bad_time", "Godzina końca musi być inna niż początku.")
+                request.days.none { it in 1..7 } -> throw ApiException(HttpStatusCode.BadRequest, "bad_days", "Wybierz co najmniej jeden dzień.")
+            }
+            request.pausedUntil?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+                ?: request.pausedUntil?.let { throw ApiException(HttpStatusCode.BadRequest, "bad_date", "Zła data.") }
+            val days = request.days.filter { it in 1..7 }.distinct().sorted().joinToString(",")
+            val by = membership.user[Users.name]
+            if (id == null) {
+                val count = SilenceScheduleRows.selectAll().where { SilenceScheduleRows.studentId eq request.studentId }.count()
+                if (count >= SilenceSchedules.MAX_PER_STUDENT) {
+                    throw ApiException(HttpStatusCode.BadRequest, "too_many", "Uczeń może mieć najwyżej ${SilenceSchedules.MAX_PER_STUDENT} harmonogramów.")
+                }
+                SilenceScheduleRows.insert {
+                    it[SilenceScheduleRows.id] = UUID.randomUUID().toString()
+                    it[studentId] = request.studentId
+                    it[organizationId] = membership.organizationId
+                    it[SilenceScheduleRows.name] = name
+                    it[fromMin] = request.from
+                    it[toMin] = request.to
+                    it[SilenceScheduleRows.days] = days
+                    it[enabled] = request.enabled
+                    it[pausedUntil] = request.pausedUntil
+                    it[byName] = by
+                    it[createdAt] = clock()
+                }
+            } else {
+                val updated = SilenceScheduleRows.update({
+                    (SilenceScheduleRows.id eq id) and (SilenceScheduleRows.studentId eq request.studentId) and
+                        (SilenceScheduleRows.organizationId eq membership.organizationId)
+                }) {
+                    it[SilenceScheduleRows.name] = name
+                    it[fromMin] = request.from
+                    it[toMin] = request.to
+                    it[SilenceScheduleRows.days] = days
+                    it[enabled] = request.enabled
+                    it[pausedUntil] = request.pausedUntil
+                    it[byName] = by
+                }
+                if (updated == 0) throw ApiException(HttpStatusCode.NotFound, "not_found", "Nie znaleziono.")
+            }
+            memberId
+        }
+        wake(memberId)
+        return silence(session)
+    }
+
+    /** 0.7.12: removes a silence schedule (the same right); the phones follow at once. */
+    fun deleteSchedule(session: UserSession, id: String): List<StudentSilence> {
+        val memberId = transaction(database) {
+            val membership = accounts.requireAction(session, Action.TIMETABLE_LINK_VULCAN)
+            val row = SilenceScheduleRows.selectAll()
+                .where { (SilenceScheduleRows.id eq id) and (SilenceScheduleRows.organizationId eq membership.organizationId) }
+                .singleOrNull() ?: throw ApiException(HttpStatusCode.NotFound, "not_found", "Nie znaleziono.")
+            SilenceScheduleRows.deleteWhere { SilenceScheduleRows.id eq id }
+            Students.selectAll().where { Students.id eq row[SilenceScheduleRows.studentId] }.singleOrNull()?.get(Students.memberId)
+        }
+        memberId?.let(wake)
+        return silence(session)
+    }
+
+    private fun schedulesOf(studentIds: List<String>): List<SilenceSchedule> =
+        if (studentIds.isEmpty()) emptyList()
+        else SilenceScheduleRows.selectAll().where { SilenceScheduleRows.studentId inList studentIds }
+            .orderBy(SilenceScheduleRows.createdAt).map {
+                SilenceSchedule(
+                    it[SilenceScheduleRows.id], it[SilenceScheduleRows.studentId], it[SilenceScheduleRows.name],
+                    it[SilenceScheduleRows.fromMin], it[SilenceScheduleRows.toMin],
+                    it[SilenceScheduleRows.days].split(",").mapNotNull(String::toIntOrNull),
+                    it[SilenceScheduleRows.enabled], it[SilenceScheduleRows.pausedUntil], it[SilenceScheduleRows.byName],
+                )
+            }
 
     private fun overrideOf(userId: String): SilenceOverride? =
         SilenceOverrides.selectAll().where { SilenceOverrides.userId eq userId }.singleOrNull()?.let {

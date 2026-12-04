@@ -1,5 +1,8 @@
 package pl.ambif.ambify.ui.navigation
 
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.ui.unit.dp
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.padding
@@ -173,7 +176,15 @@ fun AppNavHost(
         if (pastSplash) pl.ambif.ambify.ui.theme.WallpaperLayer()
         // B-024 (variant B): in landscape the side with Android's buttons is glass too, joined with the bar.
         if (pastSplash && showNavigationBar) NavSideGlass()
-        WaterLayer(modifier = Modifier.padding(contentPadding)) {
+        // B-028: the screens reach the bar's gold line; in the middle they go on under the bump's glass (cut along the curve).
+        val layoutDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
+        val screenPadding = if (!showNavigationBar) contentPadding else androidx.compose.foundation.layout.PaddingValues(
+            start = contentPadding.calculateStartPadding(layoutDirection),
+            top = contentPadding.calculateTopPadding(),
+            end = contentPadding.calculateEndPadding(layoutDirection),
+            bottom = (contentPadding.calculateBottomPadding() - CradleDepth).coerceAtLeast(0.dp),
+        )
+        WaterLayer(modifier = Modifier.padding(screenPadding)) {
         // 0.7.9: "Zgłoś błąd" from any help (signed in only) and the app-wide bubble for its result.
         val signedIn = sessionState is SessionState.SignedIn
         CompositionLocalProvider(
@@ -186,7 +197,7 @@ fun AppNavHost(
             startDestination = AppDestination.Splash.route,
             // Every screen makes room for the keyboard (the module bar's height is already given above), so a
             // field low on the screen scrolls up above it instead of hiding under it.
-            modifier = Modifier.consumeWindowInsets(contentPadding).imePadding(),
+            modifier = Modifier.consumeWindowInsets(screenPadding).imePadding(),
         ) {
             composable(AppDestination.Splash.route) {
                 SplashScreen(

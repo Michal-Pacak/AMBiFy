@@ -38,6 +38,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -168,6 +171,7 @@ private val Reasons = listOf(
 private sealed interface Sheet {
     data object Fix : Sheet
     data object Reject : Sheet
+    data object Join : Sheet
 }
 
 /** One report (boards 4 and 7): text, screenshots, the phone's data, and the state change. */
@@ -241,6 +245,10 @@ fun PlatformReportScreen(reportId: String, onBack: () -> Unit) {
                 AppButton("Przyjmij do rejestru", ButtonRole.MAIN, Modifier.fillMaxWidth()) {
                     change(ReportUpdate(ReportStatus.ACCEPTED)) { fresh -> fresh?.number?.let { "Przyjęte jako $it." } ?: "Przyjęte do rejestru." }
                 }
+                // B-021a (0.7.12): the same bug reported again goes under the number it already has.
+                if (all.orEmpty().any { it.number != null }) {
+                    AppButton("To już jest w rejestrze…", ButtonRole.NORMAL, Modifier.fillMaxWidth()) { sheet = Sheet.Join }
+                }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AppButton("W naprawie", ButtonRole.NORMAL, Modifier.weight(1f)) { sheet = Sheet.Fix }
@@ -256,6 +264,9 @@ fun PlatformReportScreen(reportId: String, onBack: () -> Unit) {
         }
         Sheet.Reject -> RejectSheet(onDismiss = { sheet = null }) { comment ->
             change(ReportUpdate(ReportStatus.REJECTED, explanation = comment)) { if (comment == null) "Odrzucone." else "Odrzucone, komentarz wysłany." }
+        }
+        Sheet.Join -> JoinSheet(all.orEmpty(), onDismiss = { sheet = null }) { number ->
+            change(ReportUpdate(ReportStatus.ACCEPTED, number = number)) { fresh -> "Dołączone do ${fresh?.number ?: number}." }
         }
         null -> Unit
     }
@@ -295,6 +306,40 @@ private fun RejectSheet(onDismiss: () -> Unit, onSend: (String?) -> Unit) {
                 }
             }
         }
+    }
+}
+
+/**
+ * "To już jest w rejestrze…" (B-021a, 0.7.12): the numbers already given, newest first, each with the words of its
+ * first report. A tap accepts this report under that number; nothing is typed, so no wrong number can go in.
+ */
+@Composable
+private fun JoinSheet(all: List<PlatformReport>, onDismiss: () -> Unit, onPick: (String) -> Unit) {
+    val numbers = remember(all) {
+        all.filter { it.number != null }.groupBy { it.number!! }
+            .map { (number, items) -> number to items.minBy { it.report.createdAt }.report.text }
+            .sortedByDescending { (number, _) -> number.removePrefix("B-").toIntOrNull() ?: 0 }
+    }
+    LuxuryPopup(onDismiss = onDismiss) {
+        Text("Dołącz do błędu z rejestru", fontSize = 20.sp, fontFamily = Luxury.HeadingFont, fontWeight = FontWeight.Medium)
+        Text("Zgłoszenie dostanie ten sam numer. Zgłaszający zobaczy stan „Przyjęte”.", fontSize = 14.sp, color = Luxury.TextMuted)
+        Column(
+            modifier = Modifier.fillMaxWidth().heightIn(max = 380.dp).verticalScroll(rememberScrollState()),
+        ) {
+            numbers.forEach { (number, text) ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp))
+                        .clickable(onClickLabel = "Dołącz do $number") { onPick(number) }
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(number, fontSize = 14.sp, color = Luxury.GoldText, fontWeight = FontWeight.Medium)
+                    Text(text.replace('\n', ' '), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                }
+            }
+        }
+        PopupButtons { AppButton("Anuluj", ButtonRole.NORMAL, Modifier.fillMaxWidth(), onClick = onDismiss) }
     }
 }
 

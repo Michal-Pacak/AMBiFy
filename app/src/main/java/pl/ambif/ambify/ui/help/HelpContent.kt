@@ -172,7 +172,7 @@ object Help {
             // 0.7.10: school silence.
             HelpTopic("Głośnik przy uczniu", listOf(
                 s("Stuknij głośnik przy imieniu, żeby zobaczyć stan telefonu.", Mock.TAP),
-                s("Wyciszony: stuknij „Włącz dźwięk”. Ma dźwięk: stuknij „Wycisz” i wybierz, na jak długo.", Mock.TAP, "Wycisz"),
+                s("Wyciszony: stuknij „Włącz dźwięk” — kończy ciszę, która trwa teraz (szkoła, harmonogram). Ma dźwięk: stuknij „Wycisz” i wybierz, na jak długo.", Mock.TAP, "Wycisz"),
                 s("Po kilku sekundach telefon potwierdzi — głośnik zmieni kolor.", Mock.TAP),
             ), intro = "Zielony — telefon ucznia ma dźwięk. Czerwony — wyciszony. Szary — cisza nie działa (brak zgody na telefonie albo telefon się nie odzywa). Wyłączony telefon wykona polecenie, gdy wróci do sieci.",
                 who = "Widzą i przełączają: Owner i Admin."),
@@ -197,11 +197,23 @@ object Help {
             ), who = "Owner albo Admin."),
             // 0.7.10: school silence.
             HelpTopic("Wyciszanie w szkole", listOf(
-                s("W karcie „Wyciszanie w szkole” włącz przełącznik przy uczniu.", Mock.TOGGLE),
+                s("W karcie „Wyciszanie telefonu” włącz przełącznik „W szkole” przy uczniu.", Mock.TOGGLE),
                 s("Na telefonie ucznia: stuknij „Zezwól” i włącz AMBiFy w „Nie przeszkadzać” (raz).", Mock.TAP, "Zezwól"),
                 s("Pod uczniem widać stan jego telefonu i kiedy wyłączył ciszę.", Mock.TAP),
             ), intro = "Telefon ucznia sam milknie całkowicie od pierwszej do ostatniej lekcji — według planu, także bez internetu. Uczeń może wyłączyć ciszę; zobaczysz to tutaj.",
                 who = "Włącza: Owner albo Admin. Uczeń musi mieć konto AMBiFy."),
+            // 0.7.12: silence schedules.
+            HelpTopic("Harmonogramy ciszy", listOf(
+                s("Pod uczniem stuknij „+ Dodaj harmonogram”.", Mock.TAP, "+ Dodaj"),
+                s("Wpisz nazwę, godziny od–do (może być przez północ) i zaznacz dni.", Mock.TYPE, "Noc"),
+                s("Stuknij „Zapisz”. Przełącznik przy harmonogramie włącza go i wyłącza.", Mock.TOGGLE),
+            ), intro = "Np. „Noc” 21:00–6:00 codziennie. Telefon liczy godziny sam, także bez internetu. Kilka naraz: telefon jest cichy, gdy działa którykolwiek. Uczeń może wyłączyć bieżący okres; zobaczysz to tutaj.",
+                who = "Ustawia: Owner albo Admin. Uczeń musi mieć konto AMBiFy."),
+            HelpTopic("Wstrzymanie na jakiś czas", listOf(
+                s("Stuknij harmonogram, potem „Wstrzymaj”.", Mock.TAP, "Wstrzymaj"),
+                s("Wybierz: Tylko dziś, Do dnia… albo Do odwołania.", Mock.CHECK),
+                s("Wróci sam; wcześniej — „Wstrzymaj” → „Wznów”.", Mock.TAP, "Wznów"),
+            ), intro = "Godziny zostają. Wstrzymany harmonogram widać na liście na pomarańczowo, z datą."),
         ),
     )
 
@@ -285,6 +297,10 @@ object Help {
             ), intro = "Zgłaszający tego nie wybiera — decyduje zespół."),
             HelpTopic("Przyjęcie do rejestru", listOf(
                 s("Stuknij „Przyjmij do rejestru” — numer B-NNN nada serwer.", Mock.TAP, "Przyjmij"),
+            )),
+            HelpTopic("Ten sam błąd jeszcze raz", listOf(
+                s("Stuknij „To już jest w rejestrze…”.", Mock.TAP, "To już jest"),
+                s("Wybierz błąd z listy — zgłoszenie dostanie jego numer.", Mock.MENU),
             )),
             HelpTopic("Naprawa", listOf(
                 s("Stuknij „W naprawie” — podpowiada się następna wersja.", Mock.TYPE, "0.7.10"),

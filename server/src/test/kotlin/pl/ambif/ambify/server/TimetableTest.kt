@@ -39,6 +39,9 @@ import pl.ambif.ambify.shared.SetupRequest
 import pl.ambif.ambify.shared.SilenceOff
 import pl.ambif.ambify.shared.SilenceReport
 import pl.ambif.ambify.shared.SilenceCommand
+import pl.ambif.ambify.shared.SilenceSchedule
+import pl.ambif.ambify.shared.SilenceScheduleRequest
+import pl.ambif.ambify.shared.SilenceSchedules
 import pl.ambif.ambify.shared.OverrideKind
 import pl.ambif.ambify.shared.Lesson
 import pl.ambif.ambify.shared.Tokens
@@ -311,6 +314,63 @@ class TimetableTest {
         assertEquals(OverrideKind.LOUD, loud.kind)
         assertEquals(null, loud.until)
         assertEquals(2, woken.size)
+    }
+
+    @Test
+    fun parentsSetSilenceSchedulesAndTheStudentsPhoneGetsThem() {
+        val database = Db.open(Files.createTempDirectory("ambify-sched").resolve("t.db").toString())
+        val accounts = AccountService(database, tokens)
+        val diary = FakeDiary()
+        val woken = mutableListOf<String>()
+        val timetable = TimetableService(database, accounts, Vault.random(), mapOf(DiaryKind.VULCAN to diary), today = { monday }, wake = { woken += it })
+        val owner = accounts.session(accounts.setup(SetupRequest("Pacakowie", "Michał Pacak", "michal@pacak.waw.pl", "sekretne1", "S24")))
+        accounts.setGrant(owner, accounts.me(owner).communityId!!, "TIMETABLE", true)
+        accounts.register(RegisterRequest(accounts.createInvitation(owner).code, "Bartosz Pacak", "bartosz@pacak.waw.pl", "haslo1234", "X"))
+        val user = accounts.session(accounts.login(LoginRequest("bartosz@pacak.waw.pl", "haslo1234", "X")))
+        diary.pupil("u1|7", "Bartosz", "Pacak", "6b")
+        timetable.connectDiary(owner, DiaryKind.VULCAN, listOf("u1|7"))
+        val bartosz = timetable.week(owner, monday).students.single()
+        val night = SilenceScheduleRequest(bartosz.id, " Noc ", 21 * 60, 6 * 60, (1..7).toList())
+
+        assertEquals("no_account", assertFailsWith<ApiException> { timetable.saveSchedule(owner, null, night) }.code)
+        timetable.linkStudent(owner, bartosz.id, accounts.me(user).id)
+        assertEquals("forbidden", assertFailsWith<ApiException> { timetable.saveSchedule(user, null, night) }.code)
+        assertEquals("bad_name", assertFailsWith<ApiException> { timetable.saveSchedule(owner, null, night.copy(name = " ")) }.code)
+        assertEquals("bad_time", assertFailsWith<ApiException> { timetable.saveSchedule(owner, null, night.copy(to = 21 * 60)) }.code)
+        assertEquals("bad_days", assertFailsWith<ApiException> { timetable.saveSchedule(owner, null, night.copy(days = emptyList())) }.code)
+
+        val saved = timetable.saveSchedule(owner, null, night).single().schedules.single()
+        assertEquals("Noc", saved.name)
+        assertEquals("Michał Pacak", saved.by)
+        assertEquals(listOf(accounts.me(user).id), woken)
+        assertEquals(listOf(saved), timetable.mine(user).schedules)
+
+        // Paused until Friday: kept, the phone sees the pause; then removed.
+        timetable.saveSchedule(owner, saved.id, night.copy(pausedUntil = "2026-11-06"))
+        assertEquals("2026-11-06", timetable.mine(user).schedules.single().pausedUntil)
+        assertEquals("bad_date", assertFailsWith<ApiException> { timetable.saveSchedule(owner, saved.id, night.copy(pausedUntil = "jutro")) }.code)
+        assertTrue(timetable.deleteSchedule(owner, saved.id).single().schedules.isEmpty())
+        assertEquals(3, woken.size)
+
+        // The phone says why it is quiet.
+        timetable.reportSilence(user, SilenceReport(allowed = true, quiet = true, why = "Noc", until = 42L))
+        val phone = timetable.silence(owner).single().phones.single()
+        assertEquals("Noc", phone.why)
+        assertEquals(42L, phone.until)
+    }
+
+    @Test
+    fun aSchedulesPeriodsCrossMidnightAndSkipThePausedDays() {
+        val night = SilenceSchedule("n", "s", "Noc", 21 * 60, 6 * 60, listOf(5))
+        val friday = LocalDate.of(2026, 11, 6)
+        val periods = SilenceSchedules.periods(listOf(night), monday, monday.plusDays(13))
+        assertEquals(listOf(friday.atTime(21, 0), friday.plusDays(7).atTime(21, 0)), periods.map { it.start })
+        assertEquals(friday.plusDays(1).atTime(6, 0), periods.first().end)
+        assertEquals(listOf(friday.plusDays(7).atTime(21, 0)), SilenceSchedules.periods(listOf(night.copy(pausedUntil = "2026-11-06")), monday, monday.plusDays(13)).map { it.start })
+        assertTrue(SilenceSchedules.periods(listOf(night.copy(pausedUntil = SilenceSchedules.FOREVER)), monday, monday.plusDays(13)).isEmpty())
+        assertTrue(SilenceSchedules.periods(listOf(night.copy(enabled = false)), monday, monday.plusDays(13)).isEmpty())
+        assertEquals("pn–pt", SilenceSchedules.daysText(listOf(5, 4, 3, 2, 1)))
+        assertEquals("21:00", SilenceSchedules.clock(21 * 60))
     }
 
     @Test

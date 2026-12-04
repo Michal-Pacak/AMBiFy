@@ -23,6 +23,8 @@ object TimetablePaths {
     const val SILENCE_COMMAND = "/timetable/silence/command"
     /** 0.7.11: GET [MySilence] — the student's phone asks what the parents set (after a push or at start). */
     const val SILENCE_MINE = "/timetable/silence/mine"
+    /** 0.7.12: POST [SilenceScheduleRequest] adds a schedule; PUT …/{id} changes it, DELETE …/{id} removes it. */
+    const val SILENCE_SCHEDULES = "/timetable/silence/schedules"
 }
 
 /** A student from the school diary in a community; [memberId] links them to a member's account (optional). */
@@ -279,6 +281,9 @@ data class SilenceReport(
     val offs: List<SilenceOff> = emptyList(),
     /** 0.7.11: the [SilenceOverride.at] this phone has applied (the parent sees whether the command arrived). */
     val appliedAt: Long? = null,
+    /** 0.7.12: why it is quiet now ("Szkoła", a schedule's name, or the parent's name) and until when. */
+    val why: String? = null,
+    val until: Long? = null,
 )
 
 /** One phone of a student's account: its name, whether it may be silenced, when it last reported, the last 7 days' offs. */
@@ -290,10 +295,88 @@ data class SilencePhone(
     val offs: List<SilenceOff> = emptyList(),
     val quiet: Boolean = false,
     val appliedAt: Long? = null,
+    val why: String? = null,
+    val until: Long? = null,
 )
 
 @Serializable
-data class StudentSilence(val studentId: String, val phones: List<SilencePhone> = emptyList(), val override: SilenceOverride? = null)
+data class StudentSilence(
+    val studentId: String,
+    val phones: List<SilencePhone> = emptyList(),
+    val override: SilenceOverride? = null,
+    /** 0.7.12: the student's silence schedules. */
+    val schedules: List<SilenceSchedule> = emptyList(),
+)
+
+/**
+ * 0.7.12: a silence schedule of a student's phones — [from] to [to] in minutes of the day (past midnight when [to] is
+ * earlier), on [days] (1 = Monday … 7 = Sunday; the day it starts). [enabled]: the switch. [pausedUntil]: an ISO date —
+ * the periods starting on or before it are skipped ([SilenceSchedules.FOREVER]: until resumed). [by]: who set it.
+ */
+@Serializable
+data class SilenceSchedule(
+    val id: String,
+    val studentId: String,
+    val name: String,
+    val from: Int,
+    val to: Int,
+    val days: List<Int>,
+    val enabled: Boolean = true,
+    val pausedUntil: String? = null,
+    val by: String = "",
+)
+
+@Serializable
+data class SilenceScheduleRequest(
+    val studentId: String,
+    val name: String,
+    val from: Int,
+    val to: Int,
+    val days: List<Int>,
+    val enabled: Boolean = true,
+    val pausedUntil: String? = null,
+)
+
+/** One period of a schedule: local start and end. */
+data class SchedulePeriod(val schedule: SilenceSchedule, val start: java.time.LocalDateTime, val end: java.time.LocalDateTime)
+
+object SilenceSchedules {
+    const val FOREVER = "9999-12-31"
+    const val MAX_PER_STUDENT = 10
+    const val MAX_NAME = 40
+
+    /** The periods starting from [first] to [last] (dates), switched off and paused ones left out. */
+    fun periods(schedules: List<SilenceSchedule>, first: LocalDate, last: LocalDate): List<SchedulePeriod> {
+        val out = mutableListOf<SchedulePeriod>()
+        var day = first
+        while (!day.isAfter(last)) {
+            for (schedule in schedules) {
+                if (!schedule.enabled || day.dayOfWeek.value !in schedule.days) continue
+                if (schedule.pausedUntil != null && day.toString() <= schedule.pausedUntil) continue
+                val start = day.atStartOfDay().plusMinutes(schedule.from.toLong())
+                val end = (if (schedule.to > schedule.from) day else day.plusDays(1)).atStartOfDay().plusMinutes(schedule.to.toLong())
+                out += SchedulePeriod(schedule, start, end)
+            }
+            day = day.plusDays(1)
+        }
+        return out.sortedBy { it.start }
+    }
+
+    /** "21:00" from minutes of the day. */
+    fun clock(minutes: Int) = "${minutes / 60}:%02d".format(minutes % 60)
+
+    /** "pn–pt", "codziennie", "sb, nd", "pn, śr, pt". */
+    fun daysText(days: List<Int>): String {
+        val names = listOf("pn", "wt", "śr", "cz", "pt", "sb", "nd")
+        val sorted = days.distinct().sorted()
+        return when {
+            sorted.size == 7 -> "codziennie"
+            sorted == listOf(1, 2, 3, 4, 5) -> "pn–pt"
+            sorted == listOf(6, 7) -> "weekend"
+            else -> sorted.joinToString(", ") { names[it - 1] }
+        }
+    }
+}
 
 /**
  * 0.7.11: what a parent set from the app, the latest one per student's account. QUIET: the phone is silent from [at]
@@ -310,8 +393,9 @@ enum class OverrideKind { QUIET, LOUD }
 @Serializable
 data class SilenceCommand(val studentId: String, val quiet: Boolean, val until: Long? = null)
 
+/** 0.7.12: what the student's own phone needs: the parents' latest command and the schedules. */
 @Serializable
-data class MySilence(val override: SilenceOverride? = null)
+data class MySilence(val override: SilenceOverride? = null, val schedules: List<SilenceSchedule> = emptyList())
 
 /** The school silence of one day: from the start of the first lesson that takes place to the end of the last one. */
 object SchoolSilence {

@@ -227,6 +227,13 @@ class ServerApi(
     suspend fun silenceCommand(command: pl.ambif.ambify.shared.SilenceCommand): List<pl.ambif.ambify.shared.StudentSilence> =
         post(TimetablePaths.SILENCE_COMMAND, command)
     suspend fun mySilence(): pl.ambif.ambify.shared.MySilence = get(TimetablePaths.SILENCE_MINE)
+    /** 0.7.12: silence schedules of a student's phones. */
+    suspend fun addSchedule(request: pl.ambif.ambify.shared.SilenceScheduleRequest): List<pl.ambif.ambify.shared.StudentSilence> =
+        post(TimetablePaths.SILENCE_SCHEDULES, request)
+    suspend fun saveSchedule(id: String, request: pl.ambif.ambify.shared.SilenceScheduleRequest): List<pl.ambif.ambify.shared.StudentSilence> =
+        json.decodeFromString(send("PUT", "${TimetablePaths.SILENCE_SCHEDULES}/$id", json.encodeToString(request), auth = true))
+    suspend fun deleteSchedule(id: String): List<pl.ambif.ambify.shared.StudentSilence> =
+        json.decodeFromString(send("DELETE", "${TimetablePaths.SILENCE_SCHEDULES}/$id", null, auth = true))
     suspend fun savePushToken(token: pl.ambif.ambify.shared.PushToken) =
         send("PUT", pl.ambif.ambify.shared.PushPaths.TOKEN, json.encodeToString(token), auth = true)
     suspend fun diaryConnections(): List<DiaryConnection> = get(TimetablePaths.DIARY)

@@ -101,7 +101,8 @@ private val NavigationGold: androidx.compose.ui.graphics.Color get() = Luxury.pa
 
 private val BarRowHeight = 75.dp
 private val PanelRowHeight = 64.dp
-private val CradleDepth = 15.dp
+/** How far the bump rises above the bar's line; screens go down to that line (B-028), under the bump in the middle. */
+internal val CradleDepth = 15.dp
 private const val PanelColumns = 4
 
 // Icons sit on one line; labels start below them and may take two lines.

@@ -2,6 +2,21 @@
 <!-- Pełna lista zmian dla domowników (strona /zmiany). Najnowsza wersja na górze.
      Format: "## wersja · data", "### dział", "- punkt", "  - podpunkt". Okienko „Co nowego” = app/whatsnew.txt (3–4 krótkie punkty). -->
 
+## 0.7.12 · 4 grudnia 2026
+
+### Harmonogramy ciszy telefonu ucznia
+- W Planie lekcji → ⚙ karta nazywa się teraz **„Wyciszanie telefonu”**: przy każdym uczniu z kontem jest **„W szkole”** (jak dotąd) i lista **harmonogramów**.
+- **„+ Dodaj harmonogram”**: nazwa, godziny od–do (może przechodzić przez północ, np. 21:00–6:00) i dni tygodnia. Pierwszy harmonogram podpowiada „Noc 21:00–6:00 codziennie”.
+- Każdy harmonogram ma własny przełącznik. Stuknięcie w nazwę otwiera zmianę godzin albo usunięcie.
+- **„Wstrzymaj”** bez usuwania: tylko dziś, do wybranego dnia albo do odwołania. Wstrzymany wraca sam; na liście widać na pomarańczowo, do kiedy.
+- Telefon liczy godziny sam, także bez internetu. Zmiany docierają w kilka sekund.
+- Kilka naraz (szkoła, noc, „Wycisz”): telefon jest cichy, gdy działa którykolwiek. „Włącz dźwięk” kończy wszystkie, które trwają w tej chwili.
+- Dziecko dostaje powiadomienie „Noc — cisza do 6:00” i może wyłączyć bieżący okres; zobaczysz to. Kolejny okres (np. następna noc) działa normalnie.
+- W oknie „Telefon:” widać, dlaczego telefon jest wyciszony, np. „Noc do 6:00”.
+
+### Poprawki
+- Ekrany dochodzą do złotej linii paska modułów. Zniknęła pusta przerwa nad paskiem po obu stronach logo (B-028).
+
 ## 0.7.11 · 4 grudnia 2026
 
 ### Zdalny dźwięk telefonu ucznia
