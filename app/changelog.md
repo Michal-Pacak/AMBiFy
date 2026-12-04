@@ -2,6 +2,19 @@
 <!-- Pełna lista zmian dla domowników (strona /zmiany). Najnowsza wersja na górze.
      Format: "## wersja · data", "### dział", "- punkt", "  - podpunkt". Okienko „Co nowego” = app/whatsnew.txt (3–4 krótkie punkty). -->
 
+## 0.7.11 · 4 grudnia 2026
+
+### Zdalny dźwięk telefonu ucznia
+- Stuknij głośnik przy uczniu (widget Lekcje albo Plan lekcji), a potem **„Wycisz”** albo **„Włącz dźwięk”**. Mogą to robić Owner i Admin.
+- Polecenie dociera w kilka sekund, także gdy telefon dziecka śpi. Głośnik zmienia kolor, gdy telefon potwierdzi.
+- **Na jak długo:** 30 min, 1 godz., 2 godz., do wybranej godziny albo do odwołania. Dźwięk wraca sam o czasie, nawet bez internetu.
+- Wyłączony telefon wykona polecenie, gdy wróci do sieci. Do tego czasu w oknie widać „Czeka na telefon”.
+- Dziecko dostaje powiadomienie, kto wyciszył telefon albo włączył dźwięk. Może samo wyłączyć ciszę, a Ty to zobaczysz.
+- „Włącz dźwięk” w czasie lekcji wyłącza ciszę w szkole do końca dnia.
+
+### Prywatność
+- Polecenia idą przez powiadomienia Google (Firebase), ale przesyłany jest tylko pusty sygnał „sprawdź”. Treść poleceń i dane zostają na serwerze AMBiFy.
+
 ## 0.7.10 · 3 grudnia 2026
 
 ### Cisza w szkole

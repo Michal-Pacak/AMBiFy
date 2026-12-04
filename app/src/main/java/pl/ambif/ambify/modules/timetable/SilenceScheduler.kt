@@ -30,6 +30,8 @@ import pl.ambif.ambify.shared.Recurrences
 import pl.ambif.ambify.shared.SchoolSilence
 import pl.ambif.ambify.shared.SilenceOff
 import pl.ambif.ambify.shared.SilenceReport
+import pl.ambif.ambify.shared.OverrideKind
+import pl.ambif.ambify.shared.SilenceOverride
 
 /** One school day's silence on this phone, epoch millis. */
 @Serializable
@@ -48,13 +50,22 @@ internal data class SilenceState(
     val communityId: String? = null,
     val windows: List<SilenceWindow> = emptyList(),
     val ruleId: String? = null,
-    /** The day this phone went quiet, and the day the student switched the silence off (then not again that day). */
+    /** Before 0.7.11: the day this phone went quiet (read once into [active]). */
     val quietDate: String? = null,
+    /** The day the student switched the school silence off (then not again that day). */
     val offDate: String? = null,
     /** The last 7 days' offs, sent with every report. */
     val offs: List<SilenceOff> = emptyList(),
     /** The day the request to allow "Do not disturb" was last shown as a notification. */
     val askedDate: String? = null,
+    /** 0.7.11: whether this phone is in its silence now (school or a parent's). */
+    val active: Boolean = false,
+    /** 0.7.11: what the parents set from the app (the latest), as last fetched from the server. */
+    val override: SilenceOverride? = null,
+    /** The parent's silence the student switched off (its [SilenceOverride.at]): not again. */
+    val overrideOffAt: Long? = null,
+    /** The parent's "sound back" already announced in a notification (its at). */
+    val loudShownAt: Long? = null,
 )
 
 /**
@@ -71,6 +82,7 @@ object SilenceScheduler {
     private const val CHANNEL = "school_silence_main"
     private const val NOTE_QUIET = 7301
     private const val NOTE_ASK = 7302
+    private const val NOTE_LOUD = 7303
     internal const val ACTION_TICK = "pl.ambif.ambify.silence.TICK"
     internal const val ACTION_OFF = "pl.ambif.ambify.silence.OFF"
     /** While quiet the phone looks every 10 minutes whether the student switched it off. */
@@ -133,83 +145,125 @@ object SilenceScheduler {
 
     /** Android's "Do not disturb" access for AMBiFy: needed, and not given yet. */
     fun needsAccess(context: Context): Boolean =
-        load(context).wanted && !manager(context).isNotificationPolicyAccessGranted
+        load(context).let { it.wanted || it.parentQuiet(System.currentTimeMillis()) } && !manager(context).isNotificationPolicyAccessGranted
 
     /** Who switched the silence on, for the request on the screen. */
-    fun requestedBy(context: Context): String? = load(context).by
+    fun requestedBy(context: Context): String? = load(context).let { it.by ?: it.override?.by?.takeIf { _ -> it.override?.kind == OverrideKind.QUIET } }
+
+    /** Whether the request is for the school silence (else for a parent's silence from the app). */
+    fun requestedForSchool(context: Context): Boolean = load(context).wanted
+
+    /** The parent's silence is set and still running (whether or not the student switched it off). */
+    private fun SilenceState.parentQuiet(now: Long): Boolean =
+        override?.kind == OverrideKind.QUIET && override.until.let { it == null || now < it }
 
     /** Android's screen where the student allows AMBiFy "Do not disturb". */
     fun accessIntent(): Intent = Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     /**
-     * Brings the phone to what the plan says now: quiet during today's window (unless switched off today), loud
-     * outside it; notices the student switching it off or on again. Returns whether something changed.
+     * Brings the phone to what it should be now: quiet during today's school window (unless switched off today) and
+     * during a parent's silence (unless the student switched it off); a parent's "sound back" ends the school silence
+     * going on at that moment, for the rest of that day. Notices the student switching it off or on again (the phone
+     * lets them and keeps a trace). Returns whether something changed.
      */
     fun sync(context: Context, now: Long = System.currentTimeMillis()): Boolean {
-        var state = load(context)
+        val today = LocalDate.now().toString()
+        var state = load(context).let { if (!it.active && it.quietDate == today) it.copy(active = true, quietDate = null) else it }
         val manager = manager(context)
         val allowed = manager.isNotificationPolicyAccessGranted
-        val today = LocalDate.now().toString()
         val window = state.windows.firstOrNull { now >= it.from && now < it.to }
+        val override = state.override
+        val parentRunning = state.parentQuiet(now)
+        val parentQuiet = parentRunning && state.overrideOffAt != override?.at
+        val parentLoud = override?.kind == OverrideKind.LOUD && window != null && override.at >= window.from && override.at < window.to
+        val school = window != null && state.offDate != today && !parentLoud
+        val want = allowed && (parentQuiet || school)
+        val loud = manager.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL
         var changed = false
         askForAccess(context, state, allowed, today)?.let { state = it }
-        accessNeeded.value = state.wanted && !allowed
+        accessNeeded.value = (state.wanted || parentRunning) && !allowed
         when {
-            window == null || !allowed -> if (state.quietDate != null) {
-                // The day's lessons are over (or the silence was switched off): sound back.
-                quiet(context, state, false)
-                state = state.copy(quietDate = null)
+            state.active && want && loud -> {
+                // The student switched "Do not disturb" off: allowed, noted, not again for this silence.
+                state = switchedOff(context, state, if (parentQuiet) override?.until else window?.to, now, parentQuiet, school)
                 changed = true
             }
-            state.offDate == today -> {
-                // Switched off by the student: note when they put "Do not disturb" back on.
-                val last = state.offs.lastOrNull()
-                val loud = manager.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL
-                if (last != null && last.onAt == null && !loud) {
-                    state = state.copy(offs = state.offs.dropLast(1) + last.copy(onAt = now))
-                    changed = true
-                } else if (last != null && last.onAt != null && loud) {
-                    // Off again after putting it back on: one more entry.
-                    state = state.copy(offs = state.offs + SilenceOff(now, until = window.to))
-                    changed = true
-                }
-                check(context, window, now)
-            }
-            state.quietDate == today -> {
-                if (manager.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL) {
-                    // The student switched "Do not disturb" off: the phone lets them, until the end of the day.
-                    state = switchedOff(context, state, window, now)
-                    changed = true
-                } else {
-                    // Still quiet: the notification back if it went (an update of the app clears it).
-                    quiet(context, state, true, window)
-                }
-                check(context, window, now)
-            }
-            else -> {
+            want && !state.active -> {
                 val ruleId = rule(context, manager, state.ruleId)
-                state = state.copy(ruleId = ruleId, quietDate = today)
-                quiet(context, state, true, window)
-                check(context, window, now)
+                state = state.copy(ruleId = ruleId, active = true)
+                quiet(context, state, true, now, window)
                 changed = true
             }
+            !want && state.active -> {
+                quiet(context, state, false, now)
+                state = state.copy(active = false)
+                changed = true
+            }
+            // Still quiet: the notification back if it went (an update of the app clears it).
+            want -> quiet(context, state, true, now, window)
+        }
+        // Switched off by the student: note when they put "Do not disturb" back on, or off again.
+        val studentOff = (window != null && state.offDate == today) || (parentRunning && state.overrideOffAt == override?.at)
+        if (!state.active && studentOff) {
+            val last = state.offs.lastOrNull()
+            val loudNow = manager.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL
+            val until = if (parentRunning) override?.until else window?.to
+            if (last != null && last.onAt == null && !loudNow) {
+                state = state.copy(offs = state.offs.dropLast(1) + last.copy(onAt = now))
+                changed = true
+            } else if (last != null && last.onAt != null && loudNow) {
+                state = state.copy(offs = state.offs + SilenceOff(now, until = until))
+                changed = true
+            }
+        }
+        // The parent's "sound back": once, a notification saying who.
+        if (override?.kind == OverrideKind.LOUD && state.loudShownAt != override.at && now - override.at < 6 * 60 * 60 * 1000L) {
+            soundBackNote(context, override, parentLoud)
+            state = state.copy(loudShownAt = override.at)
+        }
+        if (state.active || studentOff) {
+            check(context, listOfNotNull(window?.to, override?.until.takeIf { parentRunning }).minOrNull(), now)
         }
         save(context, state)
         return changed
     }
 
-    /** "Wyłącz ciszę na dziś" in the notification. */
+    /**
+     * 0.7.11: asks the server what the parents set (after Google's "sync", at the start of the app) and follows it.
+     * The end of a parent's silence gets its own alarm, so the sound comes back on time without a network.
+     */
+    suspend fun fetch(context: Context) {
+        val api = pl.ambif.ambify.modules.push.Push.backgroundApi(context) ?: return
+        val mine = runCatching { api.mySilence() }.getOrNull() ?: return
+        val state = load(context)
+        if (state.override != mine.override) {
+            save(context, state.copy(override = mine.override))
+            mine.override?.until?.takeIf { it > System.currentTimeMillis() }?.let { at ->
+                val alarms = context.getSystemService(AlarmManager::class.java)
+                if (alarms.canScheduleExactAlarms()) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, tick(context, at))
+                else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, tick(context, at))
+            }
+        }
+        sync(context)
+        reportNow(context)
+    }
+
+    /** "Wyłącz ciszę" in the notification: the silence going on now ends (the school one for the rest of the day). */
     fun offToday(context: Context, now: Long = System.currentTimeMillis()) {
         val state = load(context)
-        val window = state.windows.firstOrNull { now >= it.from && now < it.to } ?: return
-        if (state.offDate == LocalDate.now().toString()) return
-        save(context, switchedOff(context, state, window, now))
+        if (!state.active) return
+        val today = LocalDate.now().toString()
+        val window = state.windows.firstOrNull { now >= it.from && now < it.to }
+        val parentQuiet = state.parentQuiet(now) && state.overrideOffAt != state.override?.at
+        val school = window != null && state.offDate != today
+        if (!parentQuiet && !school) return
+        save(context, switchedOff(context, state, if (parentQuiet) state.override?.until else window?.to, now, parentQuiet, school))
     }
 
     /** Signing out: sound back, the rule and the alarms removed, everything forgotten. */
     fun stop(context: Context) {
         val state = load(context)
-        runCatching { quiet(context, state, false) }
+        runCatching { quiet(context, state, false, System.currentTimeMillis()) }
         state.ruleId?.let { id -> runCatching { manager(context).removeAutomaticZenRule(id) } }
         plan(context, state.windows, emptyList())
         manager(context).cancel(NOTE_ASK)
@@ -217,43 +271,60 @@ object SilenceScheduler {
     }
 
     /** Whether this phone is quiet because of the school silence now. */
-    internal fun isQuiet(context: Context): Boolean {
-        val state = load(context)
-        val today = LocalDate.now().toString()
-        return state.quietDate == today && state.offDate != today &&
-            manager(context).currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL
-    }
+    internal fun isQuiet(context: Context): Boolean =
+        load(context).active && manager(context).currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL
 
     /** Tells the server this phone's state (in the background; quietly gives up without a network). */
     fun report(context: Context, done: (() -> Unit)? = null) {
         val app = context.applicationContext
         scope.launch {
             try {
-                val state = load(app)
-                val community = state.communityId ?: return@launch
-                val prefs = app.getSharedPreferences("session", Context.MODE_PRIVATE)
-                if (prefs.getString("refresh_token", null) == null) return@launch
-                val report = SilenceReport(manager(app).isNotificationPolicyAccessGranted, isQuiet(app), state.offs)
-                runCatching { TimetableRefreshWorker.backgroundApi(prefs, community).reportSilence(report) }
+                reportNow(app)
             } finally {
                 done?.invoke()
             }
         }
     }
 
+    /** The report itself: consent, quiet now, the offs, and which parent's command this phone has applied. */
+    suspend fun reportNow(context: Context) {
+        val state = load(context)
+        val community = state.communityId ?: return
+        val prefs = context.getSharedPreferences("session", Context.MODE_PRIVATE)
+        if (prefs.getString("refresh_token", null) == null) return
+        val report = SilenceReport(manager(context).isNotificationPolicyAccessGranted, isQuiet(context), state.offs, state.override?.at)
+        runCatching { TimetableRefreshWorker.backgroundApi(prefs, community).reportSilence(report) }
+    }
+
     // --- helpers ---
 
-    private fun switchedOff(context: Context, state: SilenceState, window: SilenceWindow, now: Long): SilenceState {
-        quiet(context, state, false)
+    private fun switchedOff(context: Context, state: SilenceState, until: Long?, now: Long, parent: Boolean, school: Boolean): SilenceState {
+        quiet(context, state, false, now)
         val weekAgo = now - 7L * 24 * 60 * 60 * 1000
         return state.copy(
-            offDate = LocalDate.now().toString(),
-            offs = state.offs.filter { it.offAt >= weekAgo } + SilenceOff(now, until = window.to),
+            active = false,
+            offDate = if (school) LocalDate.now().toString() else state.offDate,
+            overrideOffAt = if (parent) state.override?.at else state.overrideOffAt,
+            offs = state.offs.filter { it.offAt >= weekAgo } + SilenceOff(now, until = until),
         )
     }
 
+    /** The parent gave the sound back: who, and whether it ended today's school silence. */
+    private fun soundBackNote(context: Context, override: SilenceOverride, school: Boolean) {
+        channel(context)
+        val who = override.by.substringBefore(' ').ifBlank { "Rodzic" }
+        val note = NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("$who włączył(a) dźwięk")
+            .setContentText(if (school) "Cisza w szkole wyłączona do końca dnia." else "Telefon ma znowu dźwięk.")
+            .setContentIntent(open(context))
+            .setAutoCancel(true)
+            .build()
+        runCatching { manager(context).notify(NOTE_LOUD, note) }
+    }
+
     /** Switches the silence on or off ([on]), with the notification that says so. */
-    private fun quiet(context: Context, state: SilenceState, on: Boolean, window: SilenceWindow? = null) {
+    private fun quiet(context: Context, state: SilenceState, on: Boolean, now: Long, window: SilenceWindow? = null) {
         val manager = manager(context)
         val id = state.ruleId
         if (id != null && manager.isNotificationPolicyAccessGranted) {
@@ -261,24 +332,42 @@ object SilenceScheduler {
                 manager.setAutomaticZenRuleState(id, Condition(CONDITION, "Szkoła", if (on) Condition.STATE_TRUE else Condition.STATE_FALSE))
             }
         }
-        if (!on || window == null) {
+        if (!on) {
             manager.cancel(NOTE_QUIET)
             return
         }
+        manager.cancel(NOTE_LOUD)
         channel(context)
-        val until = LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(window.to), ZoneId.systemDefault()).toLocalTime()
+        fun clock(at: Long) = LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(at), ZoneId.systemDefault()).toLocalTime()
+            .let { "${it.hour}:%02d".format(it.minute) }
+        val override = state.override
+        val parent = state.parentQuiet(now) && state.overrideOffAt != override?.at
+        val title: String
+        val text: String
+        when {
+            parent && override != null -> {
+                val who = override.by.substringBefore(' ').ifBlank { "Rodzic" }
+                title = "$who wyciszył(a) telefon" + (override.until?.let { " do ${clock(it)}" } ?: "")
+                text = "Wszystkie dźwięki wyłączone. " + (override.until?.let { "Dźwięk wróci sam o ${clock(it)}." } ?: "Do odwołania.")
+            }
+            window != null -> {
+                title = "Cisza w szkole do ${clock(window.to)}"
+                text = "Według planu lekcji. Wszystkie dźwięki wyłączone."
+            }
+            else -> return
+        }
         val off = PendingIntent.getBroadcast(
             context, NOTE_QUIET, Intent(context, SilenceReceiver::class.java).setAction(ACTION_OFF),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val note = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("Cisza w szkole do ${until.hour}:%02d".format(until.minute))
-            .setContentText("Według planu lekcji. Wszystkie dźwięki wyłączone.")
+            .setContentTitle(title)
+            .setContentText(text)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(open(context))
-            .addAction(0, "Wyłącz ciszę na dziś", off)
+            .addAction(0, if (parent) "Wyłącz ciszę" else "Wyłącz ciszę na dziś", off)
             .build()
         runCatching { manager.notify(NOTE_QUIET, note) }
     }
@@ -296,7 +385,7 @@ object SilenceScheduler {
     /** Once a day, while the silence is on and Android does not let AMBiFy use it: a notification for the student. */
     private fun askForAccess(context: Context, state: SilenceState, allowed: Boolean, today: String): SilenceState? {
         val manager = manager(context)
-        if (!state.wanted || allowed) {
+        if (!(state.wanted || state.parentQuiet(System.currentTimeMillis())) || allowed) {
             manager.cancel(NOTE_ASK)
             return null
         }
@@ -306,7 +395,13 @@ object SilenceScheduler {
         val who = state.by?.substringBefore(' ')
         val note = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(if (who != null) "$who włączył(a) ciszę w szkole" else "Rodzic włączył ciszę w szkole")
+            .setContentTitle(
+                when {
+                    !state.wanted -> "${who ?: state.override?.by?.substringBefore(' ') ?: "Rodzic"} chce wyciszać Twój telefon"
+                    who != null -> "$who włączył(a) ciszę w szkole"
+                    else -> "Rodzic włączył ciszę w szkole"
+                },
+            )
             .setContentText("Zezwól AMBiFy na „Nie przeszkadzać”, żeby telefon sam się ściszał na lekcjach.")
             .setStyle(NotificationCompat.BigTextStyle().bigText("Zezwól AMBiFy na „Nie przeszkadzać”, żeby telefon sam się ściszał na lekcjach."))
             .setContentIntent(open(context))
@@ -330,9 +425,9 @@ object SilenceScheduler {
     }
 
     /** While a window lasts: a look in [CHECK_MILLIS] (never past the end; the end has its own alarm). */
-    private fun check(context: Context, window: SilenceWindow, now: Long) {
+    private fun check(context: Context, end: Long?, now: Long) {
         val at = now + CHECK_MILLIS
-        if (at >= window.to) return
+        if (end != null && at >= end) return
         context.getSystemService(AlarmManager::class.java).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, tick(context, CHECK_SLOT))
     }
 

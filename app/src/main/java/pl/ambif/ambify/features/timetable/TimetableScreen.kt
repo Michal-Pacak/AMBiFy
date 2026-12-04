@@ -206,9 +206,9 @@ fun TimetableScreen(resetKey: Int = 0) {
     // 0.7.10: the phones' sound symbol for those who switch the school silence (fresh after the settings).
     var silence by remember { mutableStateOf<List<pl.ambif.ambify.shared.StudentSilence>?>(null) }
     var phoneOf by remember { mutableStateOf<Student?>(null) }
-    val anySilent = week?.students?.any { it.silent } == true
-    LaunchedEffect(anySilent, page == Page.Plan) {
-        silence = if (canLink && anySilent && page == Page.Plan) runCatching { api.silence() }.getOrNull() else null
+    val anyLinked = week?.students?.any { it.memberId != null } == true
+    LaunchedEffect(anyLinked, page == Page.Plan) {
+        silence = if (canLink && anyLinked && page == Page.Plan) runCatching { api.silence() }.getOrNull() else null
     }
 
     val current = week
@@ -306,7 +306,7 @@ fun TimetableScreen(resetKey: Int = 0) {
                 }
                 // Only one student (e.g. a child who sees just their own plan): no need for the picker — unless the
                 // tab carries the phone's sound symbol (school silence, for the parents).
-                if (students.size > 1 || silence != null) StudentTabs(students, selected?.id, silence, onPhone = { phoneOf = it }) {
+                if (students.size > 1 || students.any { s -> silence?.firstOrNull { it.studentId == s.id }.shown(s) }) StudentTabs(students, selected?.id, silence, onPhone = { phoneOf = it }) {
                     studentId = it
                     StudentChoice.save(context, communityId, it)
                 }
@@ -314,6 +314,7 @@ fun TimetableScreen(resetKey: Int = 0) {
                     SilencePhonePopup(
                         shownStudent, silence?.firstOrNull { it.studentId == shownStudent.id },
                         current.lessons[shownStudent.id].orEmpty(), onSettings = { page = Page.Settings },
+                        canCommand = canLink, onChanged = { silence = it },
                     ) { phoneOf = null }
                 }
                 val student = selected ?: return@Column
@@ -433,9 +434,8 @@ private fun StudentTabs(
             ) {
                 PersonAvatar(student.name, student.avatar, size = 30.dp, zoom = AvatarZoom.HOLD)
                 Text(student.name, fontSize = 15.sp, fontWeight = if (on) FontWeight.Medium else FontWeight.Normal, color = if (on) Luxury.GoldLight else Luxury.TextMuted, fontFamily = pl.ambif.ambify.ui.theme.Luxury.HeadingFont)
-                if (silence != null && student.silent) {
-                    SoundSymbol(silence.firstOrNull { it.studentId == student.id }.sound(), onClick = { onPhone(student) })
-                }
+                val entry = silence?.firstOrNull { it.studentId == student.id }
+                if (entry.shown(student)) SoundSymbol(entry.sound(), onClick = { onPhone(student) })
             }
         }
     }

@@ -29,6 +29,7 @@ import pl.ambif.ambify.server.timetable.DiarySchedule
 import pl.ambif.ambify.server.timetable.TimetableService
 import pl.ambif.ambify.server.timetable.diary.Vault
 import pl.ambif.ambify.server.timetable.timetableRoutes
+import pl.ambif.ambify.server.push.pushRoutes
 import pl.ambif.ambify.server.accounts.installAccountAuth
 import pl.ambif.ambify.server.monitor.MonitorService
 import pl.ambif.ambify.server.monitor.monitorRoutes
@@ -49,7 +50,14 @@ fun main() {
     val tokens = AccessTokens(AccessTokens.loadOrCreateKey(dataDir.resolve("jwt.key")))
     val vault = Vault.loadOrCreate(dataDir.resolve("diary.key"))
     val accounts = AccountService(database, tokens)
-    val timetable = TimetableService(database, accounts, vault)
+    // 0.7.11: push through Google when the Firebase key is configured; else the phones ask by themselves.
+    val fcm = config.fcmKeyPath?.let { path ->
+        runCatching { pl.ambif.ambify.server.push.FcmSender(File(path)) }
+            .onFailure { org.slf4j.LoggerFactory.getLogger("push").warn("FCM key {}: {}", path, it.message) }
+            .getOrNull()
+    }
+    val push = pl.ambif.ambify.server.push.Push(database, fcm)
+    val timetable = TimetableService(database, accounts, vault, wake = push::wake)
     if (System.getenv("AMBIFY_DEMO") == "1") {
         DemoSeed.seedIfEmpty(accounts, tokens)?.let { timetable.seedDemo(it) }
     }
@@ -66,6 +74,7 @@ fun main() {
             dataDir.resolve("avatars"),
             dataDir.resolve("wallpapers"),
             dataDir.resolve("reports"),
+            push,
         )
     }.start(wait = true)
 }
@@ -85,9 +94,11 @@ fun Application.module(
     wallpapersDir: File = File("wallpapers"),
     /** 0.7.9: screenshots of bug reports, next to the database too. */
     reportsDir: File = File("reports"),
+    /** 0.7.11: Google's push channel (without a key: saves the phones' addresses, sends nothing). */
+    push: pl.ambif.ambify.server.push.Push = pl.ambif.ambify.server.push.Push(database),
 ) {
     val accounts = AccountService(database, tokens)
-    val timetable = TimetableService(database, accounts, vault)
+    val timetable = TimetableService(database, accounts, vault, wake = push::wake)
     val listFiles = ListFileStore(listFilesDir)
     val lists = ListService(database, accounts, files = listFiles)
     val photos = pl.ambif.ambify.server.accounts.ProfilePhotos(database, accounts, photosDir)
@@ -111,6 +122,7 @@ fun Application.module(
         releaseRoutes(releases)
         monitorRoutes(monitor)
         reportRoutes(reports)
+        pushRoutes(push)
         // Light status for the app; any failing check turns it into "degraded".
         get(ApiPaths.HEALTH) {
             val results = diagnostics.run(call.appInfo())

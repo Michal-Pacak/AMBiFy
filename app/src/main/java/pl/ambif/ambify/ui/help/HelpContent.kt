@@ -172,8 +172,10 @@ object Help {
             // 0.7.10: school silence.
             HelpTopic("Głośnik przy uczniu", listOf(
                 s("Stuknij głośnik przy imieniu, żeby zobaczyć stan telefonu.", Mock.TAP),
-            ), intro = "Zielony — telefon ucznia ma dźwięk. Czerwony — wyciszony. Szary — cisza nie działa (brak zgody na telefonie albo telefon się nie odzywa). Widać go, gdy w ustawieniach planu włączono wyciszanie w szkole.",
-                who = "Widzą: Owner i Admin."),
+                s("Wyciszony: stuknij „Włącz dźwięk”. Ma dźwięk: stuknij „Wycisz” i wybierz, na jak długo.", Mock.TAP, "Wycisz"),
+                s("Po kilku sekundach telefon potwierdzi — głośnik zmieni kolor.", Mock.TAP),
+            ), intro = "Zielony — telefon ucznia ma dźwięk. Czerwony — wyciszony. Szary — cisza nie działa (brak zgody na telefonie albo telefon się nie odzywa). Wyłączony telefon wykona polecenie, gdy wróci do sieci.",
+                who = "Widzą i przełączają: Owner i Admin."),
         ),
     )
 

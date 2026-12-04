@@ -53,6 +53,7 @@ import java.time.ZoneId
 import pl.ambif.ambify.features.timetable.Substitution
 import pl.ambif.ambify.features.timetable.cancelled
 import pl.ambif.ambify.features.timetable.sound
+import pl.ambif.ambify.features.timetable.shown
 import pl.ambif.ambify.features.timetable.dayMonth
 import pl.ambif.ambify.features.timetable.extrasOn
 import pl.ambif.ambify.features.timetable.short
@@ -130,8 +131,10 @@ internal fun LessonsWidget(
         val name = listOfNotNull(single?.name?.substringBefore(' '), day?.dayTag).joinToString(" · ").ifEmpty { null }
         // 0.7.10: the sound symbol of the shown student's phone, when the school silence is on for them.
         var phonePopup by remember { mutableStateOf(false) }
-        val silence = data?.silence?.takeIf { student?.silent == true }?.firstOrNull { it.studentId == student?.id }
-        val symbol: (@Composable () -> Unit)? = if (student?.silent == true && data?.silence != null) {
+        // The widget's own copy: a parent's command from the window updates it at once.
+        var silenceList by remember(data?.silence) { mutableStateOf(data?.silence) }
+        val silence = silenceList?.firstOrNull { it.studentId == student?.id }
+        val symbol: (@Composable () -> Unit)? = if (student != null && silence.shown(student)) {
             { pl.ambif.ambify.features.timetable.SoundSymbol(silence.sound(), onClick = if (interactive) ({ phonePopup = true }) else null) }
         } else null
         WidgetHeader(
@@ -142,6 +145,7 @@ internal fun LessonsWidget(
         if (phonePopup && student != null) {
             pl.ambif.ambify.features.timetable.SilencePhonePopup(
                 student, silence, data?.weeks.orEmpty().flatMap { it.lessons[student.id].orEmpty() }, onSettings = null,
+                canCommand = true, onChanged = { silenceList = it },
             ) { phonePopup = false }
         }
         if (people.size > 1 && widget.slot != WidgetSlot.FULL) {

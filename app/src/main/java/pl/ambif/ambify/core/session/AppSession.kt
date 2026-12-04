@@ -283,6 +283,9 @@ class AppSession(context: Context) {
         val me = (_state.value as? SessionState.SignedIn)?.me ?: return
         if (_modules.value?.enabled?.contains(ModuleId.TIMETABLE) != true) return
         runCatching { pl.ambif.ambify.modules.timetable.SilenceScheduler.setMe(appContext, me.id) }
+        // 0.7.11: this phone's push address to the server, and what the parents set for it.
+        runCatching { pl.ambif.ambify.modules.push.Push.register(appContext, api) }
+        runCatching { pl.ambif.ambify.modules.timetable.SilenceScheduler.fetch(appContext) }
         runCatching { ReminderScheduler.refresh(appContext, api, me.id) }
     }
 

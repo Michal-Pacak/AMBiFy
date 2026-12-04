@@ -38,6 +38,8 @@ import pl.ambif.ambify.shared.SchoolSilence
 import pl.ambif.ambify.shared.SetupRequest
 import pl.ambif.ambify.shared.SilenceOff
 import pl.ambif.ambify.shared.SilenceReport
+import pl.ambif.ambify.shared.SilenceCommand
+import pl.ambif.ambify.shared.OverrideKind
 import pl.ambif.ambify.shared.Lesson
 import pl.ambif.ambify.shared.Tokens
 
@@ -267,6 +269,60 @@ class TimetableTest {
         w.timetable.linkStudent(w.owner, bartosz.id, null)
         assertTrue(w.timetable.week(w.owner, monday).students.none { it.silent })
         w.timetable.setSilence(w.owner, bartosz.id, false)
+    }
+
+    @Test
+    fun aParentSilencesOrGivesTheSoundBackRemotelyAndThePhoneIsWoken() {
+        val database = Db.open(Files.createTempDirectory("ambify-push").resolve("t.db").toString())
+        val accounts = AccountService(database, tokens)
+        val diary = FakeDiary()
+        val woken = mutableListOf<String>()
+        val timetable = TimetableService(database, accounts, Vault.random(), mapOf(DiaryKind.VULCAN to diary), today = { monday }, wake = { woken += it })
+        val owner = accounts.session(accounts.setup(SetupRequest("Pacakowie", "Michał Pacak", "michal@pacak.waw.pl", "sekretne1", "S24")))
+        accounts.setGrant(owner, accounts.me(owner).communityId!!, "TIMETABLE", true)
+        accounts.register(RegisterRequest(accounts.createInvitation(owner).code, "Bartosz Pacak", "bartosz@pacak.waw.pl", "haslo1234", "X"))
+        val user = accounts.session(accounts.login(LoginRequest("bartosz@pacak.waw.pl", "haslo1234", "X")))
+        diary.pupil("u1|7", "Bartosz", "Pacak", "6b")
+        timetable.connectDiary(owner, DiaryKind.VULCAN, listOf("u1|7"))
+        val bartosz = timetable.week(owner, monday).students.single()
+        val userId = accounts.me(user).id
+
+        // No account yet: nothing to silence.
+        assertEquals("no_account", assertFailsWith<ApiException> { timetable.command(owner, SilenceCommand(bartosz.id, quiet = true)) }.code)
+        timetable.linkStudent(owner, bartosz.id, userId)
+        assertEquals("forbidden", assertFailsWith<ApiException> { timetable.command(user, SilenceCommand(bartosz.id, quiet = true)) }.code)
+        val past = System.currentTimeMillis() - 1000
+        assertEquals("bad_time", assertFailsWith<ApiException> { timetable.command(owner, SilenceCommand(bartosz.id, quiet = true, until = past)) }.code)
+
+        // Silence until 21:00: stored for the student's account, the phone woken, the phone sees who and until when.
+        val until = System.currentTimeMillis() + 3_600_000
+        val after = timetable.command(owner, SilenceCommand(bartosz.id, quiet = true, until = until)).single()
+        assertEquals(OverrideKind.QUIET, after.override?.kind)
+        assertEquals(listOf(userId), woken)
+        val mine = timetable.mine(user).override!!
+        assertEquals(until, mine.until)
+        assertEquals("Michał Pacak", mine.by)
+
+        // The phone applies it and says so; then the sound back: the latest command replaces the earlier one.
+        timetable.reportSilence(user, SilenceReport(allowed = true, quiet = true, appliedAt = mine.at))
+        assertEquals(mine.at, timetable.silence(owner).single().phones.single().appliedAt)
+        timetable.command(owner, SilenceCommand(bartosz.id, quiet = false, until = until))
+        val loud = timetable.mine(user).override!!
+        assertEquals(OverrideKind.LOUD, loud.kind)
+        assertEquals(null, loud.until)
+        assertEquals(2, woken.size)
+    }
+
+    @Test
+    fun aPhonesPushAddressIsKeptPerSignedInPhone() {
+        val database = Db.open(Files.createTempDirectory("ambify-push2").resolve("t.db").toString())
+        val accounts = AccountService(database, tokens)
+        val owner = accounts.session(accounts.setup(SetupRequest("Pacakowie", "Michał Pacak", "michal@pacak.waw.pl", "sekretne1", "S24")))
+        val push = pl.ambif.ambify.server.push.Push(database)
+        push.saveToken(owner, "token-1")
+        push.saveToken(owner, "token-2")
+        assertEquals(listOf(owner.sessionId to "token-2"), push.tokensOf(owner.userId))
+        assertEquals("invalid_request", assertFailsWith<ApiException> { push.saveToken(owner, " ") }.code)
     }
 
     @Test

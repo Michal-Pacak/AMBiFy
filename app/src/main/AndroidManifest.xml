@@ -58,6 +58,12 @@
             android:theme="@style/Theme.AMBiFy" />
         <receiver android:name=".modules.timetable.ReminderReceiver" android:exported="false" />
         <receiver android:name=".modules.timetable.SilenceReceiver" android:exported="false" />
+        <!-- 0.7.11: Google's push channel (FCM): the server's "sync" for parents' commands. -->
+        <service android:name=".modules.push.AmbifyMessagingService" android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
         <!-- Cisza w szkole: Android mówi, że dostęp do „Nie przeszkadzać” dano albo zabrano (akcja chroniona). -->
         <receiver android:name=".modules.timetable.SilenceAccessReceiver" android:exported="true">
             <intent-filter>

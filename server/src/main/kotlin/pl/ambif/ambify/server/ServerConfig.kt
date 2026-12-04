@@ -13,6 +13,8 @@ data class ServerConfig(
     val monitorDir: String,
     /** False on the TEST server: its test data has no daily copy, so the backup check would always warn. */
     val backupCheck: Boolean = true,
+    /** 0.7.11: the Firebase service account key (sends push); null = no push (the phones ask by themselves). */
+    val fcmKeyPath: String? = null,
 ) {
     companion object {
         fun fromEnv(env: Map<String, String> = System.getenv()) = ServerConfig(
@@ -24,6 +26,7 @@ data class ServerConfig(
             releasesDir = env["AMBIFY_RELEASES"] ?: "/opt/ambify-server/releases",
             monitorDir = env["AMBIFY_MONITOR"] ?: "/opt/ambify-server/monitor",
             backupCheck = env["AMBIFY_BACKUP_CHECK"] != "0",
+            fcmKeyPath = env["AMBIFY_FCM_KEY"]?.takeIf { it.isNotBlank() },
         )
     }
 }

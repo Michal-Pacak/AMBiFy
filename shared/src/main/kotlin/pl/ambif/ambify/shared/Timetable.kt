@@ -19,6 +19,10 @@ object TimetablePaths {
      * POST [SilenceReport] from a phone; PUT `/timetable/students/{id}/silence` [SilenceSwitch] switches it.
      */
     const val SILENCE = "/timetable/silence"
+    /** 0.7.11: POST [SilenceCommand] — a parent silences the student's phones or gives them their sound back. */
+    const val SILENCE_COMMAND = "/timetable/silence/command"
+    /** 0.7.11: GET [MySilence] — the student's phone asks what the parents set (after a push or at start). */
+    const val SILENCE_MINE = "/timetable/silence/mine"
 }
 
 /** A student from the school diary in a community; [memberId] links them to a member's account (optional). */
@@ -269,14 +273,45 @@ data class SilenceOff(val offAt: Long, val onAt: Long? = null, val until: Long? 
  * ([quiet]; sent at every change), and the recent times it was switched off.
  */
 @Serializable
-data class SilenceReport(val allowed: Boolean, val quiet: Boolean = false, val offs: List<SilenceOff> = emptyList())
+data class SilenceReport(
+    val allowed: Boolean,
+    val quiet: Boolean = false,
+    val offs: List<SilenceOff> = emptyList(),
+    /** 0.7.11: the [SilenceOverride.at] this phone has applied (the parent sees whether the command arrived). */
+    val appliedAt: Long? = null,
+)
 
 /** One phone of a student's account: its name, whether it may be silenced, when it last reported, the last 7 days' offs. */
 @Serializable
-data class SilencePhone(val name: String, val allowed: Boolean, val seenAt: Long, val offs: List<SilenceOff> = emptyList(), val quiet: Boolean = false)
+data class SilencePhone(
+    val name: String,
+    val allowed: Boolean,
+    val seenAt: Long,
+    val offs: List<SilenceOff> = emptyList(),
+    val quiet: Boolean = false,
+    val appliedAt: Long? = null,
+)
 
 @Serializable
-data class StudentSilence(val studentId: String, val phones: List<SilencePhone> = emptyList())
+data class StudentSilence(val studentId: String, val phones: List<SilencePhone> = emptyList(), val override: SilenceOverride? = null)
+
+/**
+ * 0.7.11: what a parent set from the app, the latest one per student's account. QUIET: the phone is silent from [at]
+ * until [until] (null: until a parent gives the sound back). LOUD: the silences going on at [at] end (a school day's
+ * silence until the end of that day). [by]: the parent's name.
+ */
+@Serializable
+data class SilenceOverride(val kind: OverrideKind, val at: Long, val until: Long? = null, val by: String = "")
+
+@Serializable
+enum class OverrideKind { QUIET, LOUD }
+
+/** A parent's command: [quiet] true = silence until [until] (null: until given back), false = sound back now. */
+@Serializable
+data class SilenceCommand(val studentId: String, val quiet: Boolean, val until: Long? = null)
+
+@Serializable
+data class MySilence(val override: SilenceOverride? = null)
 
 /** The school silence of one day: from the start of the first lesson that takes place to the end of the last one. */
 object SchoolSilence {

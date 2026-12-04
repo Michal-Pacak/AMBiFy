@@ -29,6 +29,7 @@ object Migrations {
         "V017__bug_reports.sql",
         "V018__report_kinds_counter.sql",
         "V019__school_silence.sql",
+        "V020__push_and_silence_override.sql",
     )
 
     /** First line of a file that rebuilds a table: it runs with foreign keys off, checked before commit. */

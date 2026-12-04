@@ -82,6 +82,8 @@ object SilencePhones : Table("school_silence_phones") {
     val allowed = bool("allowed")
     /** The phone was in the school silence when it reported. */
     val quiet = bool("quiet")
+    /** V020: the parent's command (its time) this phone has applied. */
+    val appliedAt = long("applied_at").nullable()
     val seenAt = long("seen_at")
     override val primaryKey = PrimaryKey(sessionId)
 }
@@ -94,4 +96,14 @@ object SilenceOffs : Table("school_silence_offs") {
     val onAt = long("on_at").nullable()
     val untilAt = long("until_at").nullable()
     override val primaryKey = PrimaryKey(sessionId, offAt)
+}
+
+/** V020: the latest parent's command per student's account. */
+object SilenceOverrides : Table("silence_overrides") {
+    val userId = text("user_id")
+    val kind = text("kind")
+    val at = long("at")
+    val untilAt = long("until_at").nullable()
+    val byName = text("by_name")
+    override val primaryKey = PrimaryKey(userId)
 }

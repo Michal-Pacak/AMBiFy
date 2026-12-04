@@ -224,6 +224,11 @@ class ServerApi(
     suspend fun silence(): List<pl.ambif.ambify.shared.StudentSilence> = get(TimetablePaths.SILENCE)
     suspend fun reportSilence(report: pl.ambif.ambify.shared.SilenceReport) =
         send("POST", TimetablePaths.SILENCE, json.encodeToString(report), auth = true)
+    suspend fun silenceCommand(command: pl.ambif.ambify.shared.SilenceCommand): List<pl.ambif.ambify.shared.StudentSilence> =
+        post(TimetablePaths.SILENCE_COMMAND, command)
+    suspend fun mySilence(): pl.ambif.ambify.shared.MySilence = get(TimetablePaths.SILENCE_MINE)
+    suspend fun savePushToken(token: pl.ambif.ambify.shared.PushToken) =
+        send("PUT", pl.ambif.ambify.shared.PushPaths.TOKEN, json.encodeToString(token), auth = true)
     suspend fun diaryConnections(): List<DiaryConnection> = get(TimetablePaths.DIARY)
     suspend fun connectVulcan(tokens: List<String>): DiaryConnection = post(TimetablePaths.DIARY_VULCAN, DiaryConnectRequest(tokens))
     suspend fun syncDiary(id: String): DiaryConnection = post("${TimetablePaths.DIARY}/$id/sync", null as String?)

@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import java.time.Instant
+import kotlinx.coroutines.launch
 import java.time.ZoneId
 import pl.ambif.ambify.features.home.savedAt
 import pl.ambif.ambify.modules.timetable.SilenceScheduler
@@ -72,6 +73,10 @@ internal fun StudentSilence?.sound(now: Long = System.currentTimeMillis()): Soun
         else -> SoundState.LOUD
     }
 }
+
+/** Whether a student gets the sound symbol: school silence on, a parent's command, or a phone that reports. */
+internal fun StudentSilence?.shown(student: Student) =
+    this != null && (student.silent || override != null || phones.isNotEmpty())
 
 private fun SilencePhone.working(now: Long) = allowed && now - seenAt < SchoolSilence.QUIET_AFTER_MILLIS
 
@@ -148,10 +153,10 @@ private fun PhoneNote(phone: SilencePhone, first: String, now: Long) {
 }
 
 @Composable
-private fun Note(kind: MessageKind, text: String) {
+private fun Note(kind: MessageKind, text: String, indent: Boolean = true) {
     val shape = RoundedCornerShape(10.dp)
     Row(
-        modifier = Modifier.padding(start = 42.dp, bottom = 6.dp).fillMaxWidth().clip(shape).background(kind.fill).border(1.dp, kind.border, shape)
+        modifier = Modifier.padding(start = if (indent) 42.dp else 0.dp, bottom = 6.dp).fillMaxWidth().clip(shape).background(kind.fill).border(1.dp, kind.border, shape)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(7.dp),
     ) {
@@ -201,9 +206,17 @@ internal fun SilenceCard(
             }
             when {
                 member == null -> Text("Najpierw przypisz konto w „Uczniowie i konta”.", fontSize = 12.sp, color = Luxury.TextMuted, modifier = Modifier.padding(start = 42.dp, bottom = 6.dp))
-                !student.silent || silence == null -> Unit
+                silence == null -> Unit
+                !student.silent && silence.firstOrNull { it.studentId == student.id }?.override == null -> Unit
                 else -> {
-                    val phones = silence.firstOrNull { it.studentId == student.id }?.phones.orEmpty()
+                    val entry = silence.firstOrNull { it.studentId == student.id }
+                    val override = entry?.override
+                    if (override.quietNow(now)) {
+                        Note(MessageKind.STATUS, "${override!!.by.substringBefore(' ')} wyciszył(a) telefon o ${clock(override.at)}, ${untilText(override.until)}.")
+                    } else if (override?.kind == pl.ambif.ambify.shared.OverrideKind.LOUD && day(override.at) == java.time.LocalDate.now()) {
+                        Note(MessageKind.INFO, "Dziś ${clock(override.at)} ${override.by.substringBefore(' ')} włączył(a) dźwięk.")
+                    }
+                    val phones = entry?.phones.orEmpty()
                     if (phones.isEmpty()) Note(MessageKind.INFO, "Telefon z kontem ${member.name} jeszcze się nie zgłosił. Otwórz na nim AMBiFy.")
                     phones.forEach { PhoneNote(it, student.name.substringBefore(' '), now) }
                     val earlier = phones.flatMap { it.offs }.sortedByDescending { it.offAt }
@@ -218,12 +231,71 @@ internal fun SilenceCard(
     }
 }
 
-/** After a tap on the sound symbol: the student's phones, what they are like now and since when. */
+/** "do 21:00" / "do odwołania" for a parent's silence. */
+private fun untilText(until: Long?) = until?.let { "do ${clock(it)}" } ?: "do odwołania"
+
+/** A parent's silence set and not over yet. */
+internal fun pl.ambif.ambify.shared.SilenceOverride?.quietNow(now: Long) =
+    this?.kind == pl.ambif.ambify.shared.OverrideKind.QUIET && until.let { it == null || now < it }
+
+/**
+ * After a tap on the sound symbol: the student's phones, what they are like now and since when. 0.7.11: for those who
+ * switch the silence ([canCommand]) one button — "Włącz dźwięk" when silenced, "Wycisz" (with "Na jak długo?") when
+ * it has sound. The command goes through Google; the window waits up to 30 s for the phone to confirm.
+ */
 @Composable
-internal fun SilencePhonePopup(student: Student, silence: StudentSilence?, lessons: List<Lesson>, onSettings: (() -> Unit)?, onDismiss: () -> Unit) {
+internal fun SilencePhonePopup(
+    student: Student,
+    silence: StudentSilence?,
+    lessons: List<Lesson>,
+    onSettings: (() -> Unit)?,
+    canCommand: Boolean = false,
+    onChanged: (List<StudentSilence>) -> Unit = {},
+    onDismiss: () -> Unit,
+) {
     val now = System.currentTimeMillis()
     val first = student.name.substringBefore(' ')
     val state = silence.sound(now)
+    val override = silence?.override
+    val api = pl.ambif.ambify.core.session.LocalAppSession.current.api
+    val bubbles = pl.ambif.ambify.features.reports.LocalAppBubbles.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var busy by androidx.compose.runtime.remember { mutableStateOf(false) }
+    var choosing by androidx.compose.runtime.remember { mutableStateOf(false) }
+
+    fun send(quiet: Boolean, until: Long?) {
+        busy = true
+        scope.launch {
+            try {
+                val sent = api.silenceCommand(pl.ambif.ambify.shared.SilenceCommand(student.id, quiet, until))
+                onChanged(sent)
+                val at = sent.firstOrNull { it.studentId == student.id }?.override?.at ?: 0L
+                // Wait for a phone to say it did it (it is woken through Google; usually a few seconds).
+                var done = false
+                repeat(15) {
+                    if (done) return@repeat
+                    kotlinx.coroutines.delay(2000)
+                    val fresh = runCatching { api.silence() }.getOrNull() ?: return@repeat
+                    onChanged(fresh)
+                    done = fresh.firstOrNull { it.studentId == student.id }?.phones.orEmpty().any { (it.appliedAt ?: 0L) >= at }
+                }
+                if (done) bubbles?.show(MessageKind.SUCCESS, if (quiet) "$first: telefon wyciszony." else "$first: telefon ma dźwięk.")
+                else bubbles?.show(MessageKind.WARNING, "Telefon nie odpowiada", "Polecenie poczeka i wykona się, gdy telefon połączy się z internetem.")
+            } catch (e: pl.ambif.ambify.core.network.ServerError) {
+                bubbles?.show(MessageKind.ERROR, "Nie udało się", e.message ?: "")
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    if (choosing) {
+        SilenceDurationPopup(first, onDismiss = { choosing = false }) { until ->
+            choosing = false
+            send(true, until)
+        }
+        return
+    }
     LuxuryPopup(onDismiss = onDismiss) {
         Text("Telefon: $first", fontSize = 20.sp, fontFamily = Luxury.HeadingFont, fontWeight = FontWeight.Medium)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -231,9 +303,12 @@ internal fun SilencePhonePopup(student: Student, silence: StudentSilence?, lesso
             val until = SchoolSilence.window(lessons, java.time.LocalDate.now().toString())?.second
             Text(
                 when (state) {
-                    SoundState.QUIET -> "Wyciszony" + (until?.let { " · cisza w szkole do ${it.hour}:%02d".format(it.minute) } ?: "")
+                    SoundState.QUIET -> when {
+                        override.quietNow(now) -> "Wyciszony · ${untilText(override?.until)} (${override?.by?.substringBefore(' ')})"
+                        else -> "Wyciszony" + (until?.let { " · cisza w szkole do ${it.hour}:%02d".format(it.minute) } ?: "")
+                    }
                     SoundState.LOUD -> "Ma dźwięk"
-                    SoundState.NONE -> "Cisza w szkole nie działa"
+                    SoundState.NONE -> "Cisza nie działa"
                 },
                 fontSize = 15.sp, color = state.color,
             )
@@ -252,11 +327,103 @@ internal fun SilencePhonePopup(student: Student, silence: StudentSilence?, lesso
             }
             Text(line, fontSize = 13.sp, lineHeight = 18.sp, color = Luxury.TextMuted)
         }
+        // The latest command no phone has confirmed yet (off, no network): it waits.
+        if (override != null && phones.none { (it.appliedAt ?: 0L) >= override.at } && !busy) {
+            val what = if (override.kind == pl.ambif.ambify.shared.OverrideKind.QUIET) "wyciszenie ${untilText(override.until)}" else "włączenie dźwięku"
+            Note(MessageKind.WARNING, "Czeka na telefon: $what (${override.by.substringBefore(' ')}, ${clock(override.at)}).", indent = false)
+        } else if (override?.kind == pl.ambif.ambify.shared.OverrideKind.LOUD && java.time.LocalDate.now() == day(override.at)) {
+            Text("Dziś ${clock(override.at)} ${override.by.substringBefore(' ')} włączył(a) dźwięk.", fontSize = 13.sp, color = Luxury.TextMuted)
+        }
         if (onSettings != null) Text(
             "Ustawienia ciszy ›", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Luxury.GoldLink,
             modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { onDismiss(); onSettings() }.padding(vertical = 6.dp),
         )
-        PopupButtons { AppButton("Zamknij", ButtonRole.NORMAL, Modifier.fillMaxWidth(), onClick = onDismiss) }
+        PopupButtons {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppButton("Zamknij", ButtonRole.NORMAL, Modifier.weight(1f), onClick = onDismiss)
+                if (canCommand && state != SoundState.NONE) {
+                    // "Włącz dźwięk" is longer: more room, so it stays on one line.
+                    if (state == SoundState.QUIET) AppButton("Włącz dźwięk", ButtonRole.MAIN, Modifier.weight(1.5f), busy = busy) { send(false, null) }
+                    else AppButton("Wycisz", ButtonRole.MAIN, Modifier.weight(1f), busy = busy) { choosing = true }
+                }
+            }
+        }
+    }
+}
+
+private fun day(at: Long) = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).toLocalDate()
+
+/**
+ * "Wycisz telefon …": how long. "Do odwołania" is chosen at the start, so "Wycisz" right away keeps it silent until
+ * the sound is given back; 30 min / 1 / 2 h, or "Do godziny…" with a clock (today, or tomorrow when already past).
+ */
+@Composable
+private fun SilenceDurationPopup(first: String, onDismiss: () -> Unit, onPick: (Long?) -> Unit) {
+    val context = LocalContext.current
+    var choice by androidx.compose.runtime.remember { mutableStateOf(4) }
+    var time by androidx.compose.runtime.remember {
+        mutableStateOf(java.time.LocalTime.now().plusHours(1).withMinute(0).withSecond(0).withNano(0))
+    }
+    val options = listOf("30 min", "1 godz.", "2 godz.", "Do godziny…", "Do odwołania")
+    fun until(): Long? {
+        val now = java.time.LocalDateTime.now()
+        val end = when (choice) {
+            0 -> now.plusMinutes(30)
+            1 -> now.plusHours(1)
+            2 -> now.plusHours(2)
+            3 -> now.toLocalDate().atTime(time).let { if (it.isAfter(now)) it else it.plusDays(1) }
+            else -> return null
+        }
+        return end.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    }
+    LuxuryPopup(onDismiss = onDismiss) {
+        Text("Wycisz telefon: $first", fontSize = 20.sp, fontFamily = Luxury.HeadingFont, fontWeight = FontWeight.Medium)
+        Text("Na jak długo?", fontSize = 13.sp, color = Luxury.TextMuted)
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            options.forEachIndexed { index, label ->
+                val on = index == choice
+                Text(
+                    label, fontSize = 14.sp, color = if (on) Luxury.GoldLight else Luxury.TextMuted,
+                    fontWeight = if (on) FontWeight.Medium else FontWeight.Normal,
+                    modifier = Modifier
+                        .heightIn(min = 36.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .border(1.dp, if (on) Luxury.GoldLink else Luxury.Outline, RoundedCornerShape(18.dp))
+                        .then(if (on) Modifier.background(Luxury.GoldBase.copy(alpha = 0.16f)) else Modifier)
+                        .clickable(role = Role.RadioButton) {
+                            choice = index
+                            if (index == 3) {
+                                android.app.TimePickerDialog(context, { _, h, m -> time = java.time.LocalTime.of(h, m) }, time.hour, time.minute, true).show()
+                            }
+                        }
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                )
+            }
+        }
+        if (choice == 3) {
+            Row(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(12.dp))
+                    .border(1.dp, Luxury.GoldBase, RoundedCornerShape(12.dp))
+                    .clickable { android.app.TimePickerDialog(context, { _, h, m -> time = java.time.LocalTime.of(h, m) }, time.hour, time.minute, true).show() }
+                    .padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("${time.hour}:%02d".format(time.minute), fontSize = 18.sp, modifier = Modifier.weight(1f))
+                Text("stuknij, by zmienić", fontSize = 12.sp, color = Luxury.TextMuted)
+            }
+        }
+        val end = until()
+        Text(
+            if (end == null) "Dźwięk wróci, gdy go włączysz. $first może sam wyłączyć ciszę — zobaczysz to."
+            else "Dźwięk wróci sam ${if (day(end) == java.time.LocalDate.now()) "dziś" else "jutro"} o ${clock(end)}.",
+            fontSize = 13.sp, lineHeight = 18.sp, color = Luxury.TextMuted,
+        )
+        PopupButtons {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppButton("Anuluj", ButtonRole.NORMAL, Modifier.weight(1f), onClick = onDismiss)
+                AppButton("Wycisz", ButtonRole.MAIN, Modifier.weight(1f)) { onPick(until()) }
+            }
+        }
     }
 }
 
@@ -269,6 +436,7 @@ internal fun SilencePhonePopup(student: Student, silence: StudentSilence?, lesso
 fun SilenceAccessHost() {
     val context = LocalContext.current
     val needed by SilenceScheduler.accessNeeded.collectAsState()
+    val fetchScope = androidx.compose.runtime.rememberCoroutineScope()
     var later by rememberSaveable { mutableStateOf(false) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
@@ -276,6 +444,8 @@ fun SilenceAccessHost() {
             if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
                 runCatching { SilenceScheduler.sync(context) }
                 if (SilenceScheduler.load(context).wanted) SilenceScheduler.report(context)
+                // 0.7.11: back in the app — what the parents set (in case a push did not arrive).
+                fetchScope.launch { runCatching { SilenceScheduler.fetch(context) } }
             }
         }
         lifecycle.addObserver(observer)
@@ -288,7 +458,10 @@ fun SilenceAccessHost() {
         Text(
             buildAnnotatedString {
                 if (who != null) withStyle(SpanStyle(fontWeight = FontWeight.Medium, color = Luxury.Text)) { append(who) } else append("Rodzic")
-                append(" włączył(a) dla Ciebie wyciszanie telefonu w czasie lekcji, według Twojego planu.")
+                append(
+                    if (SilenceScheduler.requestedForSchool(context)) " włączył(a) dla Ciebie wyciszanie telefonu w czasie lekcji, według Twojego planu."
+                    else " chce móc wyciszać Twój telefon z AMBiFy.",
+                )
             },
             fontSize = 14.sp, lineHeight = 20.sp, color = Luxury.TextMuted,
         )

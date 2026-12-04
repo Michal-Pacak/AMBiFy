@@ -49,6 +49,10 @@ import pl.ambif.ambify.shared.SilencePhone
 import pl.ambif.ambify.shared.SilenceReport
 import pl.ambif.ambify.shared.Student
 import pl.ambif.ambify.shared.StudentSilence
+import pl.ambif.ambify.shared.MySilence
+import pl.ambif.ambify.shared.OverrideKind
+import pl.ambif.ambify.shared.SilenceCommand
+import pl.ambif.ambify.shared.SilenceOverride
 import pl.ambif.ambify.server.accounts.Sessions
 import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.less
@@ -77,6 +81,8 @@ class TimetableService(
     private val diaries: Map<DiaryKind, SchoolDiary> = mapOf(DiaryKind.VULCAN to EduVulcan()),
     private val clock: () -> Long = System::currentTimeMillis,
     private val today: () -> LocalDate = LocalDate::now,
+    /** 0.7.11: wakes a user's phones (push), after a parent's command. */
+    private val wake: (userId: String) -> Unit = {},
 ) {
     private val log = LoggerFactory.getLogger(TimetableService::class.java)
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
@@ -386,9 +392,12 @@ class TimetableService(
                         .where { (SilenceOffs.sessionId eq phone[SilencePhones.sessionId]) and (SilenceOffs.offAt greaterEq weekAgo) }
                         .orderBy(SilenceOffs.offAt, org.jetbrains.exposed.v1.core.SortOrder.DESC)
                         .map { SilenceOff(it[SilenceOffs.offAt], it[SilenceOffs.onAt], it[SilenceOffs.untilAt]) }
-                    SilencePhone(phone[Sessions.deviceName], phone[SilencePhones.allowed], phone[SilencePhones.seenAt], offs, phone[SilencePhones.quiet])
+                    SilencePhone(
+                        phone[Sessions.deviceName], phone[SilencePhones.allowed], phone[SilencePhones.seenAt], offs,
+                        phone[SilencePhones.quiet], phone[SilencePhones.appliedAt],
+                    )
                 }
-            StudentSilence(student.id, phones)
+            StudentSilence(student.id, phones, overrideOf(student.memberId!!))
         }
     }
 
@@ -399,6 +408,7 @@ class TimetableService(
             val updated = SilencePhones.update({ SilencePhones.sessionId eq session.sessionId }) {
                 it[allowed] = report.allowed
                 it[quiet] = report.quiet
+                it[appliedAt] = report.appliedAt
                 it[seenAt] = now
             }
             if (updated == 0) SilencePhones.insert {
@@ -406,6 +416,7 @@ class TimetableService(
                 it[userId] = session.userId
                 it[allowed] = report.allowed
                 it[quiet] = report.quiet
+                it[appliedAt] = report.appliedAt
                 it[seenAt] = now
             }
             for (off in report.offs.take(50)) {
@@ -425,6 +436,45 @@ class TimetableService(
             SilenceOffs.deleteWhere { offAt less monthAgo }
         }
     }
+
+    /**
+     * 0.7.11: a parent silences a student's phones (until a time, or until given back) or gives them their sound back.
+     * The same right as switching the school silence; the student needs an account. The phones are woken by push.
+     */
+    fun command(session: UserSession, command: SilenceCommand): List<StudentSilence> {
+        val memberId = transaction(database) {
+            val membership = accounts.requireAction(session, Action.TIMETABLE_LINK_VULCAN)
+            val row = Students.selectAll().where { (Students.id eq command.studentId) and (Students.organizationId eq membership.organizationId) }
+                .singleOrNull() ?: throw ApiException(HttpStatusCode.NotFound, "not_found", "Nie znaleziono.")
+            val memberId = row[Students.memberId]
+                ?: throw ApiException(HttpStatusCode.BadRequest, "no_account", "Najpierw przypisz uczniowi konto AMBiFy.")
+            val now = clock()
+            val asked = command.until
+            if (command.quiet && asked != null && asked <= now) {
+                throw ApiException(HttpStatusCode.BadRequest, "bad_time", "Wybierz godzinę w przyszłości.")
+            }
+            val kind = if (command.quiet) OverrideKind.QUIET else OverrideKind.LOUD
+            val until = if (command.quiet) command.until else null
+            val by = membership.user[Users.name]
+            val updated = SilenceOverrides.update({ SilenceOverrides.userId eq memberId }) {
+                it[SilenceOverrides.kind] = kind.name; it[at] = now; it[untilAt] = until; it[byName] = by
+            }
+            if (updated == 0) SilenceOverrides.insert {
+                it[userId] = memberId; it[SilenceOverrides.kind] = kind.name; it[at] = now; it[untilAt] = until; it[byName] = by
+            }
+            memberId
+        }
+        wake(memberId)
+        return silence(session)
+    }
+
+    /** 0.7.11: what the parents set for the caller's own phones (asked after a push and at every start). */
+    fun mine(session: UserSession): MySilence = transaction(database) { MySilence(overrideOf(session.userId)) }
+
+    private fun overrideOf(userId: String): SilenceOverride? =
+        SilenceOverrides.selectAll().where { SilenceOverrides.userId eq userId }.singleOrNull()?.let {
+            SilenceOverride(OverrideKind.valueOf(it[SilenceOverrides.kind]), it[SilenceOverrides.at], it[SilenceOverrides.untilAt], it[SilenceOverrides.byName])
+        }
 
     /** AMBiFy TEST: the timetable granted to the test Owner's community; the lessons come from connecting eduVulcan. */
     fun seedDemo(owner: UserSession) {

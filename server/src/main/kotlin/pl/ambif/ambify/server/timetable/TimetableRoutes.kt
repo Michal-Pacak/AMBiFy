@@ -42,6 +42,8 @@ fun Route.timetableRoutes(service: TimetableService) {
             call.respond(service.setSilence(call.session(), call.parameters["id"]!!, call.receive<SilenceSwitch>().enabled))
         }
         get(TimetablePaths.SILENCE) { call.respond(service.silence(call.session())) }
+        post(TimetablePaths.SILENCE_COMMAND) { call.respond(service.command(call.session(), call.receive<pl.ambif.ambify.shared.SilenceCommand>())) }
+        get(TimetablePaths.SILENCE_MINE) { call.respond(service.mine(call.session())) }
         post(TimetablePaths.SILENCE) {
             service.reportSilence(call.session(), call.receive<SilenceReport>())
             call.respond(HttpStatusCode.NoContent)

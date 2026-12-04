@@ -403,7 +403,7 @@ private suspend fun loadTimetable(api: ServerApi, context: Context, communityId:
             offlineSince = minOf(offlineSince ?: saved.savedAt, saved.savedAt)
         }
     }
-    val silence = if (parent && offlineSince == null && weeks.any { w -> w.students.any { it.silent } }) {
+    val silence = if (parent && offlineSince == null && weeks.any { w -> w.students.any { it.memberId != null } }) {
         runCatching { api.silence() }.getOrNull()
     } else null
     return TimetableData(weeks, offlineSince, silence)

@@ -14,3 +14,6 @@
 .cxx
 local.properties
 __pycache__/
+
+# Firebase (0.7.11): nie do publicznego repo; kopia w /mnt/nas/Backup/serverek/klucze
+app/google-services.json
