@@ -38,7 +38,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
@@ -539,11 +541,20 @@ fun ModuleAttentionCard(module: ModuleId, onShow: (AttentionLink) -> Unit, onSho
     LaunchedEffect(module) { AttentionStore.refresh(api) }
     val items = state?.items.orEmpty().filter { it.module == module }
     if (items.isEmpty()) return
-    val prefs = remember { context.getSharedPreferences("attention", Context.MODE_PRIVATE) }
-    var folded by remember(module) { mutableStateOf(prefs.getBoolean("card_folded_${module.name}", false)) }
+    // Michał 05.12: folded every time the module opens (on the S24 the open card filled the screen), and while
+    // folded it pulses gently so it is not missed. A tap opens it.
+    var folded by remember(module) { mutableStateOf(true) }
     var busy by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
-    fun fold() { folded = !folded; prefs.edit { putBoolean("card_folded_${module.name}", folded) } }
+    fun fold() { folded = !folded }
+    val pulse by androidx.compose.animation.core.rememberInfiniteTransition(label = "attention").animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(1100, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            androidx.compose.animation.core.RepeatMode.Reverse,
+        ),
+        label = "pulse",
+    )
     fun run(block: suspend () -> Unit) {
         if (busy) return
         busy = true
@@ -554,8 +565,17 @@ fun ModuleAttentionCard(module: ModuleId, onShow: (AttentionLink) -> Unit, onSho
         }
     }
     LuxuryCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp), spacing = 0.dp) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable(onClick = ::fold), verticalAlignment = Alignment.CenterVertically) {
-            LuxurySectionTitle("DO ZATWIERDZENIA · ${items.size}", modifier = Modifier.weight(1f))
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp))
+                .then(if (folded) Modifier.background(Luxury.GoldText.copy(alpha = 0.04f + 0.14f * pulse)) else Modifier)
+                .clickable(onClickLabel = if (folded) "Rozwiń" else "Zwiń", onClick = ::fold)
+                .padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            LuxurySectionTitle(
+                "DO ZATWIERDZENIA · ${items.size}",
+                modifier = Modifier.weight(1f).graphicsLayer { alpha = if (folded) 0.65f + 0.35f * pulse else 1f },
+            )
             Icon(if (folded) AppIcons.ExpandMore else AppIcons.Up, contentDescription = if (folded) "Rozwiń" else "Zwiń", tint = Luxury.GoldText)
         }
         if (folded) return@LuxuryCard
