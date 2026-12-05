@@ -356,27 +356,27 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
 - **Zgłoszenie (oryginał):** z aplikacji PROD (Michał, Samsung SM-S928B, Android 17, wersja 0.7.11, ekran „Ustawienia planu”, 04.12 15:39, 1 zrzut, id 5f1874bd):
   > czenu filip ma taka malabikonke dzwiekow?
 - **Zgłoszony:** 04.12.2026
-- **Status:** otwarty (numer w panelu PROD jeszcze nienadany — zgłoszenie „SENT”)
-- **Analiza:** do zrobienia (zrzut z PROD).
+- **Status:** naprawiony w 0.8.0 (TEST 0.7.139): przyciski uczniów w FlowRow — zawijają się do drugiej linii — Michał zaakceptował propozycję 05.12.
+- **Analiza (05.12, po doprecyzowaniu Michała: „telefon normalny, głośniczek miniaturowy”, teraz OK):** rząd przycisków uczniów (TimetableScreen, StudentChips) jest jednym `Row` bez zawijania; S24 przy gęstości 510 = ~340 dp, kolejność Bartosz, Filip + szeroka czcionka nagłówków dawnego motywu → przycisk Filipa dostaje resztę miejsca, ostatni element (głośnik 20 dp) się proporcjonalnie zmniejsza. Teraz OK, bo złoty motyw ma węższą czcionkę. Propozycja: przyciski zawijają się do drugiej linii (FlowRow). Zrzut S10+ jak S24: `docs/images/bledy/B-031b.png`. Czeka na zgodę (bledy-080.md).
 
 ## B-032 · Ustawienia planu: tydzień się nie mieści (niedziela)
 - **Zgłoszenie (oryginał):** z aplikacji PROD (Michał, Samsung SM-S928B, Android 17, wersja 0.7.12, ekran „Ustawienia planu”, 04.12 16:00, 1 zrzut, id 2bd01dab):
   > tydzuen sie nie zmiescil. xobacz niedziele
 - **Zgłoszony:** 04.12.2026
-- **Status:** otwarty (numer w panelu PROD jeszcze nienadany)
-- **Analiza:** do zrobienia — prawdopodobnie wybór dni pn–nd w formularzu harmonogramu ciszy (0.7.12) za szeroki.
+- **Status:** naprawiony w 0.8.0 (TEST 0.7.139): kółka dni dzielą szerokość (max 38 dp); po: `docs/images/bledy/B-032-po.png` — Michał zaakceptował propozycję 05.12.
+- **Analiza (05.12):** ScheduleUi.kt — 7 kółek po 38 dp + odstępy 6 dp = 302 dp; przy gęstości 510 karta węższa, „Nd” ściśnięte. Zrzut `docs/images/bledy/B-032.jpg`. Propozycja: kółka dzielą szerokość po równo (max 38 dp). Czeka na zgodę (bledy-080.md).
 
 ## B-033 · Harmonogram ciszy: brak jednorazowej daty
 - **Zgłoszenie (oryginał):** z aplikacji PROD (Google octopus = Chromebook, wersja 0.7.12, ekran „Ustawienia planu”, 04.12 23:02, id 17dc024e):
   > Brakuje opcji daty - np jednorazowe ustawienie na 28 nastepnego roku
 - **Zgłoszony:** 04.12.2026
-- **Status:** otwarty (raczej pomysł niż błąd; numer w panelu PROD nienadany)
-- **Analiza:** do zrobienia — harmonogram dziś tylko wg dni tygodnia; brak trybu „jednorazowo w dniu…”.
+- **Status:** zaakceptowana propozycja (05.12) — najpierw makieta (plansza 15b), potem kod w 0.8.0 — Michał zaakceptował propozycję 05.12.
+- **Analiza (05.12):** nowa funkcja; zrzut `docs/images/bledy/B-033.jpg`. Propozycja: „Powtarzaj: Co tydzień / Jednorazowo” + pole „Dzień”, po dniu wpis „minął”; zmiana serwera; najpierw makieta (plansza 15b). Czeka na zgodę (bledy-080.md).
 
 ## B-034 · Pulpit: nazwa kręgu łamie się w środku słowa przy powiększonym ekranie
 - **Zgłoszenie (oryginał):** znalezione przez Claude przy teście 16b (05.12, S10+ ustawiony jak S24 Michała: `wm density 510`); Michał: „dopisz to jako błąd do 0.8.0”. Zrzut `docs/images/bledy/B-034.jpg`.
 - **Zgłoszony:** 05.12.2026
-- **Status:** otwarty (do 0.8.0)
+- **Status:** naprawiony w 0.8.0 (TEST 0.7.139): 20 → 16 sp, potem 1 linia z „…”; po: `docs/images/bledy/B-034-po.png` — Michał zaakceptował propozycję 05.12.
 - **Co się dzieje:** w nagłówku Pulpitu „Społeczność testowa” wychodzi jako „Społecz / ność te…” — słowo pocięte, a potem i tak „…”.
 - **Przyczyna:** `features/home/HomeHeader.kt` (B-010) zmniejsza nazwę 28 → 20 sp, aż każde słowo zmieści się w linii. Przy powiększonym rozmiarze wyświetlacza (ok. 340 dp szerokości) obok logo, strzałki, dzwonka i „?” zostaje tak mało miejsca, że „Społeczność” nie mieści się nawet przy 20 sp — pętla kończy na minimum, a `Text` łamie słowo.
 - **Propozycja naprawy (do akceptacji):** gdy przy 20 sp któreś słowo się nie mieści, schodzić dalej do 16 sp; jeśli nadal nie — nazwa w jednej linii z „…” na końcu (bez łamania w środku słowa). Najpierw zrzut przed/po do akceptacji.

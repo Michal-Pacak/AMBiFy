@@ -75,6 +75,8 @@ internal fun HomeHeader(userName: String, communityName: String, circle: CircleA
         Column(modifier = Modifier.weight(1f)) {
             val headingFont = pl.ambif.ambify.ui.theme.Luxury.HeadingFont
             val minTitle = capped(20f)
+            // B-034: below 20 sp only when a word does not fit at all (zoomed display), down to 16 sp; then one line with "…".
+            val lastTitle = capped(16f)
             val measurer = rememberTextMeasurer()
             val baseStyle = androidx.compose.material3.LocalTextStyle.current
             val density = LocalDensity.current
@@ -82,6 +84,12 @@ internal fun HomeHeader(userName: String, communityName: String, circle: CircleA
             // B-010: shrink 28 → 20 sp until every word fits on a line and the name fits in 2 lines; only then "…".
             val room = with(density) { (maxWidth - if (switchable) 26.dp else 0.dp).roundToPx() }.coerceAtLeast(1)
             val fitted = remember(communityName, room, title, minTitle, baseStyle) {
+                fun wordsFit(size: TextUnit): Boolean {
+                    val style = baseStyle.merge(TextStyle(fontSize = size, lineHeight = (size.value * 1.15f).sp, fontWeight = FontWeight.SemiBold, fontFamily = headingFont))
+                    return communityName.split(' ').filter { it.isNotBlank() }.all { word ->
+                        measurer.measure(word, style, softWrap = false, maxLines = 1).size.width <= room
+                    }
+                }
                 fun fits(size: TextUnit): Boolean {
                     // B-010 (2nd try): measure with the theme's style (its letter spacing), like the Text below.
                     val style = baseStyle.merge(TextStyle(fontSize = size, lineHeight = (size.value * 1.15f).sp, fontWeight = FontWeight.SemiBold, fontFamily = headingFont))
@@ -94,10 +102,16 @@ internal fun HomeHeader(userName: String, communityName: String, circle: CircleA
                 }
                 var size = title.value
                 while (size > minTitle.value && !fits(size.sp)) size -= 1f
-                maxOf(size, minTitle.value).sp
+                size = maxOf(size, minTitle.value)
+                if (!wordsFit(size.sp)) {
+                    while (size > lastTitle.value && !wordsFit(size.sp)) size -= 1f
+                    size = maxOf(size, lastTitle.value)
+                }
+                size.sp to wordsFit(size.sp)
             }
             // Safety net: if the real layout still overflows, step down 1 sp at a time (never below the minimum).
-            var shown by remember(fitted) { mutableStateOf(fitted) }
+            val wholeWords = fitted.second
+            var shown by remember(fitted) { mutableStateOf(fitted.first) }
             Row(
                 modifier = Modifier.clip(RoundedCornerShape(8.dp))
                     .clickable(role = Role.Button, onClickLabel = if (switchable) "Zmień krąg" else "Kręgi", onClick = onCommunity)
@@ -108,8 +122,8 @@ internal fun HomeHeader(userName: String, communityName: String, circle: CircleA
                 Text(
                     communityName, fontSize = shown, lineHeight = (shown.value * 1.15f).sp, fontWeight = FontWeight.SemiBold,
                     fontFamily = headingFont,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
-                    onTextLayout = { if (it.hasVisualOverflow && shown.value > minTitle.value) shown = (shown.value - 1f).sp },
+                    maxLines = if (wholeWords) 2 else 1, softWrap = wholeWords, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+                    onTextLayout = { if (wholeWords && it.hasVisualOverflow && shown.value > minTitle.value) shown = (shown.value - 1f).sp },
                 )
                 if (switchable) Icon(AppIcons.ExpandMore, contentDescription = null, tint = Luxury.GoldText, modifier = Modifier.size(22.dp))
             }

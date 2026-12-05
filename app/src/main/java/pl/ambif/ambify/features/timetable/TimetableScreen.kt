@@ -418,7 +418,8 @@ private fun StudentTabs(
     onPhone: (Student) -> Unit = {},
     onPick: (String) -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // B-031: a chip that does not fit goes to the next line — in one Row the last one was squeezed (the speaker shrank).
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         students.forEach { student ->
             val on = student.id == selected
             Row(

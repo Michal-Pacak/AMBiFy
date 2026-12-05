@@ -199,11 +199,14 @@ internal fun ScheduleFormScreen(
                 }
                 if (tried && from == to) FieldError("Godzina końca musi być inna niż początku.")
                 Text("Dni", fontSize = 12.sp, color = Luxury.TextMuted)
+                // B-032: the 7 circles share the card's width (at most 38 dp) — on a zoomed S24 "Nd" was squeezed.
+                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val circle = minOf(38.dp, (maxWidth - 6.dp * 6) / 7)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     (1..7).forEach { day ->
                         val on = day in days
                         Box(
-                            modifier = Modifier.size(38.dp).clip(CircleShape)
+                            modifier = Modifier.size(circle).clip(CircleShape)
                                 .border(1.dp, if (on) Luxury.GoldLink else if (tried && days.isEmpty()) MessageKind.ERROR.color else Luxury.Outline, CircleShape)
                                 .then(if (on) Modifier.background(Luxury.GoldBase.copy(alpha = 0.16f)) else Modifier)
                                 .clickable(role = Role.Checkbox) { days = if (on) days - day else (days + day).sorted() },
@@ -212,6 +215,7 @@ internal fun ScheduleFormScreen(
                             Text(DayLetters[day - 1], fontSize = 12.sp, color = if (on) Luxury.GoldLight else Luxury.TextMuted, fontWeight = if (on) FontWeight.Medium else FontWeight.Normal)
                         }
                     }
+                }
                 }
                 if (tried && days.isEmpty()) FieldError("Wybierz co najmniej jeden dzień.")
                 Text(
