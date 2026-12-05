@@ -504,11 +504,16 @@ class TimetableService(
                 request.from !in 0 until 24 * 60 || request.to !in 0 until 24 * 60 ->
                     throw ApiException(HttpStatusCode.BadRequest, "bad_time", "Wybierz godzinę.")
                 request.from == request.to -> throw ApiException(HttpStatusCode.BadRequest, "bad_time", "Godzina końca musi być inna niż początku.")
-                request.days.none { it in 1..7 } -> throw ApiException(HttpStatusCode.BadRequest, "bad_days", "Wybierz co najmniej jeden dzień.")
+                request.date == null && request.days.none { it in 1..7 } ->
+                    throw ApiException(HttpStatusCode.BadRequest, "bad_days", "Wybierz co najmniej jeden dzień.")
+                request.date != null && runCatching { LocalDate.parse(request.date) }.isFailure ->
+                    throw ApiException(HttpStatusCode.BadRequest, "bad_date", "Wybierz dzień.")
             }
             request.pausedUntil?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
                 ?: request.pausedUntil?.let { throw ApiException(HttpStatusCode.BadRequest, "bad_date", "Zła data.") }
-            val days = request.days.filter { it in 1..7 }.distinct().sorted().joinToString(",")
+            val days = if (request.date != null) "" else request.days.filter { it in 1..7 }.distinct().sorted().joinToString(",")
+            // One-time: nothing to pause.
+            val paused = if (request.date != null) null else request.pausedUntil
             val by = membership.user[Users.name]
             if (id == null) {
                 val count = SilenceScheduleRows.selectAll().where { SilenceScheduleRows.studentId eq request.studentId }.count()
@@ -524,9 +529,10 @@ class TimetableService(
                     it[toMin] = request.to
                     it[SilenceScheduleRows.days] = days
                     it[enabled] = request.enabled
-                    it[pausedUntil] = request.pausedUntil
+                    it[pausedUntil] = paused
                     it[byName] = by
                     it[createdAt] = clock()
+                    it[onDate] = request.date
                 }
             } else {
                 val updated = SilenceScheduleRows.update({
@@ -538,8 +544,9 @@ class TimetableService(
                     it[toMin] = request.to
                     it[SilenceScheduleRows.days] = days
                     it[enabled] = request.enabled
-                    it[pausedUntil] = request.pausedUntil
+                    it[pausedUntil] = paused
                     it[byName] = by
+                    it[onDate] = request.date
                 }
                 if (updated == 0) throw ApiException(HttpStatusCode.NotFound, "not_found", "Nie znaleziono.")
             }
@@ -572,6 +579,7 @@ class TimetableService(
                     it[SilenceScheduleRows.fromMin], it[SilenceScheduleRows.toMin],
                     it[SilenceScheduleRows.days].split(",").mapNotNull(String::toIntOrNull),
                     it[SilenceScheduleRows.enabled], it[SilenceScheduleRows.pausedUntil], it[SilenceScheduleRows.byName],
+                    it[SilenceScheduleRows.onDate],
                 )
             }
 

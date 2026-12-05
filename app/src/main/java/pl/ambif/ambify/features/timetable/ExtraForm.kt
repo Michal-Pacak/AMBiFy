@@ -435,8 +435,16 @@ internal fun LinkRow(title: String, value: String, onClick: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun DateDialog(date: LocalDate, onDismiss: () -> Unit, onPick: (LocalDate) -> Unit) {
-    val state = rememberDatePickerState(initialSelectedDateMillis = date.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli())
+internal fun DateDialog(date: LocalDate, onDismiss: () -> Unit, notBefore: LocalDate? = null, onPick: (LocalDate) -> Unit) {
+    // B-033: days before [notBefore] cannot be picked (greyed in the calendar).
+    val first = notBefore?.atStartOfDay()?.toInstant(ZoneOffset.UTC)?.toEpochMilli()
+    val state = rememberDatePickerState(
+        initialSelectedDateMillis = date.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli(),
+        selectableDates = object : androidx.compose.material3.SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long) = first == null || utcTimeMillis >= first
+            override fun isSelectableYear(year: Int) = notBefore == null || year >= notBefore.year
+        },
+    )
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {

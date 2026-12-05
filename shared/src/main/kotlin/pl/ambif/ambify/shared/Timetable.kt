@@ -312,6 +312,7 @@ data class StudentSilence(
  * 0.7.12: a silence schedule of a student's phones — [from] to [to] in minutes of the day (past midnight when [to] is
  * earlier), on [days] (1 = Monday … 7 = Sunday; the day it starts). [enabled]: the switch. [pausedUntil]: an ISO date —
  * the periods starting on or before it are skipped ([SilenceSchedules.FOREVER]: until resumed). [by]: who set it.
+ * 0.8.0 (B-033, plansza 15b): [date] — an ISO date: a one-time schedule, only on that day ([days] do not count).
  */
 @Serializable
 data class SilenceSchedule(
@@ -324,7 +325,11 @@ data class SilenceSchedule(
     val enabled: Boolean = true,
     val pausedUntil: String? = null,
     val by: String = "",
-)
+    val date: String? = null,
+) {
+    /** A one-time schedule whose day is over (its period may still run past midnight into today). */
+    fun over(today: LocalDate): Boolean = date != null && date < (if (to < from) today.minusDays(1) else today).toString()
+}
 
 @Serializable
 data class SilenceScheduleRequest(
@@ -335,6 +340,8 @@ data class SilenceScheduleRequest(
     val days: List<Int>,
     val enabled: Boolean = true,
     val pausedUntil: String? = null,
+    /** 0.8.0: a one-time schedule on this ISO date; null = weekly on [days]. */
+    val date: String? = null,
 )
 
 /** One period of a schedule: local start and end. */
@@ -351,8 +358,13 @@ object SilenceSchedules {
         var day = first
         while (!day.isAfter(last)) {
             for (schedule in schedules) {
-                if (!schedule.enabled || day.dayOfWeek.value !in schedule.days) continue
-                if (schedule.pausedUntil != null && day.toString() <= schedule.pausedUntil) continue
+                if (!schedule.enabled) continue
+                if (schedule.date != null) {
+                    if (day.toString() != schedule.date) continue
+                } else {
+                    if (day.dayOfWeek.value !in schedule.days) continue
+                    if (schedule.pausedUntil != null && day.toString() <= schedule.pausedUntil) continue
+                }
                 val start = day.atStartOfDay().plusMinutes(schedule.from.toLong())
                 val end = (if (schedule.to > schedule.from) day else day.plusDays(1)).atStartOfDay().plusMinutes(schedule.to.toLong())
                 out += SchedulePeriod(schedule, start, end)

@@ -209,6 +209,13 @@ object Help {
                 s("Stuknij „Zapisz”. Przełącznik przy harmonogramie włącza go i wyłącza.", Mock.TOGGLE),
             ), intro = "Np. „Noc” 21:00–6:00 codziennie. Telefon liczy godziny sam, także bez internetu. Kilka naraz: telefon jest cichy, gdy działa którykolwiek. Uczeń może wyłączyć bieżący okres; zobaczysz to tutaj.",
                 who = "Ustawia: Owner albo Admin. Uczeń musi mieć konto AMBiFy."),
+            // 0.8.0 (B-033, plansza 15b): a one-time schedule.
+            HelpTopic("Harmonogram jednorazowy", listOf(
+                s("Stuknij „+ Dodaj harmonogram”, wpisz nazwę i godziny.", Mock.TYPE, "Egzamin"),
+                s("W „Powtarzaj” wybierz „Jednorazowo”.", Mock.TAP, "Jednorazowo"),
+                s("Stuknij „Dzień”, wybierz datę w kalendarzu, potem „Zapisz”.", Mock.TAP, "Dzień"),
+            ), intro = "Cisza tylko w jednym dniu, np. egzamin albo wesele — także w przyszłym roku. Po tym dniu harmonogram jest szary z dopiskiem „minął”; usuń go albo zmień datę.",
+                who = "Ustawia: Owner albo Admin."),
             HelpTopic("Wstrzymanie na jakiś czas", listOf(
                 s("Stuknij harmonogram, potem „Wstrzymaj”.", Mock.TAP, "Wstrzymaj"),
                 s("Wybierz: Tylko dziś, Do dnia… albo Do odwołania.", Mock.CHECK),

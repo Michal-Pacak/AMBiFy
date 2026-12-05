@@ -32,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -78,32 +79,44 @@ internal fun SilenceSchedule.pauseText(today: LocalDate = LocalDate.now()): Stri
     }
 }
 
-/** "21:00–6:00 · codziennie" */
-internal fun SilenceSchedule.hoursText() = "${SilenceSchedules.clock(from)}–${SilenceSchedules.clock(to)} · ${SilenceSchedules.daysText(days)}"
+/** B-033: "cz 28.01", with the year when it is not this year ("cz 28.01.2027"). */
+internal fun onceDate(date: LocalDate, today: LocalDate = LocalDate.now()) =
+    shortDate(date) + if (date.year != today.year) ".${date.year}" else ""
+
+/** "21:00–6:00 · codziennie"; a one-time one: "8:00–12:00 · cz 28.01.2027". */
+internal fun SilenceSchedule.hoursText() = "${SilenceSchedules.clock(from)}–${SilenceSchedules.clock(to)} · " +
+    (date?.let { onceDate(LocalDate.parse(it)) } ?: SilenceSchedules.daysText(days))
+
+/** B-033 (plansza 15b): weekly ones first (in the order added), then one-time ones from the nearest day, then the past ones. */
+internal fun List<SilenceSchedule>.ordered(today: LocalDate = LocalDate.now()): List<SilenceSchedule> =
+    sortedWith(compareBy<SilenceSchedule>({ if (it.date == null) 0 else if (it.over(today)) 2 else 1 }, { it.date ?: "" }))
 
 private fun SilenceSchedule.request(pausedUntil: String? = this.pausedUntil, enabled: Boolean = this.enabled) =
-    SilenceScheduleRequest(studentId, name, from, to, days, enabled, pausedUntil)
+    SilenceScheduleRequest(studentId, name, from, to, days, enabled, pausedUntil, date)
 
 /** One schedule in the "Wyciszanie telefonu" card: a tap edits it, the switch turns it on or off for good. */
 @Composable
 internal fun ScheduleRow(schedule: SilenceSchedule, enabled: Boolean, onEdit: () -> Unit, onSwitch: (Boolean) -> Unit) {
     val pause = schedule.pauseText()
+    // B-033: a one-time one after its day — grey, "minął"; the phone skips it, a tap still edits it (a new day).
+    val over = schedule.over(LocalDate.now())
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(10.dp)).clickable(enabled = enabled, onClick = onEdit),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(10.dp)).clickable(enabled = enabled, onClick = onEdit)
+            .then(if (over) Modifier.alpha(0.5f) else Modifier),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(schedule.name, fontSize = 15.sp)
             Text(
-                schedule.hoursText() + (pause?.takeIf { schedule.enabled }?.let { " · $it" } ?: ""),
+                schedule.hoursText() + (if (over) " · minął" else "") + (pause?.takeIf { schedule.enabled }?.let { " · $it" } ?: ""),
                 fontSize = 12.sp,
                 color = if (pause != null && schedule.enabled) MessageKind.WARNING.color else Luxury.TextMuted,
             )
         }
         androidx.compose.material3.Switch(
             checked = schedule.enabled,
-            enabled = enabled,
+            enabled = enabled && !over,
             onCheckedChange = onSwitch,
             colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = Luxury.GoldButton, checkedThumbColor = Luxury.OnGold),
         )
@@ -136,6 +149,10 @@ internal fun ScheduleFormScreen(
     var to by rememberSaveable { mutableStateOf(schedule?.to ?: if (template) 6 * 60 else 18 * 60) }
     var days by rememberSaveable { mutableStateOf(schedule?.days ?: if (template) (1..7).toList() else (1..5).toList()) }
     var paused by rememberSaveable { mutableStateOf(schedule?.pausedUntil) }
+    // B-033 (plansza 15b): "Powtarzaj: Co tydzień / Jednorazowo" — a one-time one has a day instead of the days.
+    var once by rememberSaveable { mutableStateOf(schedule?.date != null) }
+    var date by rememberSaveable { mutableStateOf(schedule?.date) }
+    var datePicking by remember { mutableStateOf(false) }
     var tried by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
@@ -163,9 +180,12 @@ internal fun ScheduleFormScreen(
         tried = true
         when {
             name.isBlank() -> return run { nameFocus.requestFocus() }
-            from == to || days.isEmpty() -> return
+            from == to -> return
+            once && date == null -> return
+            !once && days.isEmpty() -> return
         }
-        val request = SilenceScheduleRequest(student.id, name.trim(), from, to, days, schedule?.enabled ?: true, paused)
+        val request = if (once) SilenceScheduleRequest(student.id, name.trim(), from, to, emptyList(), schedule?.enabled ?: true, null, date)
+        else SilenceScheduleRequest(student.id, name.trim(), from, to, days, schedule?.enabled ?: true, paused)
         send {
             if (schedule == null) api.addSchedule(request) to "Dodano harmonogram „${request.name}”."
             else api.saveSchedule(schedule.id, request) to "Zapisano „${request.name}”."
@@ -198,6 +218,17 @@ internal fun ScheduleFormScreen(
                     }
                 }
                 if (tried && from == to) FieldError("Godzina końca musi być inna niż początku.")
+                Text("Powtarzaj", fontSize = 12.sp, color = Luxury.TextMuted)
+                RepeatSwitch(once) { once = it }
+                if (once) {
+                    Text("Dzień", fontSize = 12.sp, color = Luxury.TextMuted)
+                    DateField(date?.let { onceDate(LocalDate.parse(it)) } ?: "Wybierz dzień", date == null, tried && date == null) { datePicking = true }
+                    if (tried && date == null) FieldError("Wybierz dzień.")
+                    Text(
+                        "Telefon ${firstName.ifBlank { "ucznia" }} milknie całkowicie tylko tego dnia, w tych godzinach. Może sam włączyć dźwięk — zobaczysz to.",
+                        fontSize = 12.sp, lineHeight = 16.sp, color = Luxury.TextMuted,
+                    )
+                } else {
                 Text("Dni", fontSize = 12.sp, color = Luxury.TextMuted)
                 // B-032: the 7 circles share the card's width (at most 38 dp) — on a zoomed S24 "Nd" was squeezed.
                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -223,7 +254,8 @@ internal fun ScheduleFormScreen(
                     else "Telefon ${firstName.ifBlank { "ucznia" }} milknie całkowicie w tych godzinach. Może sam włączyć dźwięk — zobaczysz to.",
                     fontSize = 12.sp, lineHeight = 16.sp, color = Luxury.TextMuted,
                 )
-                if (schedule != null) {
+                }
+                if (schedule != null && !once) {
                     LuxuryDivider()
                     val pausedNow = schedule.copy(pausedUntil = paused).pauseText()
                     Row(
@@ -255,6 +287,12 @@ internal fun ScheduleFormScreen(
         "from" -> TimeDialog("Od", LocalTime.of(from / 60, from % 60), { picker = null }) { from = it.hour * 60 + it.minute }
         "to" -> TimeDialog("Do", LocalTime.of(to / 60, to % 60), { picker = null }) { to = it.hour * 60 + it.minute }
     }
+    if (datePicking) {
+        val today = LocalDate.now()
+        DateDialog(date?.let { LocalDate.parse(it) } ?: today, onDismiss = { datePicking = false }, notBefore = today) { picked ->
+            if (!picked.isBefore(today)) date = picked.toString()
+        }
+    }
     if (pausing && schedule != null) {
         PauseDialog(schedule.copy(name = name.ifBlank { schedule.name }), firstName, paused, onDismiss = { pausing = false }) { until ->
             pausing = false
@@ -266,7 +304,11 @@ internal fun ScheduleFormScreen(
     if (deleting && schedule != null) {
         LuxuryPopup(onDismiss = { deleting = false }) {
             Text("Usunąć „${schedule.name}”?", fontSize = 20.sp, fontFamily = Luxury.HeadingFont, fontWeight = FontWeight.Medium)
-            Text("Telefon ${firstName} przestanie się wyciszać według tego harmonogramu. Żeby przerwać go tylko na jakiś czas, użyj „Wstrzymaj”.", fontSize = 14.sp, lineHeight = 20.sp, color = Luxury.TextMuted)
+            Text(
+                if (schedule.date != null) "Telefon ${firstName} nie wyciszy się według tego harmonogramu."
+                else "Telefon ${firstName} przestanie się wyciszać według tego harmonogramu. Żeby przerwać go tylko na jakiś czas, użyj „Wstrzymaj”.",
+                fontSize = 14.sp, lineHeight = 20.sp, color = Luxury.TextMuted,
+            )
             PopupButtons {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AppButton("Anuluj", ButtonRole.NORMAL, Modifier.weight(1f)) { deleting = false }
@@ -277,6 +319,40 @@ internal fun ScheduleFormScreen(
                 }
             }
         }
+    }
+}
+
+/** B-033: "Co tydzień / Jednorazowo", in the style of the "Dzień / Tydzień" switch of the Plan lekcji. */
+@Composable
+private fun RepeatSwitch(once: Boolean, onPick: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(22.dp)).border(1.dp, Luxury.Faint, RoundedCornerShape(22.dp)).padding(3.dp),
+    ) {
+        listOf(false to "Co tydzień", true to "Jednorazowo").forEach { (value, label) ->
+            val on = value == once
+            Box(
+                modifier = Modifier.weight(1f).height(38.dp).clip(RoundedCornerShape(19.dp))
+                    .then(if (on) Modifier.background(Luxury.GoldFill) else Modifier)
+                    .clickable(role = Role.RadioButton) { onPick(value) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(label, fontSize = 14.sp, fontWeight = if (on) FontWeight.Medium else FontWeight.Normal, color = if (on) Luxury.OnGold else Luxury.TextMuted)
+            }
+        }
+    }
+}
+
+/** The one-time schedule's day: a tap opens the calendar. */
+@Composable
+private fun DateField(text: String, empty: Boolean, error: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(12.dp))
+            .border(1.dp, if (error) MessageKind.ERROR.color else Luxury.GoldBase, RoundedCornerShape(12.dp))
+            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text, fontSize = 18.sp, color = if (empty) Luxury.TextMuted else Luxury.Text, modifier = Modifier.weight(1f))
+        androidx.compose.material3.Icon(pl.ambif.ambify.ui.icons.AppIcons.Calendar, contentDescription = null, tint = Luxury.GoldText, modifier = Modifier.size(20.dp))
     }
 }
 

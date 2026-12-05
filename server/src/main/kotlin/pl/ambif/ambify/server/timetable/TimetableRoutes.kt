@@ -12,7 +12,9 @@ import io.ktor.server.routing.put
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import pl.ambif.ambify.server.accounts.apiLevel
 import pl.ambif.ambify.server.accounts.session
+import pl.ambif.ambify.shared.ApiLevels
 import pl.ambif.ambify.shared.DiaryConnectRequest
 import pl.ambif.ambify.shared.DiaryKind
 import pl.ambif.ambify.shared.ExtraActivityRequest
@@ -41,16 +43,16 @@ fun Route.timetableRoutes(service: TimetableService) {
         put("${TimetablePaths.STUDENTS}/{id}/silence") {
             call.respond(service.setSilence(call.session(), call.parameters["id"]!!, call.receive<SilenceSwitch>().enabled))
         }
-        get(TimetablePaths.SILENCE) { call.respond(service.silence(call.session())) }
-        post(TimetablePaths.SILENCE_COMMAND) { call.respond(service.command(call.session(), call.receive<pl.ambif.ambify.shared.SilenceCommand>())) }
-        get(TimetablePaths.SILENCE_MINE) { call.respond(service.mine(call.session())) }
+        get(TimetablePaths.SILENCE) { call.respond(ApiLevels.silence(call.apiLevel(), service.silence(call.session()))) }
+        post(TimetablePaths.SILENCE_COMMAND) { call.respond(ApiLevels.silence(call.apiLevel(), service.command(call.session(), call.receive<pl.ambif.ambify.shared.SilenceCommand>()))) }
+        get(TimetablePaths.SILENCE_MINE) { call.respond(ApiLevels.silence(call.apiLevel(), service.mine(call.session()))) }
         post(TimetablePaths.SILENCE_SCHEDULES) {
-            call.respond(service.saveSchedule(call.session(), null, call.receive<pl.ambif.ambify.shared.SilenceScheduleRequest>()))
+            call.respond(ApiLevels.silence(call.apiLevel(), service.saveSchedule(call.session(), null, call.receive<pl.ambif.ambify.shared.SilenceScheduleRequest>())))
         }
         put("${TimetablePaths.SILENCE_SCHEDULES}/{id}") {
-            call.respond(service.saveSchedule(call.session(), call.parameters["id"]!!, call.receive<pl.ambif.ambify.shared.SilenceScheduleRequest>()))
+            call.respond(ApiLevels.silence(call.apiLevel(), service.saveSchedule(call.session(), call.parameters["id"]!!, call.receive<pl.ambif.ambify.shared.SilenceScheduleRequest>())))
         }
-        delete("${TimetablePaths.SILENCE_SCHEDULES}/{id}") { call.respond(service.deleteSchedule(call.session(), call.parameters["id"]!!)) }
+        delete("${TimetablePaths.SILENCE_SCHEDULES}/{id}") { call.respond(ApiLevels.silence(call.apiLevel(), service.deleteSchedule(call.session(), call.parameters["id"]!!))) }
         post(TimetablePaths.SILENCE) {
             service.reportSilence(call.session(), call.receive<SilenceReport>())
             call.respond(HttpStatusCode.NoContent)

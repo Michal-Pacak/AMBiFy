@@ -338,6 +338,7 @@ class TimetableTest {
         assertEquals("bad_name", assertFailsWith<ApiException> { timetable.saveSchedule(owner, null, night.copy(name = " ")) }.code)
         assertEquals("bad_time", assertFailsWith<ApiException> { timetable.saveSchedule(owner, null, night.copy(to = 21 * 60)) }.code)
         assertEquals("bad_days", assertFailsWith<ApiException> { timetable.saveSchedule(owner, null, night.copy(days = emptyList())) }.code)
+        assertEquals("bad_date", assertFailsWith<ApiException> { timetable.saveSchedule(owner, null, night.copy(days = emptyList(), date = "28.01")) }.code)
 
         val saved = timetable.saveSchedule(owner, null, night).single().schedules.single()
         assertEquals("Noc", saved.name)
@@ -351,6 +352,15 @@ class TimetableTest {
         assertEquals("bad_date", assertFailsWith<ApiException> { timetable.saveSchedule(owner, saved.id, night.copy(pausedUntil = "jutro")) }.code)
         assertTrue(timetable.deleteSchedule(owner, saved.id).single().schedules.isEmpty())
         assertEquals(3, woken.size)
+
+        // B-033: a one-time schedule keeps its date, has no days and cannot be paused.
+        val once = timetable.saveSchedule(owner, null, night.copy(name = "Egzamin", days = emptyList(), date = "2027-01-28", pausedUntil = "2027-01-01"))
+            .single().schedules.single()
+        assertEquals("2027-01-28", once.date)
+        assertEquals(emptyList(), once.days)
+        assertEquals(null, once.pausedUntil)
+        assertEquals(listOf(once), timetable.mine(user).schedules)
+        timetable.deleteSchedule(owner, once.id)
 
         // The phone says why it is quiet.
         timetable.reportSilence(user, SilenceReport(allowed = true, quiet = true, why = "Noc", until = 42L))
@@ -371,6 +381,25 @@ class TimetableTest {
         assertTrue(SilenceSchedules.periods(listOf(night.copy(enabled = false)), monday, monday.plusDays(13)).isEmpty())
         assertEquals("pn–pt", SilenceSchedules.daysText(listOf(5, 4, 3, 2, 1)))
         assertEquals("21:00", SilenceSchedules.clock(21 * 60))
+    }
+
+    @Test
+    fun aOneTimeScheduleSilencesOnlyItsDayAndOlderAppsDoNotGetIt() {
+        // B-033: 28.01.2027 22:00–2:00 — one period, into the next day; the days of the week and the pause do not count.
+        val once = SilenceSchedule("o", "s", "Wesele", 22 * 60, 2 * 60, emptyList(), pausedUntil = SilenceSchedules.FOREVER, date = "2027-01-28")
+        val day = LocalDate.of(2027, 1, 28)
+        val periods = SilenceSchedules.periods(listOf(once), day.minusDays(10), day.plusDays(10))
+        assertEquals(listOf(day.atTime(22, 0)), periods.map { it.start })
+        assertEquals(day.plusDays(1).atTime(2, 0), periods.single().end)
+        assertTrue(SilenceSchedules.periods(listOf(once.copy(enabled = false)), day, day).isEmpty())
+        // "minął": not on its day nor the morning after (past midnight), yes two days later.
+        assertTrue(!once.over(day) && !once.over(day.plusDays(1)) && once.over(day.plusDays(2)))
+        assertTrue(once.copy(to = 23 * 60).over(day.plusDays(1)))
+
+        val weekly = once.copy(id = "w", date = null, days = listOf(5))
+        val list = listOf(pl.ambif.ambify.shared.StudentSilence("s", schedules = listOf(weekly, once)))
+        assertEquals(listOf("w"), pl.ambif.ambify.shared.ApiLevels.silence(2, list).single().schedules.map { it.id })
+        assertEquals(listOf("w", "o"), pl.ambif.ambify.shared.ApiLevels.silence(3, list).single().schedules.map { it.id })
     }
 
     @Test

@@ -229,7 +229,7 @@ internal fun SilenceCard(
                         )
                     }
                     SubTitle("HARMONOGRAMY")
-                    schedules.forEach { schedule ->
+                    schedules.ordered().forEach { schedule ->
                         ScheduleRow(schedule, enabled = busy == null, onEdit = { onSchedule(student, schedule) }) { onScheduleSwitch(schedule, it) }
                     }
                     if (silence != null && schedules.size < pl.ambif.ambify.shared.SilenceSchedules.MAX_PER_STUDENT) Text(

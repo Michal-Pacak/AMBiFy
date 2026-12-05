@@ -26,12 +26,21 @@ object ApiHeaders {
 object ApiLevels {
     /** 0.8.0: Kalendarz — Action.CALENDAR_CATEGORIES/REMIND_OTHERS/SCHOOL_DAYS, Feature.CALENDAR_REMINDERS. */
     const val CALENDAR = 2
-    const val CURRENT = CALENDAR
+    /** 0.8.0 (B-033): one-time silence schedules (SilenceSchedule.date) — older apps would run them every week. */
+    const val ONE_TIME_SILENCE = 3
+    const val CURRENT = ONE_TIME_SILENCE
 
     private val SINCE_CALENDAR_ACTIONS = setOf(Action.CALENDAR_CATEGORIES, Action.CALENDAR_REMIND_OTHERS, Action.CALENDAR_SCHOOL_DAYS)
 
     fun knows(level: Int, action: Action): Boolean = level >= CALENDAR || action !in SINCE_CALENDAR_ACTIONS
     fun knows(level: Int, feature: Feature): Boolean = level >= CALENDAR || feature != Feature.CALENDAR_REMINDERS
+
+    /** The schedules an app of [level] may get: without one-time ones below [ONE_TIME_SILENCE]. */
+    fun schedules(level: Int, schedules: List<SilenceSchedule>): List<SilenceSchedule> =
+        if (level >= ONE_TIME_SILENCE) schedules else schedules.filter { it.date == null }
+    fun silence(level: Int, list: List<StudentSilence>): List<StudentSilence> =
+        if (level >= ONE_TIME_SILENCE) list else list.map { it.copy(schedules = schedules(level, it.schedules)) }
+    fun silence(level: Int, mine: MySilence): MySilence = mine.copy(schedules = schedules(level, mine.schedules))
 }
 
 object HealthStatus {

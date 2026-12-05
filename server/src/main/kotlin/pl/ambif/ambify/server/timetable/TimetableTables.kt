@@ -124,5 +124,7 @@ object SilenceScheduleRows : Table("silence_schedules") {
     val pausedUntil = text("paused_until").nullable()
     val byName = text("by_name")
     val createdAt = long("created_at")
+    /** V024 (0.8.0, B-033): a one-time schedule's ISO date; null = weekly. */
+    val onDate = text("on_date").nullable()
     override val primaryKey = PrimaryKey(id)
 }
