@@ -380,3 +380,10 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
 - **Co się dzieje:** w nagłówku Pulpitu „Społeczność testowa” wychodzi jako „Społecz / ność te…” — słowo pocięte, a potem i tak „…”.
 - **Przyczyna:** `features/home/HomeHeader.kt` (B-010) zmniejsza nazwę 28 → 20 sp, aż każde słowo zmieści się w linii. Przy powiększonym rozmiarze wyświetlacza (ok. 340 dp szerokości) obok logo, strzałki, dzwonka i „?” zostaje tak mało miejsca, że „Społeczność” nie mieści się nawet przy 20 sp — pętla kończy na minimum, a `Text` łamie słowo.
 - **Propozycja naprawy (do akceptacji):** gdy przy 20 sp któreś słowo się nie mieści, schodzić dalej do 16 sp; jeśli nadal nie — nazwa w jednej linii z „…” na końcu (bez łamania w środku słowa). Najpierw zrzut przed/po do akceptacji.
+
+## B-035 · Widget Pogoda: „odczuwalna” styka się z „wiatr” przy powiększonym ekranie
+- **Zgłoszenie (oryginał):** znalezione przez Claude przy teście B-034 (05.12, S10+ ustawiony jak S24 Michała: `wm density 510`, czcionka 1,0); Michał: „dopisz”. Zrzut `docs/images/bledy/B-035.png`.
+- **Zgłoszony:** 05.12.2026
+- **Status:** otwarty (do 0.8.0)
+- **Co się dzieje:** w widgecie Pogoda (rozmiar duży) w wierszu pod temperaturą „odczuwalna −1°” i „wiatr 10 km/h” stoją bez odstępu: „odczuwalna −1°wiatr 10 km/h”. Przy większej czcionce „wiatr 10 km/h” łamie się na 3 linie.
+- **Analiza:** do zrobienia (opis + zrzut + propozycja do akceptacji).
