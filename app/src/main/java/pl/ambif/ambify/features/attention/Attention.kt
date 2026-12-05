@@ -547,14 +547,20 @@ fun ModuleAttentionCard(module: ModuleId, onShow: (AttentionLink) -> Unit, onSho
     var busy by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
     fun fold() { folded = !folded }
-    val pulse by androidx.compose.animation.core.rememberInfiniteTransition(label = "attention").animateFloat(
-        initialValue = 0f, targetValue = 1f,
-        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-            androidx.compose.animation.core.tween(1100, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-            androidx.compose.animation.core.RepeatMode.Reverse,
-        ),
-        label = "pulse",
-    )
+    // Michał 05.12: while folded, the frame blinks fast for 3 s after the screen opens, then pulses slowly.
+    val glow = remember(module) { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(module, folded) {
+        if (!folded) { glow.snapTo(0f); return@LaunchedEffect }
+        repeat(12) {  // 12 × 250 ms = 3 s
+            glow.animateTo(1f, androidx.compose.animation.core.tween(125))
+            glow.animateTo(0f, androidx.compose.animation.core.tween(125))
+        }
+        while (true) {
+            glow.animateTo(1f, androidx.compose.animation.core.tween(1100, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+            glow.animateTo(0f, androidx.compose.animation.core.tween(1100, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+        }
+    }
+    val pulse = glow.value
     fun run(block: suspend () -> Unit) {
         if (busy) return
         busy = true
@@ -564,17 +570,20 @@ fun ModuleAttentionCard(module: ModuleId, onShow: (AttentionLink) -> Unit, onSho
             } finally { busy = false }
         }
     }
-    LuxuryCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp), spacing = 0.dp) {
+    // Michał 05.12 (2nd round): only the frame pulses — a gold line over the card's own border, in its shape.
+    val frame = if (folded) Modifier.border(
+        (1 + 1.5f * pulse).dp, Luxury.GoldText.copy(alpha = 0.25f + 0.75f * pulse), pl.ambif.ambify.ui.theme.LuxuryCardShape,
+    ) else Modifier
+    LuxuryCard(modifier = frame, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp), spacing = 0.dp) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp))
-                .then(if (folded) Modifier.background(Luxury.GoldText.copy(alpha = 0.04f + 0.14f * pulse)) else Modifier)
                 .clickable(onClickLabel = if (folded) "Rozwiń" else "Zwiń", onClick = ::fold)
                 .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             LuxurySectionTitle(
                 "DO ZATWIERDZENIA · ${items.size}",
-                modifier = Modifier.weight(1f).graphicsLayer { alpha = if (folded) 0.65f + 0.35f * pulse else 1f },
+                modifier = Modifier.weight(1f),
             )
             Icon(if (folded) AppIcons.ExpandMore else AppIcons.Up, contentDescription = if (folded) "Rozwiń" else "Zwiń", tint = Luxury.GoldText)
         }
