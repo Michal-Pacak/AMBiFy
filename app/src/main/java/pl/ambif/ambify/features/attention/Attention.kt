@@ -583,7 +583,8 @@ fun ModuleAttentionCard(module: ModuleId, onShow: (AttentionLink) -> Unit, onSho
         ) {
             LuxurySectionTitle(
                 "DO ZATWIERDZENIA · ${items.size}",
-                modifier = Modifier.weight(1f),
+                // Michał 05.12: the title pulses opposite to the frame (frame bright = title dim).
+                modifier = Modifier.weight(1f).graphicsLayer { alpha = if (folded) 1f - 0.55f * pulse else 1f },
             )
             Icon(if (folded) AppIcons.ExpandMore else AppIcons.Up, contentDescription = if (folded) "Rozwiń" else "Zwiń", tint = Luxury.GoldText)
         }
