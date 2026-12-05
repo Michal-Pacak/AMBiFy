@@ -372,3 +372,11 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
 - **Zgłoszony:** 04.12.2026
 - **Status:** otwarty (raczej pomysł niż błąd; numer w panelu PROD nienadany)
 - **Analiza:** do zrobienia — harmonogram dziś tylko wg dni tygodnia; brak trybu „jednorazowo w dniu…”.
+
+## B-034 · Pulpit: nazwa kręgu łamie się w środku słowa przy powiększonym ekranie
+- **Zgłoszenie (oryginał):** znalezione przez Claude przy teście 16b (05.12, S10+ ustawiony jak S24 Michała: `wm density 510`); Michał: „dopisz to jako błąd do 0.8.0”. Zrzut `docs/images/bledy/B-034.jpg`.
+- **Zgłoszony:** 05.12.2026
+- **Status:** otwarty (do 0.8.0)
+- **Co się dzieje:** w nagłówku Pulpitu „Społeczność testowa” wychodzi jako „Społecz / ność te…” — słowo pocięte, a potem i tak „…”.
+- **Przyczyna:** `features/home/HomeHeader.kt` (B-010) zmniejsza nazwę 28 → 20 sp, aż każde słowo zmieści się w linii. Przy powiększonym rozmiarze wyświetlacza (ok. 340 dp szerokości) obok logo, strzałki, dzwonka i „?” zostaje tak mało miejsca, że „Społeczność” nie mieści się nawet przy 20 sp — pętla kończy na minimum, a `Text` łamie słowo.
+- **Propozycja naprawy (do akceptacji):** gdy przy 20 sp któreś słowo się nie mieści, schodzić dalej do 16 sp; jeśli nadal nie — nazwa w jednej linii z „…” na końcu (bez łamania w środku słowa). Najpierw zrzut przed/po do akceptacji.
