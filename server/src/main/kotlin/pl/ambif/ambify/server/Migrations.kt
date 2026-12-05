@@ -31,6 +31,7 @@ object Migrations {
         "V019__school_silence.sql",
         "V020__push_and_silence_override.sql",
         "V021__silence_schedules.sql",
+        "V022__calendar.sql",
     )
 
     /** First line of a file that rebuilds a table: it runs with foreign keys off, checked before commit. */

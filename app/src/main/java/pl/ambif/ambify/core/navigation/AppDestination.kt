@@ -8,6 +8,8 @@ sealed class AppDestination(val route: String) {
     /** Signed in, but not in any community yet: found one or join with a code. */
     data object Start : AppDestination("start")
     data object Home : AppDestination("home")
+    /** 0.8.0: "Czeka na Ciebie" (plansza 16), opened from the Dashboard. */
+    data object Attention : AppDestination("attention")
     data object Calendar : AppDestination("calendar")
     data object Missions : AppDestination("missions")
     data object Lists : AppDestination("lists")

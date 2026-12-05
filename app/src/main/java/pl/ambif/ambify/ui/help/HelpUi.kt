@@ -161,14 +161,14 @@ fun HelpPopup(help: HelpScreen, onClose: () -> Unit) {
     var openSub by remember { mutableStateOf<Int?>(null) }
     LuxuryPopup(onDismiss = onClose) {
         Text("Pomoc · ${help.title}", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, fontFamily = Luxury.HeadingFont)
-        Text(help.intro, fontSize = 14.sp, color = Luxury.TextMuted, lineHeight = 20.sp)
+        pl.ambif.ambify.ui.components.RichText(help.intro, fontSize = 14.sp, color = Luxury.TextMuted, lineHeight = 20.sp)
         Column {
             help.topics.forEachIndexed { i, topic ->
                 val open = openTopic == i
                 TopicRow(topic.name, topic.premium, open, sub = false) { openTopic = if (open) null else i; openSub = null }
                 if (open) Column(modifier = Modifier.padding(start = 4.dp, top = 6.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     topic.intro?.let {
-                        Text(it, fontSize = 13.5.sp, color = Luxury.TextMuted, lineHeight = 19.sp,
+                        pl.ambif.ambify.ui.components.RichText(it, fontSize = 13.5.sp, color = Luxury.TextMuted, lineHeight = 19.sp,
                             modifier = Modifier.drawBehind { drawLine(Luxury.GoldBase, Offset(0f, 0f), Offset(0f, size.height), 2.dp.toPx()) }.padding(start = 10.dp))
                     }
                     topic.steps.forEachIndexed { n, step -> StepRow(n + 1, step) }
@@ -239,7 +239,7 @@ private fun StepRow(n: Int, step: HelpStep) {
         StepMock(step.mock, step.label, Modifier.width(100.dp).height(64.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text("$n", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Luxury.GoldText, letterSpacing = 1.2.sp)
-            Text(step.text, fontSize = 13.5.sp, lineHeight = 19.sp)
+            pl.ambif.ambify.ui.components.RichText(step.text, fontSize = 13.5.sp, lineHeight = 19.sp)
         }
     }
 }

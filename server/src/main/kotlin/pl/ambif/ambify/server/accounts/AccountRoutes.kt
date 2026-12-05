@@ -32,6 +32,9 @@ import pl.ambif.ambify.shared.DashboardPaths
 import pl.ambif.ambify.shared.Action
 import pl.ambif.ambify.shared.ApiError
 import pl.ambif.ambify.shared.ApiHeaders
+import pl.ambif.ambify.shared.ApiLevels
+import pl.ambif.ambify.shared.CommunityModules
+import pl.ambif.ambify.shared.PermissionTable
 import pl.ambif.ambify.shared.AuthPaths
 import pl.ambif.ambify.shared.ChangePasswordRequest
 import pl.ambif.ambify.shared.CreateCommunityRequest
@@ -268,12 +271,12 @@ fun Route.accountRoutes(service: AccountService, photos: ProfilePhotos) {
             call.respond(service.moveRole(call.session(), call.parameters["id"]!!, call.receive<RoleMove>().up))
         }
         delete("${PermissionPaths.ROLES}/{id}") { call.respond(service.deleteRole(call.session(), call.parameters["id"]!!)) }
-        get(PermissionPaths.PERMISSIONS) { call.respond(service.permissionTable(call.session())) }
+        get(PermissionPaths.PERMISSIONS) { call.respond(service.permissionTable(call.session()).forLevel(call.apiLevel())) }
         put("${PermissionPaths.PERMISSIONS}/{roleId}/{action}") {
             val action = Action.entries.firstOrNull { it.name == call.parameters["action"] } ?: throw notFound()
-            call.respond(service.setPermission(call.session(), call.parameters["roleId"]!!, action, call.receive<PermissionChange>().mode))
+            call.respond(service.setPermission(call.session(), call.parameters["roleId"]!!, action, call.receive<PermissionChange>().mode).forLevel(call.apiLevel()))
         }
-        get(PermissionPaths.REQUESTS) { call.respond(service.requests(call.session())) }
+        get(PermissionPaths.REQUESTS) { call.respond(service.requests(call.session()).filter { ApiLevels.knows(call.apiLevel(), it.action) }) }
         post("${PermissionPaths.REQUESTS}/{id}/approve") {
             service.decide(call.session(), call.parameters["id"]!!, approve = true)
             call.respond(HttpStatusCode.NoContent)
@@ -283,10 +286,10 @@ fun Route.accountRoutes(service: AccountService, photos: ProfilePhotos) {
             call.respond(HttpStatusCode.NoContent)
         }
 
-        get(ModulePaths.MODULES) { call.respond(service.modules(call.session())) }
+        get(ModulePaths.MODULES) { call.respond(service.modules(call.session()).forLevel(call.apiLevel())) }
         put("${ModulePaths.MODULES}/{module}") {
             val module = ModuleId.entries.firstOrNull { it.name == call.parameters["module"] } ?: throw notFound()
-            call.respond(service.setModule(call.session(), module, call.receive<ModuleSwitch>().enabled))
+            call.respond(service.setModule(call.session(), module, call.receive<ModuleSwitch>().enabled).forLevel(call.apiLevel()))
         }
 
         get(PlatformPaths.COMMUNITIES) { call.respond(service.platformCommunities(call.session())) }
@@ -314,3 +317,13 @@ internal fun ApplicationCall.session(): UserSession =
     principal<UserSession>()!!.copy(communityId = request.headers[ApiHeaders.COMMUNITY]?.ifBlank { null })
 
 internal fun notFound() = ApiException(HttpStatusCode.NotFound, "not_found", "Nie znaleziono.")
+
+/** What the app knows ([ApiHeaders.API_LEVEL]); apps before 0.8.0 do not send it. */
+internal fun ApplicationCall.apiLevel(): Int = request.headers[ApiHeaders.API_LEVEL]?.toIntOrNull() ?: 1
+
+internal fun PermissionTable.forLevel(level: Int) = copy(cells = cells.filter { ApiLevels.knows(level, it.action) })
+
+internal fun CommunityModules.forLevel(level: Int) = copy(
+    features = features.filter { ApiLevels.knows(level, it) },
+    ownedFeatures = ownedFeatures.filter { ApiLevels.knows(level, it) },
+)

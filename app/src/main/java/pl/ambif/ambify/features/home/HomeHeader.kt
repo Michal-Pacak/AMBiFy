@@ -66,7 +66,7 @@ private fun capped(size: Float): TextUnit {
  * switcher; with one community it goes straight to "Społeczności" in the settings.
  */
 @Composable
-internal fun HomeHeader(userName: String, communityName: String, circle: CircleAvatar?, switchable: Boolean, onCommunity: () -> Unit) {
+internal fun HomeHeader(userName: String, communityName: String, circle: CircleAvatar?, switchable: Boolean, bell: @Composable () -> Unit = {}, onCommunity: () -> Unit) {
     // 0.7.8 (board 1 A): the circle's name big on top with its icon, "Witaj, <first name>" small under it.
     val title = capped(28f)
     val sub = capped(15f)
@@ -116,6 +116,7 @@ internal fun HomeHeader(userName: String, communityName: String, circle: CircleA
             }
             Text("Witaj, ${userName.trim().substringBefore(' ')}", fontSize = sub, color = Luxury.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+        bell()
         // The Dashboard's "?" carries the one-time "Pomoc" bubble for the whole app (0.7.8).
         pl.ambif.ambify.ui.help.HelpButton(pl.ambif.ambify.ui.help.Help.DASHBOARD, firstRun = true)
     }

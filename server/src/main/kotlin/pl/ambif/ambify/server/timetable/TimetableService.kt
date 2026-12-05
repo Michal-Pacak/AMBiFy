@@ -29,6 +29,7 @@ import pl.ambif.ambify.shared.Action
 import pl.ambif.ambify.shared.Avatar
 import pl.ambif.ambify.shared.AvatarShape
 import pl.ambif.ambify.shared.Avatars
+import pl.ambif.ambify.shared.CalendarStudent
 import pl.ambif.ambify.shared.ExtraActivity
 import pl.ambif.ambify.shared.ExtraActivityRequest
 import pl.ambif.ambify.shared.ExtraSaveResult
@@ -632,6 +633,19 @@ class TimetableService(
         }
     }
 
+    /**
+     * 0.8.0, for the Calendar: extra activities put in the circle's calendar ("Dodaj do kalendarza: Kalendarz kręgu")
+     * and the students (for the school breaks), while the Timetable is on. Must run in a transaction.
+     */
+    internal fun calendarFeed(organizationId: String): Pair<List<ExtraActivity>, List<CalendarStudent>> {
+        if (ModuleId.TIMETABLE !in accounts.enabledModules(organizationId)) return emptyList<ExtraActivity>() to emptyList()
+        val schools = DiaryPupils.selectAll().associate { it[DiaryPupils.studentId] to it[DiaryPupils.school] }
+        val students = Students.selectAll().where { Students.organizationId eq organizationId }.orderBy(Students.name).map {
+            CalendarStudent(it[Students.id], it[Students.name], it[Students.memberId], schools[it[Students.id]].orEmpty())
+        }
+        return activities(organizationId).filter { it.addToCalendar && COMMUNITY_CALENDAR in it.calendars } to students
+    }
+
     private fun activities(organizationId: String): List<ExtraActivity> {
         val names = accounts.membersOf(organizationId).associate { it[Users.id] to it[Users.name] }
         return ExtraActivities.selectAll().where { ExtraActivities.organizationId eq organizationId }.orderBy(ExtraActivities.createdAt).map { row ->
@@ -733,3 +747,6 @@ class TimetableService(
         Frequency.YEARLY -> "co roku"
     }
 }
+
+/** The circle's own calendar in [ExtraActivity.calendars] (the app writes the same word). */
+internal const val COMMUNITY_CALENDAR = "community"

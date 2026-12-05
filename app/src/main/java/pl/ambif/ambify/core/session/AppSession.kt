@@ -320,6 +320,8 @@ class AppSession(context: Context) {
         TimetableCache.clear(appContext)
         pl.ambif.ambify.modules.timetable.TimetableRefreshWorker.cancel(appContext)
         pl.ambif.ambify.features.lists.data.ListRepository.clear(appContext)
+        pl.ambif.ambify.features.calendar.data.CalendarRepository.clear(appContext)
+        pl.ambif.ambify.features.attention.AttentionStore.clear()
         pl.ambif.ambify.features.home.DashboardStore(appContext).clear()
         _modules.value = null
         _themes.value = null

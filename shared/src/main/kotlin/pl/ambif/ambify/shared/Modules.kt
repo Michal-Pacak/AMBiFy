@@ -37,6 +37,7 @@ enum class Feature(val module: ModuleId, val label: String) {
     LISTS_SUBITEMS(ModuleId.LISTS, "Grupy"),
     LISTS_MEAL_PLAN(ModuleId.LISTS, "Zakupy z posiłków"),
     LISTS_TO_MISSIONS(ModuleId.LISTS, "Przenoszenie do Misji"),
+    CALENDAR_REMINDERS(ModuleId.CALENDAR, "Przypomnienia"),
     COMMUNICATION_ATTACHMENTS(ModuleId.COMMUNICATION, "Załączniki"),
     ;
 

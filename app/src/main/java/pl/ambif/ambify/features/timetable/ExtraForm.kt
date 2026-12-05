@@ -406,7 +406,7 @@ internal fun Chip(
 }
 
 @Composable
-private fun FieldButton(text: String, modifier: Modifier, onClick: () -> Unit) {
+internal fun FieldButton(text: String, modifier: Modifier, onClick: () -> Unit) {
     Box(
         modifier = modifier
             .height(44.dp)
@@ -419,7 +419,7 @@ private fun FieldButton(text: String, modifier: Modifier, onClick: () -> Unit) {
 }
 
 @Composable
-private fun LinkRow(title: String, value: String, onClick: () -> Unit) {
+internal fun LinkRow(title: String, value: String, onClick: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
@@ -578,7 +578,7 @@ private fun StepButton(label: String, enabled: Boolean, onClick: () -> Unit) {
  * when. Changing an existing one edits that person's reminder.
  */
 @Composable
-private fun ReminderDialog(
+internal fun ReminderDialog(
     members: List<Member>,
     existing: Reminder?,
     defaultRecipients: List<String>,

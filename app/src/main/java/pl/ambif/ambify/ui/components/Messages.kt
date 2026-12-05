@@ -130,7 +130,7 @@ fun MessageBar(
 private fun MessageTexts(kind: MessageKind, title: String, text: String, modifier: Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(title, color = kind.titleColor, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-        if (text.isNotEmpty()) Text(text, color = Muted, fontSize = 12.sp, lineHeight = 17.sp)
+        if (text.isNotEmpty()) RichText(text, color = Muted, fontSize = 12.sp, lineHeight = 17.sp)
     }
 }
 
@@ -260,7 +260,7 @@ fun FullScreenMessage(
             Icon(icon, contentDescription = null, tint = kind.color, modifier = Modifier.size(32.dp))
         }
         Text(title, color = kind.titleColor, fontSize = 20.sp, fontFamily = pl.ambif.ambify.ui.theme.Luxury.HeadingFont, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
-        Text(text, color = Muted, fontSize = 14.sp, lineHeight = 21.sp, textAlign = TextAlign.Center)
+        Text(Names.styled(text, pl.ambif.ambify.ui.theme.Luxury.GoldText), color = Muted, fontSize = 14.sp, lineHeight = 21.sp, textAlign = TextAlign.Center)
         if (action != null && onAction != null) {
             Box(
                 modifier = Modifier

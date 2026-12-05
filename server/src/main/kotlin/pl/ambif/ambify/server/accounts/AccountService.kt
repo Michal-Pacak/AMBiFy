@@ -665,6 +665,12 @@ class AccountService(
     /** Optional clean-up when a request is refused (e.g. a task for someone else shown as waiting goes away). */
     val rejectionHandlers = mutableMapOf<Action, (organizationId: String, requesterId: String, payload: String) -> Unit>()
 
+    /**
+     * 0.8.0 "Czeka na Ciebie": how a module tells what a waiting request is about (title, when/for whom, where
+     * "Pokaż" leads). Without one the request's summary is the title. Runs in a transaction.
+     */
+    val requestDescribers = mutableMapOf<Action, (organizationId: String, payload: String) -> RequestDescription?>()
+
     /** The whole table for the current community; anyone in it may look, only the Owner changes it. */
     fun permissionTable(session: UserSession): PermissionTable = transaction(database) {
         val membership = membership(session)
@@ -1097,6 +1103,9 @@ class AccountService(
     /** Premium features that work now in the community. Must run in a transaction. */
     internal fun communityFeatures(organizationId: String, userId: String? = null): List<Feature> = communityModules(organizationId, userId).features
 
+    /** Modules switched on in the community. Must run in a transaction. */
+    internal fun enabledModules(organizationId: String): List<ModuleId> = communityModules(organizationId).enabled
+
     internal fun isPlatformAdmin(userId: String): Boolean =
         Users.select(Users.platformAdmin).where { Users.id eq userId }.singleOrNull()?.get(Users.platformAdmin) == true
 
@@ -1253,3 +1262,6 @@ internal object Validate {
 }
 
 private val dashboardJson = kotlinx.serialization.json.Json { ignoreUnknownKeys = true; encodeDefaults = true }
+
+/** What a waiting request is about, for "Czeka na Ciebie" ([AccountService.requestDescribers]). */
+data class RequestDescription(val title: String, val detail: String, val link: pl.ambif.ambify.shared.AttentionLink?)

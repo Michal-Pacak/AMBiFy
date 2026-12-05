@@ -14,6 +14,10 @@ import pl.ambif.ambify.BuildConfig
 import pl.ambif.ambify.shared.AccountPaths
 import pl.ambif.ambify.shared.ApiError
 import pl.ambif.ambify.shared.ApiHeaders
+import pl.ambif.ambify.shared.ApiLevels
+import pl.ambif.ambify.shared.CalendarPaths
+import pl.ambif.ambify.shared.CalendarSyncRequest
+import pl.ambif.ambify.shared.CalendarSyncResponse
 import pl.ambif.ambify.shared.ApiPaths
 import pl.ambif.ambify.shared.ConflictDecision
 import pl.ambif.ambify.shared.ItemFile
@@ -243,6 +247,12 @@ class ServerApi(
 
     /** Build kids: dosyła paczkę zdarzeń telefonu dziecka na jego konto (serwer dopisuje je do pliku logu). */
     suspend fun listSync(request: ListSyncRequest): ListSyncResponse = post(ListPaths.SYNC, request)
+
+    suspend fun calendarSync(request: CalendarSyncRequest): CalendarSyncResponse = post(CalendarPaths.SYNC, request)
+
+    suspend fun attention(): pl.ambif.ambify.shared.Attention = get(pl.ambif.ambify.shared.AttentionPaths.ATTENTION)
+    suspend fun decideAttention(decision: pl.ambif.ambify.shared.AttentionDecision): pl.ambif.ambify.shared.AttentionResult =
+        post(pl.ambif.ambify.shared.AttentionPaths.DECIDE, decision)
     suspend fun resolveConflict(id: String, decision: ConflictDecision): ListConflict = post("${ListPaths.CONFLICTS}/$id", decision)
 
     /** 0.7.3: sends [source] as photo or file [fileId] of item [itemId]; [onProgress] gets the bytes sent so far. */
@@ -396,6 +406,7 @@ class ServerApi(
             connection.readTimeout = DOWNLOAD_TIMEOUT_MS
             connection.setRequestProperty(ApiHeaders.APP_VERSION_CODE, BuildConfig.VERSION_CODE.toString())
             connection.setRequestProperty(ApiHeaders.APP_VERSION_NAME, BuildConfig.VERSION_NAME)
+            connection.setRequestProperty(ApiHeaders.API_LEVEL, ApiLevels.CURRENT.toString())
             accessToken?.let {
                 connection.setRequestProperty("Authorization", "Bearer $it")
                 community()?.let { id -> connection.setRequestProperty(ApiHeaders.COMMUNITY, id) }
@@ -456,6 +467,7 @@ class ServerApi(
                 connection.readTimeout = if (path.startsWith(TimetablePaths.DIARY)) DIARY_TIMEOUT_MS else TIMEOUT_MS
                 connection.setRequestProperty(ApiHeaders.APP_VERSION_CODE, BuildConfig.VERSION_CODE.toString())
                 connection.setRequestProperty(ApiHeaders.APP_VERSION_NAME, BuildConfig.VERSION_NAME)
+                connection.setRequestProperty(ApiHeaders.API_LEVEL, ApiLevels.CURRENT.toString())
                 accessToken?.let {
                     connection.setRequestProperty("Authorization", "Bearer $it")
                     community()?.let { id -> connection.setRequestProperty(ApiHeaders.COMMUNITY, id) }

@@ -356,16 +356,7 @@ internal fun ReportRow(title: String, meta: String, dot: Boolean, onClick: (() -
  */
 @Composable
 fun NewsDot(modifier: Modifier = Modifier) {
-    Box(
-        modifier.size(14.dp).clip(CircleShape).background(Luxury.Info)
-            .semantics { contentDescription = "Nowa odpowiedź" },
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            "!", fontSize = 10.sp, lineHeight = 10.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
-            color = if (Luxury.palette.light) androidx.compose.ui.graphics.Color.White else Luxury.OnPastel,
-        )
-    }
+    pl.ambif.ambify.ui.components.NoticeMark(14.dp, modifier.semantics { contentDescription = "Nowa odpowiedź" })
 }
 
 @Composable

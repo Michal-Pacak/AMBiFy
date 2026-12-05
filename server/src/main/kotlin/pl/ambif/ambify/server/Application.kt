@@ -24,6 +24,8 @@ import pl.ambif.ambify.server.accounts.accountRoutes
 import pl.ambif.ambify.server.accounts.themeRoutes
 import pl.ambif.ambify.server.lists.ListFileStore
 import pl.ambif.ambify.server.lists.ListService
+import pl.ambif.ambify.server.attention.attentionRoutes
+import pl.ambif.ambify.server.calendar.calendarRoutes
 import pl.ambif.ambify.server.lists.listRoutes
 import pl.ambif.ambify.server.timetable.DiarySchedule
 import pl.ambif.ambify.server.timetable.TimetableService
@@ -101,6 +103,8 @@ fun Application.module(
     val timetable = TimetableService(database, accounts, vault, wake = push::wake)
     val listFiles = ListFileStore(listFilesDir)
     val lists = ListService(database, accounts, files = listFiles)
+    val calendar = pl.ambif.ambify.server.calendar.CalendarService(database, accounts, feed = timetable::calendarFeed)
+    val attention = pl.ambif.ambify.server.attention.AttentionService(database, accounts)
     val photos = pl.ambif.ambify.server.accounts.ProfilePhotos(database, accounts, photosDir)
     val themes = pl.ambif.ambify.server.accounts.ThemeService(database, accounts, wallpapersDir)
     val reports = pl.ambif.ambify.server.reports.ReportService(database, accounts, reportsDir, { releases.latest()?.versionName })
@@ -119,6 +123,8 @@ fun Application.module(
         themeRoutes(themes)
         timetableRoutes(timetable)
         listRoutes(lists, listFiles)
+        calendarRoutes(calendar)
+        attentionRoutes(attention)
         releaseRoutes(releases)
         monitorRoutes(monitor)
         reportRoutes(reports)

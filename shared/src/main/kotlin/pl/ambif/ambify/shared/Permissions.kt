@@ -41,6 +41,10 @@ enum class Action(
     CALENDAR_ADD_ALL(ModuleId.CALENDAR, "Dodawanie wydarzeń", "dla wszystkich", Mode.ALLOWED, Mode.APPROVAL),
     CALENDAR_EDIT_OTHERS(ModuleId.CALENDAR, "Edycja i usuwanie cudzych wydarzeń", "", Mode.ALLOWED, Mode.DENIED),
     CALENDAR_GOOGLE(ModuleId.CALENDAR, "Synchronizacja z Kalendarzem Google", "własnym", Mode.ALLOWED, Mode.ALLOWED),
+    // 0.8.0: new actions; apps before Api.LEVEL_CALENDAR do not know them (Compat hides them).
+    CALENDAR_CATEGORIES(ModuleId.CALENDAR, "Kategorie kręgu", "dodawanie, kolory", Mode.ALLOWED, Mode.DENIED, approvable = false),
+    CALENDAR_REMIND_OTHERS(ModuleId.CALENDAR, "Przypomnienia dla innych", "z Premium", Mode.ALLOWED, Mode.APPROVAL),
+    CALENDAR_SCHOOL_DAYS(ModuleId.CALENDAR, "Dni wolne w szkole", "wpisywanie dla całego kręgu", Mode.ALLOWED, Mode.DENIED, approvable = false),
 
     TIMETABLE_VIEW_SELF(ModuleId.TIMETABLE, "Przeglądanie planu", "własnego", Mode.ALLOWED, Mode.ALLOWED, approvable = false),
     TIMETABLE_VIEW_ALL(ModuleId.TIMETABLE, "Przeglądanie planu", "wszystkich uczniów w kręgu", Mode.ALLOWED, Mode.DENIED, approvable = false),

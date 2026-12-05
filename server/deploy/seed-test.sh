@@ -105,3 +105,6 @@ rm -rf "$TMP"
 # B-026 (0.7.10): zdjęcie kręgu „Społeczność testowa”, żeby dało się sprawdzić „Usuń awatar” z pytaniem.
 curl -s -o /dev/null -X PUT $B/family/avatar -H "Authorization: Bearer $T" -H 'Content-Type: image/jpeg' \
     --data-binary @"$(dirname "$0")/seed/circle-photo.jpg"
+
+# Kalendarz (0.8.0): wydarzenia, dzień wolny, wyjazdy, region, zajęcia w kalendarzu.
+"$HERE/seed-calendar.py"

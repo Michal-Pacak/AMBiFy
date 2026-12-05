@@ -478,6 +478,11 @@ private fun ModuleItem(
             CompositionLocalProvider(LocalContentColor provides NavigationGold) {
                 module.icon()
             }
+            // Standard B-011: blue "!" while something of the module waits ("Czeka na Ciebie", plansza 16).
+            pl.ambif.ambify.features.attention.AttentionMark(
+                pl.ambif.ambify.shared.ModuleId.byRoute(module.route),
+                Modifier.align(Alignment.TopEnd).offset(x = 7.dp, y = 1.dp),
+            )
         }
         Spacer(modifier = Modifier.height(LabelGap))
         Text(

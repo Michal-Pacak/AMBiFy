@@ -73,6 +73,11 @@ fun AppNavHost(
     val sessionState by session.state.collectAsState()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
+    // "Czeka na Ciebie": fresh on every screen change, so the "!" on the bar follows decisions made anywhere.
+    val signedInCircle = (sessionState as? SessionState.SignedIn)?.me?.communityId
+    LaunchedEffect(currentDestination?.route, signedInCircle) {
+        if (signedInCircle != null) pl.ambif.ambify.features.attention.AttentionStore.refresh(session.api)
+    }
     val showNavigationBar =
         currentDestination != null && currentDestination.route !in NoBarRoutes &&
             !((sessionState as? SessionState.SignedIn)?.me?.communityId == null && currentDestination.route in pl.ambif.ambify.core.navigation.NoCircleRoutes)
@@ -249,11 +254,29 @@ fun AppNavHost(
                     onOpenModule = { module -> navController.navigateToBottomDestination(module.route) },
                     onOpenCommunities = { navController.navigate(AppDestination.SettingsCommunities.route) },
                     onOpenForecast = { id -> navController.navigate(AppDestination.Forecast.of(id)) },
+                    onOpenAttention = { module ->
+                        pl.ambif.ambify.features.attention.AttentionStore.expand.value = module
+                        navController.navigate(AppDestination.Attention.route)
+                    },
+                )
+            }
+
+            composable(AppDestination.Attention.route) {
+                pl.ambif.ambify.features.attention.AttentionScreen(
+                    onBack = { navController.popBackStack() },
+                    onShow = { link ->
+                        when (link.module) {
+                            ModuleId.CALENDAR -> pl.ambif.ambify.features.attention.CalendarNavigation.open.value = link
+                            ModuleId.LISTS -> pl.ambif.ambify.features.lists.ListsNavigation.open.value = link.listId
+                            else -> Unit
+                        }
+                        navController.navigateToBottomDestination(link.module.route)
+                    },
                 )
             }
 
             composable(AppDestination.Calendar.route) {
-                CalendarScreen()
+                CalendarScreen(resetKey = moduleReselections)
             }
 
             composable(AppDestination.Missions.route) {

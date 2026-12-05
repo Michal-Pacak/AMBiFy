@@ -84,6 +84,8 @@ fun HomeScreen(
     onOpenModule: (ModuleId) -> Unit = {},
     onOpenCommunities: () -> Unit = {},
     onOpenForecast: (String) -> Unit = {},
+    /** 0.8.0, plansza 16: the bell (null = all folded) or a module's row of "Czeka na Ciebie". */
+    onOpenAttention: (ModuleId?) -> Unit = {},
 ) {
     val session = LocalAppSession.current
     val api = session.api
@@ -108,6 +110,13 @@ fun HomeScreen(
     var leaving by remember { mutableStateOf<pl.ambif.ambify.shared.CommunitySummary?>(null) }
     // Requests to take a community over are answered on the Dashboard (board 16 C): fresh on every visit.
     LaunchedEffect(Unit) { runCatching { session.refreshProfile() } }
+    // "Czeka na Ciebie" (plansza 16): at once, then every minute while the Dashboard is open.
+    LaunchedEffect(communityId) {
+        while (communityId.isNotEmpty()) {
+            pl.ambif.ambify.features.attention.AttentionStore.refresh(api)
+            delay(60_000)
+        }
+    }
     val bubbles = remember { Bubbles() }
     val outcome: Outcome = { kind, title, text -> bubbles.show(kind, title, text) }
 
@@ -195,9 +204,18 @@ fun HomeScreen(
                 onMove = ::arrange,
                 header = {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        HomeHeader(userName, organizationName, me?.communities?.firstOrNull { it.id == me.communityId }?.circle, switchable = communities.size > 1) {
+                        HomeHeader(
+                            userName, organizationName, me?.communities?.firstOrNull { it.id == me.communityId }?.circle, switchable = communities.size > 1,
+                            bell = {
+                                pl.ambif.ambify.features.attention.AttentionBell {
+                                    // The bell brings the tile back, hidden or folded (Michał 04.12) — no other screen.
+                                    pl.ambif.ambify.features.attention.AttentionStore.show(context)
+                                }
+                            },
+                        ) {
                             if (communities.size > 1) switcher = true else onOpenCommunities()
                         }
+                        pl.ambif.ambify.features.attention.AttentionTile(onOpen = { onOpenAttention(it) })
                         me?.dashboardTransfers().orEmpty().forEach { transfer ->
                             if (transfer.forMe) TransferRequestCard(transfer, outcome) else PendingTransfer(transfer, outcome)
                         }

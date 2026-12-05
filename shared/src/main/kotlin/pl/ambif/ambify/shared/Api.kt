@@ -15,6 +15,23 @@ object ApiHeaders {
     const val COMMUNITY = "X-AMBiFy-Community"
     /** Set to "1" by nginx on requests from outside home (ambify.pacak.waw.pl); the app never sends it. */
     const val PUBLIC = "X-AMBiFy-Public"
+    /** What the app's code knows ([ApiLevels]); missing = 1. TEST and PROD version codes differ, so not by them. */
+    const val API_LEVEL = "X-AMBiFy-Api"
+}
+
+/**
+ * Levels of the API an app knows. Enum values newer than an app's level are left out of what the server sends it
+ * (an unknown enum value makes kotlinx.serialization fail the whole answer — the lesson of LISTS_ATTACHMENTS).
+ */
+object ApiLevels {
+    /** 0.8.0: Kalendarz — Action.CALENDAR_CATEGORIES/REMIND_OTHERS/SCHOOL_DAYS, Feature.CALENDAR_REMINDERS. */
+    const val CALENDAR = 2
+    const val CURRENT = CALENDAR
+
+    private val SINCE_CALENDAR_ACTIONS = setOf(Action.CALENDAR_CATEGORIES, Action.CALENDAR_REMIND_OTHERS, Action.CALENDAR_SCHOOL_DAYS)
+
+    fun knows(level: Int, action: Action): Boolean = level >= CALENDAR || action !in SINCE_CALENDAR_ACTIONS
+    fun knows(level: Int, feature: Feature): Boolean = level >= CALENDAR || feature != Feature.CALENDAR_REMINDERS
 }
 
 object HealthStatus {

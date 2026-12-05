@@ -351,3 +351,24 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
 - **Co się dzieje:** w oknie „Przyjmij do rejestru” (0.7.9) pole numeru podpowiada samo „B-” (na PROD nie było jeszcze żadnego numeru). Po „Przyjmij” z tym „B-” dymek mówi „Przyjęte jako B-.”, a zgłoszenie dostaje B-027 — numer, którego w rejestrze nie było w planie (sprawa to B-025).
 - **Przyczyna:** serwer 0.7.10 (B-021) traktuje „B-” jak brak numeru i nadaje kolejny z licznika; aplikacja 0.7.9 pokazuje w dymku to, co wpisano, a nie numer z odpowiedzi serwera. Podpowiedź „B-” w 0.7.9 wynika z tego, że na PROD żadne zgłoszenie nie miało numeru.
 - **Proponowana naprawa:** nic w kodzie — 0.7.10 nie ma już pola numeru i dymek pokazuje numer od serwera („Przyjęte jako B-027.”). Po aktualizacji telefonu Michała problem znika. Zostaje kwestia przyjmowania z istniejącym numerem (sprawy już w rejestrze): w 0.7.10 nie da się go wpisać — do decyzji, czy dodać opcjonalne pole (B-021a / 0.7.11). → zrobione w 0.7.12: „To już jest w rejestrze…” (wybór z listy, bez wpisywania).
+
+## B-031 · Ustawienia planu: mała ikonka dźwięku przy Filipie
+- **Zgłoszenie (oryginał):** z aplikacji PROD (Michał, Samsung SM-S928B, Android 17, wersja 0.7.11, ekran „Ustawienia planu”, 04.12 15:39, 1 zrzut, id 5f1874bd):
+  > czenu filip ma taka malabikonke dzwiekow?
+- **Zgłoszony:** 04.12.2026
+- **Status:** otwarty (numer w panelu PROD jeszcze nienadany — zgłoszenie „SENT”)
+- **Analiza:** do zrobienia (zrzut z PROD).
+
+## B-032 · Ustawienia planu: tydzień się nie mieści (niedziela)
+- **Zgłoszenie (oryginał):** z aplikacji PROD (Michał, Samsung SM-S928B, Android 17, wersja 0.7.12, ekran „Ustawienia planu”, 04.12 16:00, 1 zrzut, id 2bd01dab):
+  > tydzuen sie nie zmiescil. xobacz niedziele
+- **Zgłoszony:** 04.12.2026
+- **Status:** otwarty (numer w panelu PROD jeszcze nienadany)
+- **Analiza:** do zrobienia — prawdopodobnie wybór dni pn–nd w formularzu harmonogramu ciszy (0.7.12) za szeroki.
+
+## B-033 · Harmonogram ciszy: brak jednorazowej daty
+- **Zgłoszenie (oryginał):** z aplikacji PROD (Google octopus = Chromebook, wersja 0.7.12, ekran „Ustawienia planu”, 04.12 23:02, id 17dc024e):
+  > Brakuje opcji daty - np jednorazowe ustawienie na 28 nastepnego roku
+- **Zgłoszony:** 04.12.2026
+- **Status:** otwarty (raczej pomysł niż błąd; numer w panelu PROD nienadany)
+- **Analiza:** do zrobienia — harmonogram dziś tylko wg dni tygodnia; brak trybu „jednorazowo w dniu…”.

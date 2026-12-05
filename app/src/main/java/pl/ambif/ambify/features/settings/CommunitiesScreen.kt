@@ -330,10 +330,7 @@ private fun PopupAction(
         trailing?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Luxury.Disabled) }
         // Something waiting: a number in a pill (blue, like the "!" mark of B-011), then the usual arrow.
         count?.let {
-            Text(
-                it.toString(), fontSize = 12.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = Luxury.OnPastel,
-                modifier = Modifier.padding(end = 8.dp).clip(RoundedCornerShape(11.dp)).background(Luxury.Info).padding(horizontal = 7.dp, vertical = 2.dp),
-            )
+            pl.ambif.ambify.ui.components.CountPill(it, Modifier.padding(end = 8.dp))
         }
         if (arrow && trailing == null) LuxuryOpenMark(size = 36.dp)
     }
