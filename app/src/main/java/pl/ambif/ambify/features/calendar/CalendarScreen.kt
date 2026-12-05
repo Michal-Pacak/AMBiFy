@@ -106,12 +106,18 @@ import pl.ambif.ambify.ui.theme.Luxury
 import pl.ambif.ambify.ui.theme.LuxuryCard
 import pl.ambif.ambify.ui.theme.LuxurySectionTitle
 
-/** The 8 colours of people and categories (kanwa 2.4); pastel in every theme, with dark lettering on them. */
+/**
+ * The 8 colours of people and categories — reguła kolorów, plansza 1g (Michał 05.12): none of them is gold (today,
+ * selection, "Twoje"), orange (holidays) or turquoise (breaks). 0 niebieski, 1 różowy, 2 zielony, 3 fioletowy,
+ * 4 koralowy, 5 limonkowy, 6 brązowy, 7 granatowy. Pastel in every theme, with dark lettering on them.
+ */
 internal val CalendarHues = listOf(
-    Color(0xFF8EC3F0), Color(0xFFF2C27B), Color(0xFFE79AD0), Color(0xFF9AD7A4),
-    Color(0xFFB9A6F2), Color(0xFF7FD6D0), Color(0xFFE79A86), Color(0xFFD8CBA8),
+    Color(0xFF7FB3FF), Color(0xFFF28BC9), Color(0xFF4CAF50), Color(0xFFB39DDB),  // green darker: #81C995 ≈ turquoise breaks
+    Color(0xFFF28B82), Color(0xFFC6E07A), Color(0xFFA1887F), Color(0xFF5C6BC0),
 )
-internal fun hue(index: Int): Color = CalendarHues.getOrElse(index) { CalendarHues[CalendarColors.EVERYONE] }
+/** "Wszyscy" and "bez kategorii": silver, outside the 8 (plansza 1g, rule 3). */
+internal val EveryoneHue = Color(0xFFCFCFD6)
+internal fun hue(index: Int): Color = CalendarHues.getOrElse(index) { EveryoneHue }
 
 /** Kanwa 6: school breaks and days off — the turquoise band; holidays — the orange number. */
 internal val BreakColor = Color(0xFF7FD6D0)
@@ -462,7 +468,9 @@ private fun NavRow(title: String, onPrev: () -> Unit, onNext: () -> Unit, prevLa
 
 // --- Miesiąc ---
 
-private val CellHeight = 64.dp
+private val CellHeight = 60.dp
+/** Plansza 1g, V1 (Michał 05.12): continuous bars run under each week, in the gap between the weeks. */
+private val BarGap = 16.dp
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -480,6 +488,8 @@ private fun MonthView(
     val first = month.atDay(1).let { d -> d.minusDays(((d.dayOfWeek.value - weekStart + 7) % 7).toLong()) }
     val weeks = generateSequence(first) { it.plusWeeks(1) }.takeWhile { !it.isAfter(month.atEndOfMonth()) }.toList()
     val all = remember(ui.data, ui.settings, first, weeks.size) { ui.days(first, first.plusDays(weeks.size * 7L - 1)) }
+    // Plansza 1g: the month grid is a card ("kalendarz jest kafelkiem").
+    LuxuryCard(contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp), spacing = 6.dp) {
     NavRow(
         "${MONTHS[month.monthValue - 1]} ${month.year}",
         onPrev = { onSelect(month.minusMonths(1).atDay(1)) }, onNext = { onSelect(month.plusMonths(1).atDay(1)) },
@@ -510,6 +520,7 @@ private fun MonthView(
     ) {
         all.chunked(7).forEach { row -> WeekRow(ui, row, month, selected, onSelect, onNew) }
     }
+    }
     Legend(ui, all.filter { YearMonth.from(it.date) == month })
     DayList(ui, all.firstOrNull { it.date == selected } ?: ui.day(selected), onToggleTrip, onFoldOthers)
 }
@@ -518,39 +529,45 @@ private fun MonthView(
 private fun WeekRow(ui: CalendarUi, row: List<CalendarDay>, month: YearMonth, selected: LocalDate, onSelect: (LocalDate) -> Unit, onNew: (LocalDate) -> Unit) {
     val bars = remember(row, ui.settings.barTrips) { barPieces(row, ui.settings.barTrips) }
     val density = LocalDensity.current
+    Row(modifier = Modifier.fillMaxWidth().height(CellHeight)) {
+        row.forEach { day -> DayCell(ui, day, inMonth = YearMonth.from(day.date) == month, selected = day.date == selected, Modifier.weight(1f), onLong = { onNew(day.date) }) { onSelect(day.date) } }
+    }
+    // Plansza 1g, V1: one continuous line per trip / break under the week; the day outlines stay clean.
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(CellHeight)
+            .height(BarGap)
             .drawBehind {
                 val col = size.width / 7f
-                val inset = with(density) { 6.dp.toPx() }
+                val inset = with(density) { 4.dp.toPx() }
                 val h = with(density) { 3.dp.toPx() }
-                // The turquoise band: school breaks and days off, merged over neighbouring days.
+                val r = CornerRadius(h, h)
+                fun line(from: Int, to: Int, y: Float, color: Color, dashed: Boolean = false) {
+                    val x0 = from * col + inset
+                    val x1 = (to + 1) * col - inset
+                    if (!dashed) { drawRoundRect(color, Offset(x0, y), Size(x1 - x0, h), r); return }
+                    // Rule 4: a second trip of the same colour at the same time is dashed.
+                    val dash = with(density) { 7.dp.toPx() }
+                    val gap = with(density) { 4.dp.toPx() }
+                    var x = x0
+                    while (x < x1) { drawRoundRect(color, Offset(x, y), Size(minOf(dash, x1 - x), h), r); x += dash + gap }
+                }
+                // The turquoise line (breaks, days off) lowest, merged over neighbouring days.
+                val breakY = size.height - with(density) { 5.dp.toPx() }
                 var start = -1
                 for (i in 0..7) {
                     val on = i < 7 && row[i].breaks.isNotEmpty()
                     if (on && start < 0) start = i
-                    if (!on && start >= 0) {
-                        val y = size.height - with(density) { 5.dp.toPx() }
-                        drawRoundRect(BreakColor, Offset(start * col + inset, y), Size((i - start) * col - 2 * inset, with(density) { 4.dp.toPx() }), CornerRadius(h, h))
-                        start = -1
-                    }
+                    if (!on && start >= 0) { line(start, i - 1, breakY, BreakColor); start = -1 }
                 }
-                // Multi-day events: two thin bars above the band (decision 04.12, plansza 1d — B).
-                bars.forEach { piece ->
-                    val y = size.height - with(density) { (10 + piece.lane * 5).dp.toPx() }
-                    drawRoundRect(
-                        ui.color(piece.occurrence), Offset(piece.from * col + inset, y),
-                        Size((piece.to - piece.from + 1) * col - 2 * inset, h), CornerRadius(h, h),
-                    )
+                // Trips above it, two lanes at most (1d — B).
+                bars.forEach { bar ->
+                    val color = ui.color(bar.occurrence)
+                    val dashed = bar.lane > 0 && bars.any { o -> o.lane < bar.lane && o.from <= bar.to && bar.from <= o.to && ui.color(o.occurrence) == color }
+                    line(bar.from, bar.to, breakY - with(density) { (5 + bar.lane * 5).dp.toPx() }, color, dashed)
                 }
             },
-    ) {
-        Row(modifier = Modifier.fillMaxSize()) {
-            row.forEach { day -> DayCell(ui, day, inMonth = YearMonth.from(day.date) == month, selected = day.date == selected, Modifier.weight(1f), onLong = { onNew(day.date) }) { onSelect(day.date) } }
-        }
-    }
+    )
 }
 
 @Composable
@@ -566,9 +583,18 @@ private fun DayCell(ui: CalendarUi, day: CalendarDay, inMonth: Boolean, selected
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 2.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .then(if (selected) Modifier.border(1.5.dp, Luxury.GoldText, RoundedCornerShape(12.dp)) else Modifier)
+            .padding(horizontal = 1.5.dp, vertical = 1.5.dp)
+            .clip(RoundedCornerShape(8.dp))
+            // Plansza 1f, wariant D (Michał 05.12): every day in its own rounded outline, days of the other months fainter.
+            .border(
+                if (selected) 1.5.dp else 1.dp,
+                when {
+                    selected -> Luxury.GoldText
+                    inMonth -> Luxury.Faint.copy(alpha = 0.55f)  // Michał 05.12: more visible
+                    else -> Luxury.Outline.copy(alpha = 0.3f)
+                },
+                RoundedCornerShape(8.dp),
+            )
             // "Stuknięcie dnia = lista, przytrzymanie = nowe wydarzenie" (plansza 1).
             .combinedClickable(onLongClickLabel = "Nowe wydarzenie", onLongClick = onLong, onClick = onClick)
             .semantics { contentDescription = label }
@@ -624,10 +650,10 @@ private fun Legend(ui: CalendarUi, month: List<CalendarDay>) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
         if (ui.settings.colorBy == ColorBy.PEOPLE) {
             ui.members.filter { ui.settings.filter.showsPerson(it) }.forEach { m -> LegendDot(ui.memberColor(m.id), if (m.id == ui.viewer.userId) "Ty" else m.name) }
-            LegendDot(hue(CalendarColors.EVERYONE), "wszyscy")
+            LegendDot(EveryoneHue, "wszyscy")
         } else {
             ui.data.categories.forEach { LegendDot(hue(it.color), it.name) }
-            LegendDot(hue(CalendarColors.EVERYONE), "bez kategorii")
+            LegendDot(EveryoneHue, "bez kategorii")
         }
         month.firstOrNull { it.holiday != null }?.let { day ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -810,7 +836,7 @@ private fun ActivityRow(ui: CalendarUi, a: ActivityOccurrence) {
 private fun Avatars(ui: CalendarUi, o: EventOccurrence) {
     val people = ui.people(o)
     Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        if (people == null) MiniAvatar("W", hue(CalendarColors.EVERYONE), "wszyscy")
+        if (people == null) MiniAvatar("W", EveryoneHue, "wszyscy")
         else {
             people.take(3).forEach { MiniAvatar(it.name.take(1), ui.memberColor(it.id), it.name) }
             if (people.size > 3) MiniAvatar("+${people.size - 3}", Luxury.Outline, "i jeszcze ${people.size - 3}")

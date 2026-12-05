@@ -282,7 +282,7 @@ private fun PeopleRow(title: String, targets: List<EventTarget>?, members: List<
             Text(title, fontSize = if (small) 13.sp else 15.sp, color = if (small) Luxury.TextMuted else Luxury.Text)
             Text(text, fontSize = 12.sp, color = Luxury.TextMuted, maxLines = 2)
         }
-        if (targets == null) Dot(hue(CalendarColors.EVERYONE), "W")
+        if (targets == null) Dot(EveryoneHue, "W")
         else targets.mapNotNull { it.userId }.take(3).forEach { id -> Dot(ui.memberColor(id), members.firstOrNull { it.id == id }?.name?.take(1) ?: "?") }
         Icon(AppIcons.Forward, contentDescription = null, tint = Luxury.GoldText)
     }
@@ -364,7 +364,7 @@ private fun TargetRow(label: String, on: Boolean, onClick: () -> Unit) {
 private fun CategoryPicker(ui: CalendarUi, current: String?, onDismiss: () -> Unit, onPick: (String?) -> Unit) {
     LuxuryPopup(onDismiss = onDismiss) {
         Text("Kategoria", fontSize = 20.sp, fontWeight = FontWeight.Medium, color = Luxury.Text)
-        (ui.data.categories.map { it.id to (it.name to hue(it.color)) } + (null to ("bez kategorii" to hue(CalendarColors.EVERYONE)))).forEach { (id, pair) ->
+        (ui.data.categories.map { it.id to (it.name to hue(it.color)) } + (null to ("bez kategorii" to EveryoneHue))).forEach { (id, pair) ->
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp)).clickable { onPick(id); onDismiss() },
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),

@@ -13,13 +13,13 @@ object CalendarPaths {
 }
 
 /**
- * The 8 colours of people and categories (kanwa 2.4), as indexes: 0 niebieski, 1 pomarańczowy, 2 różowy, 3 zielony,
- * 4 fioletowy, 5 turkusowy, 6 łososiowy, 7 piaskowy. The app holds the hues (one place for every theme).
+ * The 8 colours of people and categories, as indexes — reguła kolorów, plansza 1g (05.12): 0 niebieski, 1 różowy,
+ * 2 zielony, 3 fioletowy, 4 koralowy, 5 limonkowy, 6 brązowy, 7 granatowy. The app holds the hues.
  */
 object CalendarColors {
     const val COUNT = 8
-    /** "Dla kogo: wszyscy" and multi-day events of everyone (kanwa 6: "kilka dni (wyjazd, wszyscy)"). */
-    const val EVERYONE = 7
+    /** "Dla kogo: wszyscy" — silver, outside the 8 (plansza 1g, rule 3). */
+    const val EVERYONE = -1
     /** "Bez kategorii" (sand) is not one of the 8. */
     const val NONE = -1
 }

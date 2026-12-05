@@ -55,7 +55,7 @@ object Help {
     )
 
     val DASHBOARD = HelpScreen(
-        "Pulpit", "Twoje widgety w jednym miejscu — ułóż je po swojemu. Każdy krąg ma osobny Pulpit.",
+        "Pulpit", "Twoje widgety w jednym miejscu — ułóż je po swojemu. Dla każdego kręgu możesz ustawić inne widgety na **Pulpicie**.",
         listOf(
             HelpTopic("Dodawanie widgetu", listOf(
                 s("Stuknij „Dodaj widget” na dole Pulpitu.", Mock.TAP, "Dodaj widget"),
