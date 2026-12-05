@@ -370,7 +370,7 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
 - **Zgłoszenie (oryginał):** z aplikacji PROD (Google octopus = Chromebook, wersja 0.7.12, ekran „Ustawienia planu”, 04.12 23:02, id 17dc024e):
   > Brakuje opcji daty - np jednorazowe ustawienie na 28 nastepnego roku
 - **Zgłoszony:** 04.12.2026
-- **Status:** zaakceptowana propozycja (05.12) — najpierw makieta (plansza 15b), potem kod w 0.8.0 — Michał zaakceptował propozycję 05.12.
+- **Status:** makieta 15b (kanwa Kalendarza) ZAAKCEPTOWANA 05.12 — kod w 0.8.0.
 - **Analiza (05.12):** nowa funkcja; zrzut `docs/images/bledy/B-033.jpg`. Propozycja: „Powtarzaj: Co tydzień / Jednorazowo” + pole „Dzień”, po dniu wpis „minął”; zmiana serwera; najpierw makieta (plansza 15b). Czeka na zgodę (bledy-080.md).
 
 ## B-034 · Pulpit: nazwa kręgu łamie się w środku słowa przy powiększonym ekranie

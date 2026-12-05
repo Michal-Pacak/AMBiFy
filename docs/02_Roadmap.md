@@ -212,6 +212,15 @@ Direction (owner's decision 2026-12-02): everything about school is ONE module "
 - [ ] Password recovery by e-mail link (needs Stage 9)
 - [ ] Sensitive actions (e.g. leaving a community from the Dashboard) confirmed with the phone's lock (PIN / pattern / fingerprint)
 
+### Later — Large screens: Chromebook, then Windows
+
+Owner, 2026-12-05 (AMBiFy 0.7.12 on a Chromebook, landscape 1366×912): every card stretches across the whole screen — the timetable rows, the five day tiles and the Settings cards are a few centimetres tall and over 30 cm wide, with empty space on the right. On wide screens the layout has to change. Screenshots: `images/roadmap/chromebook-plan.png`, `images/roadmap/chromebook-ustawienia.png`.
+
+- [ ] Mock-ups first (canvas): for a wide window, cards in columns / a grid instead of one stretched column (Dashboard widgets side by side, Plan lekcji day + week, Settings as a list beside the open section), a maximum width for forms and popups, the module bar
+- [ ] Mouse and keyboard on a Chromebook (hover, scroll wheel, Esc / Enter), window resizing
+- [ ] Check on ChromeOS: widgets, self-update, notifications; the phone silence makes no sense there (hide it)
+- [ ] Windows later (Android on Windows is gone — needs a separate app or the web; decide after Chromebook)
+
 ### Stage 9 — Access outside home (v1.0)
 
 Moved forward (owner's decision 2026-11-16): released as **v0.6.10, before Stage 5 Lists**, so changes made away from home reach the server at once and list conflicts stay rare. Steps: DNS A `ambify.pacak.waw.pl` → home IP (owner, cyberFolks); ports 443 and 80 forwarded on the Archer C6 (owner); Let's Encrypt certificate and a separate nginx block that exposes only the AMBiFy API (owner runs the sudo commands); login rate limit, fail2ban, account lockout; app switched to `https://ambify.pacak.waw.pl` (phones take it over the self-updater at home); check from LTE that the app works and the OMV panel / NAS are not reachable.
