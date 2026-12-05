@@ -2,7 +2,14 @@ package pl.ambif.ambify.features.calendar
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -66,8 +73,10 @@ internal fun EventDetails(
     o: EventOccurrence,
     roles: List<Role>,
     canEdit: Boolean,
-    /** Plansza 5.2: the approver decides right here (the request of this event in "Czeka na Ciebie"). */
-    onDecide: ((Boolean) -> Unit)? = null,
+    /** The request of this event in "Czeka na Ciebie", when I may decide it. */
+    request: pl.ambif.ambify.shared.AttentionItem? = null,
+    /** Plansza 5.2 / 16b.4: the approver decides right here; fields = the keys approved (null = all). */
+    onDecide: ((Boolean, List<String>?) -> Unit)? = null,
     onBack: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
@@ -75,6 +84,10 @@ internal fun EventDetails(
     val context = LocalContext.current
     val v = o.values
     val members: List<Member> = ui.members
+    // Plansza 16b.4: a change waiting for me — the whole event in ONE card, each changed field was → will be with a
+    // square (checked); unchecked = that change is not taken (4b).
+    val changes = request?.fields.orEmpty().takeIf { request?.change == pl.ambif.ambify.shared.AttentionChange.EDIT }.orEmpty()
+    var taken by remember(request?.id) { mutableStateOf(changes.map { it.key }.toSet()) }
     Column(Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -93,7 +106,9 @@ internal fun EventDetails(
                 o.event.pending -> MessageBar(MessageKind.INFO, "Czeka na zatwierdzenie", "Inni zobaczą je, gdy zatwierdzi je Admin albo Owner w **Czeka na Ciebie**.")
                 o.event.id in ui.waiting -> MessageBar(MessageKind.STATUS, "Czeka na wysłanie", "Zapisane w telefonie; wyślemy, gdy będzie połączenie.", icon = AppIcons.Offline)
             }
-            LuxuryCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp), spacing = 0.dp) {
+            if (changes.isNotEmpty()) {
+                ChangeCard(ui, o, request!!, changes, taken) { key -> taken = if (key in taken) taken - key else taken + key }
+            } else LuxuryCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp), spacing = 0.dp) {
                 val who = if (v.forAll) "wszyscy" else ui.people(o).orEmpty().joinToString(", ") { if (it.id == ui.viewer.userId) "Ty" else it.name }
                 Field("Dla kogo", who)
                 v.place?.let { place ->
@@ -122,7 +137,7 @@ internal fun EventDetails(
                     })
                 }
             }
-            v.description?.let {
+            if (changes.isEmpty()) v.description?.let {
                 LuxurySectionTitle("OPIS")
                 Text(it, fontSize = 15.sp, color = Luxury.Text, lineHeight = 21.sp)
             }
@@ -138,10 +153,17 @@ internal fun EventDetails(
             )
             if (!canEdit) MessageBar(MessageKind.INFO, "Nie możesz edytować tego wydarzenia.", "Skontaktuj się z Ownerem kręgu.")
         }
-        if (onDecide != null) {
+        if (onDecide != null && changes.isNotEmpty()) {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AppButton("Odrzuć", ButtonRole.DANGER, Modifier.weight(1f)) { onDecide(false) }
-                AppButton("Zatwierdź", ButtonRole.MAIN, Modifier.weight(1f)) { onDecide(true) }
+                AppButton("Odrzuć wszystko", ButtonRole.DANGER, Modifier.weight(1f)) { onDecide(false, null) }
+                AppButton("Zatwierdź ${taken.size} z ${changes.size}", ButtonRole.MAIN, Modifier.weight(1f), enabled = taken.isNotEmpty()) {
+                    onDecide(true, if (taken.size == changes.size) null else changes.map { it.key }.filter { it in taken })
+                }
+            }
+        } else if (onDecide != null) {
+            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppButton("Odrzuć", ButtonRole.DANGER, Modifier.weight(1f)) { onDecide(false, null) }
+                AppButton("Zatwierdź", ButtonRole.MAIN, Modifier.weight(1f)) { onDecide(true, null) }
             }
         } else if (canEdit) {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -150,6 +172,67 @@ internal fun EventDetails(
             }
         }
     }
+}
+
+/** Plansza 16b.4/4b: ZMIANA OD … — changed fields with squares, then the unchanged ones as plain text, one card. */
+@Composable
+private fun ChangeCard(
+    ui: CalendarUi, o: EventOccurrence, request: pl.ambif.ambify.shared.AttentionItem,
+    changes: List<pl.ambif.ambify.shared.AttentionField>, taken: Set<String>, onToggle: (String) -> Unit,
+) {
+    val v = o.values
+    val keys = changes.map { it.key }.toSet()
+    LuxuryCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp), spacing = 0.dp) {
+        LuxurySectionTitle("ZMIANA OD: ${request.personName.substringBefore(' ').uppercase()} · CZEKA NA CIEBIE", modifier = Modifier.padding(vertical = 6.dp))
+        changes.forEach { f ->
+            val on = f.key in taken
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Luxury.GoldText.copy(alpha = 0.05f))
+                    .clickable(role = androidx.compose.ui.semantics.Role.Checkbox) { onToggle(f.key) }
+                    .semantics { contentDescription = "${f.label}: ${f.before} na ${f.after}, ${if (on) "przyjmuję" else "nie przyjmuję"}" }
+                    .padding(horizontal = 6.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                val shape = RoundedCornerShape(6.dp)
+                Box(Modifier.padding(top = 2.dp).size(22.dp).clip(shape).then(if (on) Modifier.background(Luxury.GoldFill) else Modifier.border(2.dp, Luxury.GoldDeep, shape)), contentAlignment = Alignment.Center) {
+                    if (on) Icon(AppIcons.Check, contentDescription = null, tint = Luxury.OnGold, modifier = Modifier.size(15.dp))
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("${f.label} · ZMIANA", fontSize = 12.sp, color = Luxury.Quiet)
+                    if (on) {
+                        Text(f.before, fontSize = 14.sp, color = Luxury.Quiet, textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough)
+                        Text(f.after, fontSize = 15.sp, color = Luxury.GoldText, fontWeight = FontWeight.Medium)
+                    } else {
+                        Text(f.before, fontSize = 15.sp, color = Luxury.Text)
+                        Text("zostaje · odrzucasz: ${f.after}", fontSize = 12.sp, color = Luxury.Quiet)
+                    }
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+        }
+        val who = if (v.forAll) "wszyscy" else ui.people(o).orEmpty().joinToString(", ") { if (it.id == ui.viewer.userId) "Ty" else it.name }
+        val rest = listOfNotNull(
+            ("forWho" !in keys).takeIf { it }?.let { "Dla kogo" to who },
+            ("place" !in keys && !v.place.isNullOrBlank()).takeIf { it }?.let { "Miejsce" to v.place!! },
+            ("category" !in keys).takeIf { it }?.let { ui.data.category(v.categoryId)?.let { c -> "Kategoria" to c.name } },
+            ("recurrence" !in keys && o.event.values.recurrence.frequency != Frequency.NONE).takeIf { it }?.let {
+                "Powtarza się" to describe(o.event.values.recurrence, java.time.LocalDate.parse(o.event.values.startDate))
+            },
+            ("description" !in keys && !v.description.isNullOrBlank()).takeIf { it }?.let { "Opis" to v.description!! },
+        )
+        rest.forEach { (label, value) ->
+            LuxuryDivider()
+            Column(Modifier.fillMaxWidth().padding(start = 38.dp, top = 10.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(label, fontSize = 12.sp, color = Luxury.Quiet)
+                Text(value, fontSize = 15.sp, color = Luxury.Text)
+            }
+        }
+    }
+    Text(
+        if (taken.size == changes.size) "Zaznaczone zmiany wejdą po zatwierdzeniu. Odznacz pole, którego nie przyjmujesz."
+        else "Nieprzyjęte pola zostaną jak były. ${request.personName.substringBefore(' ')} dostanie informację, co przyjęto.",
+        fontSize = 12.sp, color = Luxury.Quiet,
+    )
 }
 
 @Composable

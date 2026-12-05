@@ -104,7 +104,7 @@ internal val Outline: androidx.compose.ui.graphics.Color get() = Luxury.Outline
  * background. Messages follow the Komunikaty canvas.
  */
 @Composable
-fun ListsScreen(resetKey: Int = 0) {
+fun ListsScreen(resetKey: Int = 0, onOpenAttention: () -> Unit = {}) {
     val session = LocalAppSession.current
     val api = session.api
     val context = LocalContext.current
@@ -191,7 +191,7 @@ fun ListsScreen(resetKey: Int = 0) {
             ListDetail(ui, open, lists, onBack = { openId = null }, onDialog = { dialog = it }, onInfo = { kind, title, text -> bubbles.show(kind, title, text) },
                 subOf = subId, onOpenSub = { id -> subKey = id?.let { "${open.id}/$it" } })
         } else {
-            ListsOverview(ui, onOpen = { openId = it.id }, onDialog = { dialog = it }, onRetry = { scope.launch { repo.sync() } })
+            ListsOverview(ui, onOpen = { openId = it.id }, onDialog = { dialog = it }, onRetry = { scope.launch { repo.sync() } }, onOpenAttention = onOpenAttention)
         }
         BubbleHost(bubbles)
     }
@@ -485,7 +485,7 @@ internal sealed interface ListDialog {
 /** Board 1: the lists of the community, by kind. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ListsOverview(ui: ListsUi, onOpen: (ListInfo) -> Unit, onDialog: (ListDialog) -> Unit, onRetry: () -> Unit) {
+private fun ListsOverview(ui: ListsUi, onOpen: (ListInfo) -> Unit, onDialog: (ListDialog) -> Unit, onRetry: () -> Unit, onOpenAttention: () -> Unit) {
     var filter by rememberSaveable { mutableStateOf<ListType?>(null) }
     var archive by rememberSaveable { mutableStateOf(false) }
     Column(
@@ -502,6 +502,12 @@ private fun ListsOverview(ui: ListsUi, onOpen: (ListInfo) -> Unit, onDialog: (Li
             pl.ambif.ambify.ui.help.HelpButton(pl.ambif.ambify.ui.help.Help.LISTS)
         }
         SyncBar(ui, onRetry)
+        // Plansza 16b.2: requests and conflicts of Lists, on top.
+        pl.ambif.ambify.features.attention.ModuleAttentionCard(
+            pl.ambif.ambify.shared.ModuleId.LISTS,
+            onShow = { link -> ListsNavigation.open.value = link.listId },
+            onShowAll = onOpenAttention,
+        )
         val visible = ui.data.lists.filter { !it.archived }
         if (ui.syncedAt == null && visible.isEmpty()) {
             if (ui.status is SyncStatus.Offline || ui.status is SyncStatus.Failed) {

@@ -276,7 +276,7 @@ fun AppNavHost(
             }
 
             composable(AppDestination.Calendar.route) {
-                CalendarScreen(resetKey = moduleReselections)
+                CalendarScreen(resetKey = moduleReselections, onOpenAttention = { navController.navigate(AppDestination.Attention.route) })
             }
 
             composable(AppDestination.Missions.route) {
@@ -287,7 +287,7 @@ fun AppNavHost(
             }
 
             composable(AppDestination.Lists.route) {
-                pl.ambif.ambify.features.lists.ListsScreen(resetKey = moduleReselections)
+                pl.ambif.ambify.features.lists.ListsScreen(resetKey = moduleReselections, onOpenAttention = { navController.navigate(AppDestination.Attention.route) })
             }
 
             composable(AppDestination.Communication.route) {

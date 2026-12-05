@@ -61,8 +61,24 @@ class AttentionService(private val database: Database, private val accounts: Acc
                     detail = described?.detail.orEmpty(),
                     createdAt = row[PermissionRequests.createdAt],
                     link = described?.link ?: AttentionLink(module),
+                    change = described?.change,
+                    fields = described?.fields.orEmpty(),
                 )
             }
+        // Plansza 16b, 4b: notes about my requests approved only in part.
+        val notes = accounts.notesFor(organizationId, me).mapNotNull { row ->
+            val action = Action.entries.firstOrNull { it.name == row[PermissionRequests.action] } ?: return@mapNotNull null
+            val module = action.module ?: return@mapNotNull null
+            AttentionItem(
+                id = row[PermissionRequests.id],
+                kind = AttentionKind.INFO,
+                module = module,
+                personId = row[PermissionRequests.decidedBy],
+                personName = row[PermissionRequests.decidedBy]?.let { id -> Users.selectAll().where { Users.id eq id }.singleOrNull()?.get(Users.name) }.orEmpty(),
+                title = row[PermissionRequests.decisionNote].orEmpty(),
+                createdAt = row[PermissionRequests.decidedAt] ?: row[PermissionRequests.createdAt],
+            )
+        }
         val names = accounts.membersOf(organizationId).associate { it[Users.id] to it[Users.name] }
         val conflicts = ListConflicts.join(ListsTable, JoinType.INNER, ListConflicts.listId, ListsTable.id).selectAll()
             .where { (ListConflicts.organizationId eq organizationId) and (ListConflicts.resolved eq false) and (ListsTable.createdBy eq me) and (ListsTable.deleted eq false) }
@@ -86,7 +102,7 @@ class AttentionService(private val database: Database, private val accounts: Acc
                     link = AttentionLink(ModuleId.LISTS, listId = row[ListConflicts.listId]),
                 )
             }
-        Attention(requests + conflicts)
+        Attention(requests + conflicts + notes)
     }
 
     /** Many requests at once ("Zatwierdź wszystkie", "Odrzuć zaznaczone"): each on its own, the rest goes on. */
@@ -96,13 +112,20 @@ class AttentionService(private val database: Database, private val accounts: Acc
         var done = 0
         decision.ids.distinct().forEach { id ->
             try {
-                accounts.decide(session, id, decision.approve)
+                // Fields (plansza 16b, 4b) only for a single request.
+                accounts.decide(session, id, decision.approve, decision.fields?.takeIf { decision.ids.size == 1 }?.toSet())
                 done++
             } catch (e: ApiException) {
                 failed += e.message
             }
         }
         return AttentionResult(done, failed)
+    }
+
+    /** "OK" on notes ([AttentionKind.INFO]) — only the requester's own. */
+    fun dismiss(session: UserSession, dismiss: pl.ambif.ambify.shared.AttentionDismiss) {
+        if (dismiss.ids.size > MAX_AT_ONCE) throw ApiException(HttpStatusCode.BadRequest, "too_many", "Za dużo naraz.")
+        accounts.dismissNotes(session, dismiss.ids)
     }
 
     companion object {

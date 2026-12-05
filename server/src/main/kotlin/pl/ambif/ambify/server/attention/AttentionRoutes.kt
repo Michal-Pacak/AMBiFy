@@ -10,6 +10,7 @@ import pl.ambif.ambify.server.accounts.apiLevel
 import pl.ambif.ambify.server.accounts.session
 import pl.ambif.ambify.shared.ApiLevels
 import pl.ambif.ambify.shared.AttentionDecision
+import pl.ambif.ambify.shared.AttentionDismiss
 import pl.ambif.ambify.shared.AttentionPaths
 
 fun Route.attentionRoutes(service: AttentionService) {
@@ -19,5 +20,9 @@ fun Route.attentionRoutes(service: AttentionService) {
             call.respond(service.attention(call.session()) { ApiLevels.knows(level, it) })
         }
         post(AttentionPaths.DECIDE) { call.respond(service.decide(call.session(), call.receive<AttentionDecision>())) }
+        post(AttentionPaths.DISMISS) {
+            service.dismiss(call.session(), call.receive<AttentionDismiss>())
+            call.respond(io.ktor.http.HttpStatusCode.NoContent)
+        }
     }
 }

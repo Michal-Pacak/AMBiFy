@@ -803,7 +803,13 @@ class AccountService(
         return RequestQueued(requestId, "Wysłano do zatwierdzenia. Zadziała, gdy zatwierdzi je Admin albo Owner.")
     }
 
-    fun decide(session: UserSession, requestId: String, approve: Boolean) {
+    /**
+     * Plansza 16b, 4b: approves only the fields with keys [accepted] of a change. The module rewrites the payload
+     * (the others keep their old values) and says in words what was taken and what not, for the requester.
+     */
+    val partialApprovers = mutableMapOf<Action, (organizationId: String, payload: String, accepted: Set<String>) -> PartialApproval>()
+
+    fun decide(session: UserSession, requestId: String, approve: Boolean, accepted: Set<String>? = null) {
         transaction(database) {
             val membership = membership(session)
             val request = PermissionRequests.selectAll()
@@ -814,9 +820,21 @@ class AccountService(
             }
             val action = Action.valueOf(request[PermissionRequests.action])
             if (can(membership, action) != Mode.ALLOWED) throw forbidden()
+            var note: String? = null
             if (approve) {
                 val handler = approvalHandlers[action] ?: throw ApiException(HttpStatusCode.Conflict, "no_handler", "Tej prośby nie da się teraz wykonać.")
-                handler(membership.organizationId, request[PermissionRequests.requesterId], request[PermissionRequests.payload])
+                var payload = request[PermissionRequests.payload]
+                if (accepted != null) {
+                    val partial = partialApprovers[action] ?: throw ApiException(HttpStatusCode.BadRequest, "not_partial", "Tej prośby nie da się przyjąć w części.")
+                    val result = partial(membership.organizationId, payload, accepted)
+                    payload = result.payload
+                    if (result.taken.isEmpty()) throw ApiException(HttpStatusCode.BadRequest, "nothing", "Zaznacz co najmniej jedną zmianę.")
+                    if (result.left.isNotEmpty()) {
+                        // Without a gendered verb: "„Wyjazd do babci”: przyjęte — termin; bez zmian — miejsce. Decyzja: Ola."
+                        note = "„${result.title}”: przyjęte — ${result.taken.joinToString(", ")}; bez zmian — ${result.left.joinToString(", ")}. Decyzja: ${membership.user[Users.name]}."
+                    }
+                }
+                handler(membership.organizationId, request[PermissionRequests.requesterId], payload)
             } else {
                 rejectionHandlers[action]?.invoke(membership.organizationId, request[PermissionRequests.requesterId], request[PermissionRequests.payload])
             }
@@ -824,7 +842,20 @@ class AccountService(
                 it[status] = if (approve) APPROVED else REJECTED
                 it[decidedBy] = session.userId
                 it[decidedAt] = clock()
+                if (note != null) { it[decisionNote] = note; it[noteSeen] = false }
             }
+        }
+    }
+
+    /** The requester's notes about partly approved requests (plansza 16b), not yet dismissed. Must run in a transaction. */
+    fun notesFor(organizationId: String, userId: String) = PermissionRequests.selectAll()
+        .where { (PermissionRequests.organizationId eq organizationId) and (PermissionRequests.requesterId eq userId) and (PermissionRequests.noteSeen eq false) }
+        .toList()
+
+    fun dismissNotes(session: UserSession, ids: List<String>) = transaction(database) {
+        val membership = membership(session)
+        ids.forEach { id ->
+            PermissionRequests.update({ (PermissionRequests.id eq id) and (PermissionRequests.organizationId eq membership.organizationId) and (PermissionRequests.requesterId eq session.userId) }) { it[noteSeen] = true }
         }
     }
 
@@ -1264,4 +1295,13 @@ internal object Validate {
 private val dashboardJson = kotlinx.serialization.json.Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
 /** What a waiting request is about, for "Czeka na Ciebie" ([AccountService.requestDescribers]). */
-data class RequestDescription(val title: String, val detail: String, val link: pl.ambif.ambify.shared.AttentionLink?)
+data class RequestDescription(
+    val title: String,
+    val detail: String,
+    val link: pl.ambif.ambify.shared.AttentionLink?,
+    val change: pl.ambif.ambify.shared.AttentionChange? = null,
+    val fields: List<pl.ambif.ambify.shared.AttentionField> = emptyList(),
+)
+
+/** [payload] with only the approved fields changed; [taken] / [left]: their labels ("termin", "miejsce"); [title] of the thing. */
+data class PartialApproval(val payload: String, val taken: List<String>, val left: List<String>, val title: String)

@@ -93,6 +93,9 @@ object PermissionRequests : Table("permission_requests") {
     val createdAt = long("created_at")
     val decidedBy = text("decided_by").nullable()
     val decidedAt = long("decided_at").nullable()
+    /** Plansza 16b: "Ola przyjęła zmianę terminu, miejsca nie." for the requester, until they tap "OK" ([noteSeen]). */
+    val decisionNote = text("decision_note").nullable()
+    val noteSeen = bool("note_seen").default(true)
     override val primaryKey = PrimaryKey(id)
 }
 

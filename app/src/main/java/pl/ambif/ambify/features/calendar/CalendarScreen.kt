@@ -184,7 +184,7 @@ internal class CalendarUi(
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun CalendarScreen(resetKey: Int = 0) {
+fun CalendarScreen(resetKey: Int = 0, onOpenAttention: () -> Unit = {}) {
     val session = LocalAppSession.current
     val api = session.api
     val context = LocalContext.current
@@ -339,12 +339,12 @@ fun CalendarScreen(resetKey: Int = 0) {
         Box(Modifier.fillMaxSize()) {
             val attention by pl.ambif.ambify.features.attention.AttentionStore.state.collectAsState()
             val request = attention?.items?.firstOrNull { it.kind == pl.ambif.ambify.shared.AttentionKind.REQUEST && it.link?.eventId == o.event.id }
-            EventDetails(ui, o, roles, canEdit(o),
-                onDecide = request?.let { r -> { approve: Boolean ->
+            EventDetails(ui, o, roles, canEdit(o), request = request,
+                onDecide = request?.let { r -> { approve: Boolean, fields: List<String>? ->
                     scope.launch {
                         try {
-                            api.decideAttention(pl.ambif.ambify.shared.AttentionDecision(listOf(r.id), approve))
-                            bubbles.show(MessageKind.SUCCESS, if (approve) "Zatwierdzono" else "Odrzucono", "„${o.values.title}”")
+                            pl.ambif.ambify.features.attention.AttentionStore.decide(api, listOf(r.id), approve, fields)
+                            bubbles.show(MessageKind.SUCCESS, if (!approve) "Odrzucono" else if (fields != null) "Przyjęto część zmian" else "Zatwierdzono", "„${o.values.title}”")
                             if (!approve) detailsKey = null
                         } catch (e: pl.ambif.ambify.core.network.ServerError) {
                             bubbles.show(MessageKind.ERROR, "Nie udało się", if (e.code == "network") "Decyzja wymaga połączenia z serwerem." else e.message)
@@ -377,6 +377,12 @@ fun CalendarScreen(resetKey: Int = 0) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             ScreenTitle("Kalendarz", "", onBack = null)
+            // Plansza 16b.1: what of the Calendar waits for me, decided right here.
+            pl.ambif.ambify.features.attention.ModuleAttentionCard(
+                pl.ambif.ambify.shared.ModuleId.CALENDAR,
+                onShow = { link -> pl.ambif.ambify.features.attention.CalendarNavigation.open.value = link },
+                onShowAll = onOpenAttention,
+            )
             ViewSwitch(kind, ::pick)
             when (val s = status) {
                 is SyncStatus.Offline -> MessageBar(

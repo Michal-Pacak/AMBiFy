@@ -95,6 +95,15 @@ object AttentionStore {
 
     fun clear() { _state.value = null }
 
+    /** One place for every decision (Dashboard screen, module cards, event details); refreshes afterwards. */
+    suspend fun decide(api: ServerApi, ids: List<String>, approve: Boolean, fields: List<String>? = null): pl.ambif.ambify.shared.AttentionResult =
+        try { api.decideAttention(pl.ambif.ambify.shared.AttentionDecision(ids, approve, fields)) } finally { refresh(api) }
+
+    /** "OK" on notes (plansza 16b, 4b). */
+    suspend fun dismiss(api: ServerApi, ids: List<String>) {
+        try { api.dismissAttention(pl.ambif.ambify.shared.AttentionDismiss(ids)) } finally { refresh(api) }
+    }
+
     fun count(module: ModuleId? = null): Int = _state.value?.items?.count { module == null || it.module == module } ?: 0
 
     // The tile: folded (kept), hidden until the next sign-in ("session" preferences go away when signing out),
@@ -131,10 +140,12 @@ private val MODULE_ORDER = listOf(ModuleId.CALENDAR, ModuleId.LISTS, ModuleId.TI
 private fun whatWaits(module: ModuleId, items: List<AttentionItem>): String {
     val requests = items.count { it.kind == AttentionKind.REQUEST }
     val conflicts = items.count { it.kind == AttentionKind.CONFLICT }
+    val notes = items.count { it.kind == AttentionKind.INFO }
     val people = items.mapNotNull { it.personName.takeIf { n -> n.isNotBlank() }?.substringBefore(' ') }.distinct()
     val what = listOfNotNull(
         requests.takeIf { it > 0 }?.let { "$it do zatwierdzenia" },
         conflicts.takeIf { it > 0 }?.let { "$it ${if (it == 1) "konflikt" else if (it % 10 in 2..4 && it % 100 !in 12..14) "konflikty" else "konfliktów"}" },
+        notes.takeIf { it > 0 }?.let { "$it ${if (it == 1) "informacja" else if (it % 10 in 2..4 && it % 100 !in 12..14) "informacje" else "informacji"}" },
     ).joinToString(", ")
     val who = if (people.size <= 3) people.joinToString(", ") else "${people.take(2).joinToString(", ")} i ${people.size - 2} innych"
     return if (who.isEmpty()) what else "$what · $who"
@@ -291,7 +302,7 @@ fun AttentionScreen(onBack: () -> Unit, onShow: (AttentionLink) -> Unit) {
         busy = true
         scope.launch {
             try {
-                val result = api.decideAttention(pl.ambif.ambify.shared.AttentionDecision(list.map { it.id }, approve))
+                val result = AttentionStore.decide(api, list.map { it.id }, approve)
                 checked = checked - list.map { it.id }.toSet()
                 val what = if (approve) "Zatwierdzono" else "Odrzucono"
                 if (result.failed.isEmpty()) bubbles.show(MessageKind.SUCCESS, "$what: ${result.done}")
@@ -352,7 +363,8 @@ fun AttentionScreen(onBack: () -> Unit, onShow: (AttentionLink) -> Unit) {
                         if (personOpen) {
                             val shown = if (personKey in more || own.size <= FIRST_SHOWN + 1) own else own.take(FIRST_SHOWN)
                             shown.forEach { item -> ItemRow(item, item.id in checked, busy, onCheck = { checked = if (item.id in checked) checked - item.id else checked + item.id },
-                                onDecide = { decide(listOf(item), it) }, onShow = { item.link?.let(onShow) }) }
+                                onDecide = { decide(listOf(item), it) }, onShow = { item.link?.let(onShow) },
+                                onDismiss = { scope.launch { AttentionStore.dismiss(api, listOf(item.id)) } }) }
                             if (shown.size < own.size) {
                                 Text("Pokaż jeszcze ${own.size - shown.size}", color = Luxury.GoldText, fontSize = 14.sp,
                                     modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable { more = more + personKey }.padding(vertical = 12.dp))
@@ -400,8 +412,44 @@ private fun Initial(name: String) {
     }
 }
 
+/** Plansza 16b: NOWE / ZMIANA / USUNIĘCIE by the title (PROŚBA for other modules, KONFLIKT, INFORMACJA). */
 @Composable
-private fun ItemRow(item: AttentionItem, checked: Boolean, busy: Boolean, onCheck: () -> Unit, onDecide: (Boolean) -> Unit, onShow: () -> Unit) {
+internal fun AttentionBadge(item: AttentionItem) {
+    val label = when (item.kind) {
+        AttentionKind.CONFLICT -> "KONFLIKT"
+        AttentionKind.INFO -> "INFORMACJA"
+        AttentionKind.REQUEST -> when (item.change) {
+            pl.ambif.ambify.shared.AttentionChange.NEW -> "NOWE"
+            pl.ambif.ambify.shared.AttentionChange.EDIT -> "ZMIANA"
+            pl.ambif.ambify.shared.AttentionChange.DELETE -> "USUNIĘCIE"
+            null -> "PROŚBA"
+        }
+    }
+    Text(
+        label, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp, color = Luxury.Info,
+        modifier = Modifier.clip(RoundedCornerShape(7.dp)).background(Luxury.Info.copy(alpha = 0.16f)).padding(horizontal = 7.dp, vertical = 2.dp),
+    )
+}
+
+/** Plansza 16b.3: only the changed fields — was (crossed out, grey) → will be (gold). */
+@Composable
+internal fun ChangedFields(fields: List<pl.ambif.ambify.shared.AttentionField>) {
+    if (fields.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        fields.forEach { f ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(f.label, fontSize = 13.sp, color = Luxury.Quiet, modifier = Modifier.widthIn(min = 70.dp, max = 90.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(f.before, fontSize = 13.sp, color = Luxury.Quiet, textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough)
+                    Text(f.after, fontSize = 13.sp, color = Luxury.GoldText, fontWeight = FontWeight.Medium)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ItemRow(item: AttentionItem, checked: Boolean, busy: Boolean, onCheck: () -> Unit, onDecide: (Boolean) -> Unit, onShow: () -> Unit, onDismiss: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (item.kind == AttentionKind.REQUEST) {
@@ -415,18 +463,112 @@ private fun ItemRow(item: AttentionItem, checked: Boolean, busy: Boolean, onChec
                     }
                 }
             }
-            Column(Modifier.weight(1f)) {
-                Text(item.title, fontSize = 15.sp, color = Luxury.Text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                ItemTitle(item)
                 if (item.detail.isNotEmpty()) Text(item.detail, fontSize = 12.sp, color = Luxury.Quiet)
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (item.kind == AttentionKind.REQUEST) {
+        ChangedFields(item.fields)
+        ItemActions(item, busy, onDecide, onShow, onDismiss)
+    }
+}
+
+@Composable
+private fun ItemTitle(item: AttentionItem) {
+    if (item.kind == AttentionKind.INFO) {
+        AttentionBadge(item)
+        Text(item.title, fontSize = 14.sp, color = Luxury.Text, lineHeight = 19.sp)
+    } else {
+        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(item.title, fontSize = 15.sp, color = Luxury.Text, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.CenterVertically))
+            Box(Modifier.align(Alignment.CenterVertically)) { AttentionBadge(item) }
+        }
+    }
+}
+
+@Composable
+private fun ItemActions(item: AttentionItem, busy: Boolean, onDecide: (Boolean) -> Unit, onShow: () -> Unit, onDismiss: () -> Unit, showLabel: String = "Pokaż ›") {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        when (item.kind) {
+            AttentionKind.REQUEST -> {
                 AppButton("Odrzuć", ButtonRole.DANGER, Modifier.weight(1f), enabled = !busy) { onDecide(false) }
                 AppButton("Zatwierdź", ButtonRole.MAIN, Modifier.weight(1f), enabled = !busy) { onDecide(true) }
-            } else Spacer(Modifier.weight(1f))
-            if (item.link != null) Text("Pokaż ›", color = Luxury.GoldText, fontSize = 14.sp,
-                modifier = Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = onShow).padding(horizontal = 8.dp, vertical = 12.dp))
+            }
+            AttentionKind.INFO -> {
+                Spacer(Modifier.weight(1f))
+                AppButton("OK", ButtonRole.MAIN, enabled = !busy, onClick = onDismiss)
+            }
+            AttentionKind.CONFLICT -> Spacer(Modifier.weight(1f))
+        }
+        if (item.link != null && item.kind != AttentionKind.INFO) Text(showLabel, color = Luxury.GoldText, fontSize = 14.sp,
+            modifier = Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = onShow).padding(horizontal = 8.dp, vertical = 12.dp))
+    }
+}
+
+/** How many things the module card shows before "Pokaż wszystkie (N) ›" (plansza 16b.1). */
+private const val CARD_SHOWN = 3
+
+/**
+ * Plansza 16b.1–2: on top of a module's main screen, what of this module waits for the person — the gold dot on the
+ * module bar now has its place. Up to 3 things decided right here, the rest on "Czeka na Ciebie". Gone when nothing
+ * waits; ⌃ folds it to one line (kept per module).
+ */
+@Composable
+fun ModuleAttentionCard(module: ModuleId, onShow: (AttentionLink) -> Unit, onShowAll: () -> Unit) {
+    val context = LocalContext.current
+    val api = LocalAppSession.current.api
+    val scope = rememberCoroutineScope()
+    val state by AttentionStore.state.collectAsState()
+    LaunchedEffect(module) { AttentionStore.refresh(api) }
+    val items = state?.items.orEmpty().filter { it.module == module }
+    if (items.isEmpty()) return
+    val prefs = remember { context.getSharedPreferences("attention", Context.MODE_PRIVATE) }
+    var folded by remember(module) { mutableStateOf(prefs.getBoolean("card_folded_${module.name}", false)) }
+    var busy by remember { mutableStateOf(false) }
+    var problem by remember { mutableStateOf<String?>(null) }
+    fun fold() { folded = !folded; prefs.edit { putBoolean("card_folded_${module.name}", folded) } }
+    fun run(block: suspend () -> Unit) {
+        if (busy) return
+        busy = true
+        scope.launch {
+            try { block(); problem = null } catch (e: ServerError) {
+                problem = if (e.code == "network") "Decyzja wymaga połączenia z serwerem. Spróbuj, gdy wróci sieć." else e.message
+            } finally { busy = false }
+        }
+    }
+    LuxuryCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp), spacing = 0.dp) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable(onClick = ::fold), verticalAlignment = Alignment.CenterVertically) {
+            LuxurySectionTitle("DO ZATWIERDZENIA · ${items.size}", modifier = Modifier.weight(1f))
+            Icon(if (folded) AppIcons.ExpandMore else AppIcons.Up, contentDescription = if (folded) "Rozwiń" else "Zwiń", tint = Luxury.GoldText)
+        }
+        if (folded) return@LuxuryCard
+        items.take(CARD_SHOWN).forEachIndexed { i, item ->
+            if (i > 0) LuxuryDivider()
+            Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                ItemTitle(item)
+                val who = item.personName.substringBefore(' ').takeIf { it.isNotBlank() && item.kind != AttentionKind.INFO }
+                val line = listOfNotNull(item.detail.takeIf { it.isNotBlank() && item.fields.isEmpty() }, who?.let { "od: $it" }).joinToString(" · ")
+                if (line.isNotEmpty()) Text(line, fontSize = 12.sp, color = Luxury.Quiet)
+                ChangedFields(item.fields)
+                ItemActions(
+                    item, busy,
+                    onDecide = { approve -> run { AttentionStore.decide(api, listOf(item.id), approve) } },
+                    onShow = { item.link?.let(onShow) },
+                    onDismiss = { run { AttentionStore.dismiss(api, listOf(item.id)) } },
+                    showLabel = if (item.kind == AttentionKind.CONFLICT) "Rozstrzygnij na liście ›" else "Pokaż ›",
+                )
+            }
+        }
+        problem?.let { Text(it, fontSize = 12.sp, color = Luxury.Danger, modifier = Modifier.padding(bottom = 6.dp)) }
+        if (items.size > CARD_SHOWN) {
+            Text(
+                "Pokaż wszystkie (${items.size}) ›", color = Luxury.GoldText, fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(10.dp)).clickable {
+                    AttentionStore.expand.value = module
+                    onShowAll()
+                }.padding(vertical = 12.dp),
+            )
         }
     }
 }

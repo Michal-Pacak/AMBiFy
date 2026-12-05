@@ -68,5 +68,31 @@ class AttentionTest {
         assertEquals(1, again.done)
         assertEquals(listOf("Ta prośba została już rozpatrzona."), again.failed)
         assertTrue(attention.attention(owner).items.isEmpty())
+
+        // Plansza 16b: a change shows only what changes; the Owner takes the date but not the place.
+        val event = items.first().link!!.eventId!!
+        calendar.sync(kuba, CalendarSyncRequest(0, listOf(CalendarChange("c${no++}", CalendarChangeKind.EDIT_EVENT, 0, event, EventValues(
+            title = "Urodziny Janka", startDate = "2026-12-13", endDate = "2026-12-13", startTime = "15:00", endTime = "18:00",
+            place = "Kielce", forWho = listOf(EventTarget(userId = owner.userId), EventTarget(userId = kuba.userId)),
+        )))))
+        val change = attention.attention(owner).items.single()
+        assertEquals(pl.ambif.ambify.shared.AttentionChange.EDIT, change.change)
+        assertEquals("Urodziny Janka", change.title)
+        assertEquals(listOf("term", "place", "forWho"), change.fields.map { it.key })
+        assertEquals("Michał" to "Michał, Kuba", change.fields[2].before to change.fields[2].after)
+        assertEquals("Sb 12 gru, 15:00–18:00", change.fields[0].before)
+        assertEquals("Nd 13 gru, 15:00–18:00", change.fields[0].after)
+        assertEquals("—" to "Kielce", change.fields[1].before to change.fields[1].after)
+        assertEquals(1, attention.decide(owner, AttentionDecision(listOf(change.id), approve = true, fields = listOf("term"))).done)
+        val synced = calendar.sync(owner, CalendarSyncRequest(0, emptyList())).events.single { it.id == event }
+        assertEquals("2026-12-13", synced.values.startDate)
+        assertEquals(null, synced.values.place)
+        assertEquals(listOf(owner.userId), synced.values.forWho.map { it.userId })
+        // Kuba gets a note, "OK" hides it.
+        val note = attention.attention(kuba).items.single()
+        assertEquals(AttentionKind.INFO, note.kind)
+        assertEquals("„Urodziny Janka”: przyjęte — termin; bez zmian — miejsce, dla kogo. Decyzja: Michał.", note.title)
+        attention.dismiss(kuba, pl.ambif.ambify.shared.AttentionDismiss(listOf(note.id)))
+        assertTrue(attention.attention(kuba).items.isEmpty())
     }
 }

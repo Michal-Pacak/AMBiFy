@@ -253,6 +253,9 @@ class ServerApi(
     suspend fun attention(): pl.ambif.ambify.shared.Attention = get(pl.ambif.ambify.shared.AttentionPaths.ATTENTION)
     suspend fun decideAttention(decision: pl.ambif.ambify.shared.AttentionDecision): pl.ambif.ambify.shared.AttentionResult =
         post(pl.ambif.ambify.shared.AttentionPaths.DECIDE, decision)
+    suspend fun dismissAttention(dismiss: pl.ambif.ambify.shared.AttentionDismiss) {
+        send("POST", pl.ambif.ambify.shared.AttentionPaths.DISMISS, json.encodeToString(dismiss), auth = true)
+    }
     suspend fun resolveConflict(id: String, decision: ConflictDecision): ListConflict = post("${ListPaths.CONFLICTS}/$id", decision)
 
     /** 0.7.3: sends [source] as photo or file [fileId] of item [itemId]; [onProgress] gets the bytes sent so far. */

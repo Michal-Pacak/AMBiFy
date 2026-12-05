@@ -38,6 +38,8 @@ import pl.ambif.ambify.shared.ExtraActivity
 import pl.ambif.ambify.shared.Feature
 import pl.ambif.ambify.shared.Frequency
 import pl.ambif.ambify.shared.Mode
+import pl.ambif.ambify.shared.AttentionChange
+import pl.ambif.ambify.shared.AttentionField
 import pl.ambif.ambify.shared.ModuleId
 import pl.ambif.ambify.shared.OccurrenceException
 import pl.ambif.ambify.shared.PersonColor
@@ -89,12 +91,39 @@ class CalendarService(
                 val row = eventRow(organizationId, queued.eventId)
                 val values = queued.values ?: row?.let { values(it) }
                 values?.let {
+                    val before = row?.let { r -> before(r, queued) }
+                    val change = when (queued.kind) {
+                        CalendarChangeKind.CREATE_EVENT -> AttentionChange.NEW
+                        CalendarChangeKind.DELETE_EVENT, CalendarChangeKind.DELETE_OCCURRENCE, CalendarChangeKind.DELETE_FROM -> AttentionChange.DELETE
+                        else -> AttentionChange.EDIT
+                    }
                     pl.ambif.ambify.server.accounts.RequestDescription(
-                        title = (if (queued.kind == CalendarChangeKind.CREATE_EVENT) "" else "Zmiana: ") + it.title,
-                        detail = describe(organizationId, it),
+                        // Plansza 16b: the badge says what it is; the title is the event's own ("Wyjazd do babci").
+                        title = before?.title ?: it.title,
+                        detail = describe(organizationId, before ?: it),
                         link = pl.ambif.ambify.shared.AttentionLink(ModuleId.CALENDAR, eventId = queued.newId ?: queued.eventId, date = queued.date ?: it.startDate),
+                        change = change,
+                        fields = if (change == AttentionChange.EDIT && before != null) changes(organizationId, before, it) else emptyList(),
                     )
                 }
+            }
+            accounts.partialApprovers[action] = { organizationId, payload, accepted ->
+                val queued = json.decodeFromString<QueuedCalendar>(payload)
+                val row = eventRow(organizationId, queued.eventId)
+                val after = queued.values
+                val before = row?.let { before(it, queued) }
+                if (after == null || before == null || queued.kind !in EDITS) {
+                    throw pl.ambif.ambify.server.accounts.ApiException(io.ktor.http.HttpStatusCode.BadRequest, "not_partial", "Tej prośby nie da się przyjąć w części.")
+                }
+                val fields = changes(organizationId, before, after)
+                var merged: EventValues = after
+                fields.filter { it.key !in accepted }.forEach { field -> merged = keep(field.key, before, merged) }
+                pl.ambif.ambify.server.accounts.PartialApproval(
+                    payload = json.encodeToString(queued.copy(values = merged)),
+                    taken = fields.filter { it.key in accepted }.map { it.label.lowercase() },
+                    left = fields.filter { it.key !in accepted }.map { it.label.lowercase() },
+                    title = before.title,
+                )
             }
             accounts.rejectionHandlers[action] = { organizationId, _, payload ->
                 val queued = json.decodeFromString<QueuedCalendar>(payload)
@@ -577,6 +606,73 @@ class CalendarService(
         rev = row[CalendarCategories.rev],
     )
 
+    /** The values a change starts from: the event, or for "Tylko to" / "To i następne" its occurrence on [QueuedCalendar.date]. */
+    private fun before(row: ResultRow, queued: QueuedCalendar): EventValues {
+        val base = values(row)
+        val date = queued.date ?: return base
+        exceptions(row).firstOrNull { it.date == date }?.values?.let { return it }
+        val start = LocalDate.parse(base.startDate)
+        val shift = java.time.temporal.ChronoUnit.DAYS.between(start, LocalDate.parse(date))
+        return base.copy(startDate = date, endDate = LocalDate.parse(base.endDate).plusDays(shift).toString())
+    }
+
+    /** Plansza 16b: only the fields that change, in words — "Termin: Sob 12 – Pn 14 gru → Nd 13 – Wt 15 gru". */
+    private fun changes(organizationId: String, before: EventValues, after: EventValues): List<AttentionField> {
+        val names = names(organizationId)
+        val categories = CalendarCategories.selectAll().where { CalendarCategories.organizationId eq organizationId }.associate { it[CalendarCategories.id] to it[CalendarCategories.name] }
+        fun who(v: EventValues) = if (v.forAll) "wszyscy" else v.forWho.mapNotNull { t -> t.userId?.let { names[it] } }.joinToString(", ").ifEmpty { "wybrane role" }
+        fun viewers(v: EventValues) = v.viewers.mapNotNull { t -> t.userId?.let { names[it] } }.joinToString(", ").ifEmpty { "jak „Dla kogo”" }
+        fun repeats(v: EventValues) = if (v.recurrence.frequency == Frequency.NONE) "nie powtarza się" else "powtarza się"
+        val all = listOf(
+            AttentionField(TITLE, "Tytuł", before.title, after.title),
+            AttentionField(TERM, "Termin", term(before), term(after)),
+            AttentionField(PLACE, "Miejsce", before.place.orEmpty().ifBlank { "—" }, after.place.orEmpty().ifBlank { "—" }),
+            AttentionField(DESCRIPTION, "Opis", before.description.orEmpty().ifBlank { "—" }, after.description.orEmpty().ifBlank { "—" }),
+            AttentionField(CATEGORY, "Kategoria", before.categoryId?.let { categories[it] } ?: "bez kategorii", after.categoryId?.let { categories[it] } ?: "bez kategorii"),
+            AttentionField(FOR_WHO, "Dla kogo", who(before), who(after)),
+            AttentionField(VIEWERS, "Kto widzi", viewers(before), viewers(after)),
+            AttentionField(RECURRENCE, "Powtarzanie", repeats(before), repeats(after)),
+        )
+        // A field changes when its values differ, even if the words happen to be the same (e.g. another rule).
+        val differs = mapOf(
+            TITLE to (before.title != after.title),
+            TERM to (before.startDate != after.startDate || before.endDate != after.endDate || before.startTime != after.startTime || before.endTime != after.endTime || before.allDay != after.allDay),
+            PLACE to (before.place.orEmpty() != after.place.orEmpty()),
+            DESCRIPTION to (before.description.orEmpty() != after.description.orEmpty()),
+            CATEGORY to (before.categoryId != after.categoryId),
+            FOR_WHO to (before.forAll != after.forAll || before.forWho != after.forWho),
+            VIEWERS to (before.viewers != after.viewers),
+            RECURRENCE to (before.recurrence != after.recurrence),
+        )
+        return all.filter { differs[it.key] == true }
+    }
+
+    /** [after] with the field [key] put back as in [before] (a change not approved, plansza 16b 4b). */
+    private fun keep(key: String, before: EventValues, after: EventValues): EventValues = when (key) {
+        TITLE -> after.copy(title = before.title)
+        TERM -> after.copy(startDate = before.startDate, endDate = before.endDate, startTime = before.startTime, endTime = before.endTime, allDay = before.allDay)
+        PLACE -> after.copy(place = before.place)
+        DESCRIPTION -> after.copy(description = before.description)
+        CATEGORY -> after.copy(categoryId = before.categoryId)
+        FOR_WHO -> after.copy(forAll = before.forAll, forWho = before.forWho)
+        VIEWERS -> after.copy(viewers = before.viewers)
+        RECURRENCE -> after.copy(recurrence = before.recurrence)
+        else -> after
+    }
+
+    /** "Sob 12 – Pn 14 gru", "Wt 8 gru, 17:00–18:00". */
+    private fun term(v: EventValues): String {
+        val days = listOf("Pn", "Wt", "Śr", "Cz", "Pt", "Sb", "Nd")
+        val months = listOf("sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru")
+        fun day(d: LocalDate) = "${days[d.dayOfWeek.value - 1]} ${d.dayOfMonth}"
+        val start = LocalDate.parse(v.startDate)
+        val end = LocalDate.parse(v.endDate)
+        val dates = if (end == start) "${day(start)} ${months[start.monthValue - 1]}"
+        else if (end.monthValue == start.monthValue) "${day(start)} – ${day(end)} ${months[end.monthValue - 1]}"
+        else "${day(start)} ${months[start.monthValue - 1]} – ${day(end)} ${months[end.monthValue - 1]}"
+        return if (v.allDay) dates else "$dates, ${v.startTime}–${v.endTime}"
+    }
+
     /** "sob. 12.12 · 15:00–18:00 · dla: Kuba, Zosia" (plansza 16). */
     private fun describe(organizationId: String, values: EventValues): String {
         val names = names(organizationId)
@@ -640,6 +736,16 @@ class CalendarService(
         /** At most this many changes per request; the phone sends the rest in the next one. */
         const val MAX_CHANGES = 200
         /** Actions of the Calendar that may wait for an approval. */
+        private val EDITS = setOf(CalendarChangeKind.EDIT_EVENT, CalendarChangeKind.EDIT_OCCURRENCE, CalendarChangeKind.EDIT_FROM)
+        // Keys of AttentionField (plansza 16b): what can be approved on its own.
+        const val TITLE = "title"
+        const val TERM = "term"
+        const val PLACE = "place"
+        const val DESCRIPTION = "description"
+        const val CATEGORY = "category"
+        const val FOR_WHO = "forWho"
+        const val VIEWERS = "viewers"
+        const val RECURRENCE = "recurrence"
         private val APPROVABLE = listOf(Action.CALENDAR_ADD_OTHERS, Action.CALENDAR_ADD_ALL, Action.CALENDAR_REMIND_OTHERS)
         const val MAX_REMINDER_MINUTES = 60 * 24 * 30
         const val WAITS_FOR_APPROVAL = "Wysłane do zatwierdzenia. Inni zobaczą je, gdy zatwierdzi je Admin albo Owner."
