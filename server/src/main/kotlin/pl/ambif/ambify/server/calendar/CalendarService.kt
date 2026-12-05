@@ -101,7 +101,8 @@ class CalendarService(
                         // Plansza 16b: the badge says what it is; the title is the event's own ("Wyjazd do babci").
                         title = before?.title ?: it.title,
                         detail = describe(organizationId, before ?: it),
-                        link = pl.ambif.ambify.shared.AttentionLink(ModuleId.CALENDAR, eventId = queued.newId ?: queued.eventId, date = queued.date ?: it.startDate),
+                        // "Pokaż ›" goes to where the event is now (before the change), else the phone finds nothing there.
+                        link = pl.ambif.ambify.shared.AttentionLink(ModuleId.CALENDAR, eventId = queued.eventId, date = queued.date ?: before?.startDate ?: it.startDate),
                         change = change,
                         fields = if (change == AttentionChange.EDIT && before != null) changes(organizationId, before, it) else emptyList(),
                     )

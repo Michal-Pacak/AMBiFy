@@ -60,6 +60,8 @@ fun AppButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     busy: Boolean = false,
+    /** Small, one line (plansza 16b: decisions inside a card; S24 with large text wrapped "Zatwierdź"). */
+    compact: Boolean = false,
     onClick: () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -83,7 +85,7 @@ fun AppButton(
     }
     Box(
         modifier = modifier
-            .heightIn(min = 52.dp)
+            .heightIn(min = if (compact) 40.dp else 52.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .then(if (glow) Modifier.shadow(12.dp, shape, ambientColor = Luxury.palette.glow, spotColor = Luxury.palette.glow) else Modifier)
             .clip(shape)
@@ -105,7 +107,7 @@ fun AppButton(
                 if (role == ButtonRole.MAIN) view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
                 onClick()
             }
-            .padding(horizontal = 20.dp, vertical = 8.dp),
+            .padding(horizontal = if (compact) 14.dp else 20.dp, vertical = if (compact) 4.dp else 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         if (busy) {
@@ -115,12 +117,13 @@ fun AppButton(
         }
         Text(
             Luxury.label(label),
-            fontSize = 16.sp,
+            fontSize = if (compact) 14.sp else 16.sp,
             fontWeight = FontWeight.Medium,
             color = text,
             fontFamily = Luxury.HeadingFont,
             textAlign = TextAlign.Center,
-            maxLines = 2,
+            maxLines = if (compact) 1 else 2,
+            softWrap = !compact,
         )
     }
 }

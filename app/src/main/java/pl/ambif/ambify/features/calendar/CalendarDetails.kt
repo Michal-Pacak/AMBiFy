@@ -155,8 +155,9 @@ internal fun EventDetails(
         }
         if (onDecide != null && changes.isNotEmpty()) {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AppButton("Odrzuć wszystko", ButtonRole.DANGER, Modifier.weight(1f)) { onDecide(false, null) }
-                AppButton("Zatwierdź ${taken.size} z ${changes.size}", ButtonRole.MAIN, Modifier.weight(1f), enabled = taken.isNotEmpty()) {
+                // Short labels: one line also with large text (S24, 05.12). One change = no "1 z 1".
+                AppButton("Odrzuć", ButtonRole.DANGER, Modifier.weight(1f)) { onDecide(false, null) }
+                AppButton(if (changes.size == 1) "Zatwierdź" else "Zatwierdź ${taken.size} z ${changes.size}", ButtonRole.MAIN, Modifier.weight(1.4f), enabled = taken.isNotEmpty()) {
                     onDecide(true, if (taken.size == changes.size) null else changes.map { it.key }.filter { it in taken })
                 }
             }
@@ -186,15 +187,16 @@ private fun ChangeCard(
         LuxurySectionTitle("ZMIANA OD: ${request.personName.substringBefore(' ').uppercase()} · CZEKA NA CIEBIE", modifier = Modifier.padding(vertical = 6.dp))
         changes.forEach { f ->
             val on = f.key in taken
+            val single = changes.size == 1
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Luxury.GoldText.copy(alpha = 0.05f))
-                    .clickable(role = androidx.compose.ui.semantics.Role.Checkbox) { onToggle(f.key) }
+                    .then(if (single) Modifier else Modifier.clickable(role = androidx.compose.ui.semantics.Role.Checkbox) { onToggle(f.key) })
                     .semantics { contentDescription = "${f.label}: ${f.before} na ${f.after}, ${if (on) "przyjmuję" else "nie przyjmuję"}" }
                     .padding(horizontal = 6.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 val shape = RoundedCornerShape(6.dp)
-                Box(Modifier.padding(top = 2.dp).size(22.dp).clip(shape).then(if (on) Modifier.background(Luxury.GoldFill) else Modifier.border(2.dp, Luxury.GoldDeep, shape)), contentAlignment = Alignment.Center) {
+                if (!single) Box(Modifier.padding(top = 2.dp).size(22.dp).clip(shape).then(if (on) Modifier.background(Luxury.GoldFill) else Modifier.border(2.dp, Luxury.GoldDeep, shape)), contentAlignment = Alignment.Center) {
                     if (on) Icon(AppIcons.Check, contentDescription = null, tint = Luxury.OnGold, modifier = Modifier.size(15.dp))
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -229,7 +231,8 @@ private fun ChangeCard(
         }
     }
     Text(
-        if (taken.size == changes.size) "Zaznaczone zmiany wejdą po zatwierdzeniu. Odznacz pole, którego nie przyjmujesz."
+        if (changes.size == 1) "Zmiana wejdzie po zatwierdzeniu."
+        else if (taken.size == changes.size) "Zaznaczone zmiany wejdą po zatwierdzeniu. Odznacz pole, którego nie przyjmujesz."
         else "Nieprzyjęte pola zostaną jak były. ${request.personName.substringBefore(' ')} dostanie informację, co przyjęto.",
         fontSize = 12.sp, color = Luxury.Quiet,
     )

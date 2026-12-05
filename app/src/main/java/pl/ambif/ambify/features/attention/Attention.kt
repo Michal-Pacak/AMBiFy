@@ -47,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.withStyle
 import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -489,20 +490,35 @@ private fun ItemTitle(item: AttentionItem) {
 
 @Composable
 private fun ItemActions(item: AttentionItem, busy: Boolean, onDecide: (Boolean) -> Unit, onShow: () -> Unit, onDismiss: () -> Unit, showLabel: String = "Pokaż ›") {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // Plansza 16b: small one-line buttons; with very large text they move to the next line instead of wrapping words.
+    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         when (item.kind) {
             AttentionKind.REQUEST -> {
-                AppButton("Odrzuć", ButtonRole.DANGER, Modifier.weight(1f), enabled = !busy) { onDecide(false) }
-                AppButton("Zatwierdź", ButtonRole.MAIN, Modifier.weight(1f), enabled = !busy) { onDecide(true) }
+                AppButton("Odrzuć", ButtonRole.DANGER, enabled = !busy, compact = true) { onDecide(false) }
+                AppButton("Zatwierdź", ButtonRole.MAIN, enabled = !busy, compact = true) { onDecide(true) }
             }
-            AttentionKind.INFO -> {
-                Spacer(Modifier.weight(1f))
-                AppButton("OK", ButtonRole.MAIN, enabled = !busy, onClick = onDismiss)
-            }
-            AttentionKind.CONFLICT -> Spacer(Modifier.weight(1f))
+            AttentionKind.INFO -> AppButton("OK", ButtonRole.MAIN, enabled = !busy, compact = true, onClick = onDismiss)
+            AttentionKind.CONFLICT -> Unit
         }
-        if (item.link != null && item.kind != AttentionKind.INFO) Text(showLabel, color = Luxury.GoldText, fontSize = 14.sp,
-            modifier = Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = onShow).padding(horizontal = 8.dp, vertical = 12.dp))
+        if (item.link != null && item.kind != AttentionKind.INFO) Text(showLabel, color = Luxury.GoldText, fontSize = 14.sp, maxLines = 1,
+            modifier = Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = onShow).padding(horizontal = 8.dp, vertical = 10.dp))
+    }
+}
+
+/** Plansza 16b.1: in the module card a change is one line — "Dla kogo: ~~Ula User~~ → wszyscy". */
+@Composable
+private fun ChangedInline(fields: List<pl.ambif.ambify.shared.AttentionField>, prefix: String = "") {
+    fields.forEachIndexed { i, f ->
+        Text(
+            androidx.compose.ui.text.buildAnnotatedString {
+                withStyle(androidx.compose.ui.text.SpanStyle(color = Luxury.Quiet)) { append((if (i == 0) prefix else "") + "${f.label}: ") }
+                withStyle(androidx.compose.ui.text.SpanStyle(color = Luxury.Quiet, textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough)) { append(f.before) }
+                withStyle(androidx.compose.ui.text.SpanStyle(color = Luxury.Quiet)) { append(" → ") }
+                withStyle(androidx.compose.ui.text.SpanStyle(color = Luxury.GoldText, fontWeight = FontWeight.Medium)) { append(f.after) }
+            },
+            fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -545,12 +561,15 @@ fun ModuleAttentionCard(module: ModuleId, onShow: (AttentionLink) -> Unit, onSho
         if (folded) return@LuxuryCard
         items.take(CARD_SHOWN).forEachIndexed { i, item ->
             if (i > 0) LuxuryDivider()
-            Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 ItemTitle(item)
                 val who = item.personName.substringBefore(' ').takeIf { it.isNotBlank() && item.kind != AttentionKind.INFO }
-                val line = listOfNotNull(item.detail.takeIf { it.isNotBlank() && item.fields.isEmpty() }, who?.let { "od: $it" }).joinToString(" · ")
-                if (line.isNotEmpty()) Text(line, fontSize = 12.sp, color = Luxury.Quiet)
-                ChangedFields(item.fields)
+                // One line: "od: Ula · sob. 12.12 · 15:00–18:00 …", for a change "od: Ula · Dla kogo: ~~Ula User~~ → wszyscy".
+                if (item.fields.isNotEmpty()) ChangedInline(item.fields, who?.let { "od: $it · " }.orEmpty())
+                else {
+                    val line = listOfNotNull(who?.let { "od: $it" }, item.detail.takeIf { it.isNotBlank() }).joinToString(" · ")
+                    if (line.isNotEmpty()) Text(line, fontSize = 12.sp, color = Luxury.Quiet, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
                 ItemActions(
                     item, busy,
                     onDecide = { approve -> run { AttentionStore.decide(api, listOf(item.id), approve) } },
