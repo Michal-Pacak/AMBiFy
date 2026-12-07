@@ -26,6 +26,9 @@ CATEGORY_OF = {
     "Fryzjer": "Dom",
     "Urodziny babci Krysi": "Urodziny i imieniny",
     "Urodziny Kasi": "Urodziny i imieniny",
+    "Odebrać dzieci ze szkoły": "Szkoła",
+    "Spacer z Burkiem": "Dom",
+    "Zakupy spożywcze": "Dom",
 }
 
 

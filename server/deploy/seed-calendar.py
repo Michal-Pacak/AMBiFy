@@ -90,6 +90,15 @@ send(owner, [
     # Powtarzane: trening Adama w środy, bez dni wolnych.
     create("c14", "trening", ev("Trening siatkówki", d(2), time="18:00", until="19:30", who=[ADAM], place="Hala OSiR",
                                 recurrence={"frequency": "WEEKLY", "weekdays": [3], "skipSchoolFree": True})),
+    # Co tydzień (od tego poniedziałku), żeby każdy dzień — także dziś — miał coś w widgetach „Kalendarz” i „Wydarzenia”.
+    create("c16", "odbior", ev("Odebrać dzieci ze szkoły", d(0), time="15:30", until="16:00", who=[OLA], place="SP 112",
+                               recurrence={"frequency": "WEEKLY", "weekdays": [1, 2, 3, 4, 5]})),
+    create("c17", "spacer", ev("Spacer z Burkiem", d(0), time="19:00", until="19:30", who=[ADAM],
+                               recurrence={"frequency": "WEEKLY", "weekdays": [1, 2, 3, 4, 5, 6, 7]})),
+    create("c18", "zebranie", ev("Zebranie w pracy", d(0), time="10:00", until="11:00", who=[ADAM],
+                                 recurrence={"frequency": "WEEKLY", "weekdays": [1, 3, 5]})),
+    create("c19", "zakupy", ev("Zakupy spożywcze", d(0), time="14:00", until="15:00", who=[OLA], place="Biedronka",
+                               recurrence={"frequency": "WEEKLY", "weekdays": [1, 4]})),
     # Wigilia: święto + przerwa świąteczna.
     create("c15", "wigilia", ev("Wigilia u dziadków", f"{today.year}-12-24", time="17:00", until="22:00", all_=True)),
 ])

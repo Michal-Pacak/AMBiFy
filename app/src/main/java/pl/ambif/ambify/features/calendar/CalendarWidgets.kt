@@ -267,9 +267,9 @@ internal fun CalendarWidget(widget: DashboardWidget, interactive: Boolean, onSet
     val weekStart = (data?.ui?.settings?.weekStart ?: 1).coerceIn(1, 7)
     val first = today.minusDays(((today.dayOfWeek.value - weekStart + 7) % 7).toLong())
     val what = when (scope) {
-        WidgetScope.DAY -> "Dziś"
-        WidgetScope.WEEK -> if (half) "${first.dayMonth()}–${first.plusDays(6).dayMonth()}" else "Ten tydzień"
-        WidgetScope.MONTH -> MONTHS[today.monthValue - 1]
+        WidgetScope.DAY -> "Dziś, " + listOf("pon.", "wt.", "śr.", "czw.", "pt.", "sob.", "ndz.")[today.dayOfWeek.value - 1] + " ${today.dayOfMonth} ${MONTHS_OF[today.monthValue - 1]}"
+        WidgetScope.WEEK -> if (half) "${first.dayMonth()}–${first.plusDays(6).dayMonth()}" else "Ten tydzień, ${range(first, first.plusDays(6))}"
+        WidgetScope.MONTH -> "${MONTHS[today.monthValue - 1]} ${today.year}"
     }
     LuxuryCard(modifier = modifier, contentPadding = PaddingValues(start = 14.dp, end = 6.dp, top = 4.dp, bottom = 10.dp), spacing = 0.dp) {
         WidgetHeader(
@@ -307,7 +307,8 @@ private fun DayTimeline(data: WidgetData, config: WidgetConfig, height: WidgetHe
     val today = now.toLocalDate()
     val day = data.days(config, today, today).single()
     val rows = data.rows(day)
-    val hours = count(height, 3, 5, 7)
+    // At most 300 dp (Dashboards.MAX_HEIGHT_DP): 6 hours of 40 dp on "Duża".
+    val hours = count(height, 3, 4, 6)
     val startHour = now.hour.coerceAtMost(24 - hours)
     val from = LocalTime.of(startHour, 0)
     val untilMinutes = (startHour + hours) * 60
@@ -315,13 +316,15 @@ private fun DayTimeline(data: WidgetData, config: WidgetConfig, height: WidgetHe
     val timed = rows.filter { it.start != null && (it.end ?: it.start!!.plusHours(1)).let { e -> e.isAfter(from) || e == LocalTime.MIDNIGHT } }
     val inWindow = timed.filter { it.start!!.hour * 60 + it.start.minute < untilMinutes }
     val later = timed.size - inWindow.size
-    if (allDay.isNotEmpty()) Text(
-        "cały dzień · " + allDay.joinToString(", ") { it.title }, fontSize = 12.sp, color = Luxury.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(enabled = interactive) { onOpen(allDay.first().link) }.padding(vertical = 4.dp),
+    // Michał 07.12: one line for what lasts all day (events, holiday, breaks), tap = the day in the Calendar.
+    val whole = allDay.map { it.title } + listOfNotNull(day.holiday?.name) + day.breaks.map { it.name }
+    if (whole.isNotEmpty()) Text(
+        "cały dzień · " + whole.joinToString(" · "), fontSize = 12.sp, color = Luxury.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(enabled = interactive) { onOpen(AttentionLink(ModuleId.CALENDAR, date = today.toString())) }
+            .padding(vertical = 4.dp),
     )
-    linesOf(day)?.let { Text(it, fontSize = 12.sp, color = Luxury.Quiet, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-    if (rows.isEmpty() && linesOf(day) == null) { Note("Dziś nic nie zaplanowano."); return }
-    val hourHeight = 30.dp
+    if (timed.isEmpty() && whole.isEmpty()) { Note("Dziś nic więcej nie zaplanowano."); return }
+    val hourHeight = 40.dp
     // Blocks that overlap share the width (lanes).
     val lanes = mutableListOf<Int>()
     val laneEnds = mutableListOf<Int>()
@@ -332,29 +335,44 @@ private fun DayTimeline(data: WidgetData, config: WidgetConfig, height: WidgetHe
         lanes += lane
     }
     val laneCount = (laneEnds.size).coerceAtLeast(1)
-    BoxWithConstraints(Modifier.fillMaxWidth().height(hourHeight * hours).padding(top = 4.dp)) {
-        val left = 40.dp
+    val nowMinutes = now.hour * 60 + now.minute - startHour * 60
+    BoxWithConstraints(Modifier.fillMaxWidth().height(hourHeight * hours + 8.dp).padding(top = 6.dp)) {
+        val left = 48.dp
         val width = maxWidth - left
         (0 until hours).forEach { i ->
-            Box(Modifier.offset(y = hourHeight * i).fillMaxWidth().height(1.dp).background(Luxury.Faint.copy(alpha = 0.35f)))
-            Text("${startHour + i}:00", fontSize = 10.sp, color = Luxury.Quiet, modifier = Modifier.offset(y = hourHeight * i + 1.dp))
+            Box(Modifier.offset(x = left - 4.dp, y = hourHeight * i).size(width + 4.dp, 1.dp).background(Luxury.Faint.copy(alpha = 0.35f)))
+            // The hour's label gives way to "teraz" when it is close.
+            if (kotlin.math.abs(nowMinutes - i * 60) > 14) Text("${startHour + i}:00", fontSize = 11.sp, color = Luxury.Quiet, modifier = Modifier.offset(y = hourHeight * i - 7.dp))
         }
         inWindow.forEachIndexed { i, r ->
             val s = (r.start!!.hour * 60 + r.start.minute - startHour * 60).coerceAtLeast(0)
             val e = ((r.end?.let { it.hour * 60 + it.minute }?.takeIf { it > r.start.hour * 60 + r.start.minute } ?: (r.start.hour * 60 + r.start.minute + 60)) - startHour * 60)
                 .coerceAtMost(hours * 60)
             val top = hourHeight * (s / 60f)
-            val h = (hourHeight * ((e - s) / 60f)).coerceAtLeast(22.dp)
+            // Half an hour is 20 dp — too low for a line of text: at least 30 dp.
+            val h = (hourHeight * ((e - s) / 60f)).coerceAtLeast(30.dp)
             val laneWidth = width / laneCount
             Box(
-                Modifier.offset(x = left + laneWidth * lanes[i], y = top).size(laneWidth - 2.dp, h).clip(RoundedCornerShape(8.dp)).background(r.color)
-                    .clickable(enabled = interactive) { onOpen(r.link) }.padding(horizontal = 8.dp, vertical = 3.dp),
+                Modifier.offset(x = left + laneWidth * lanes[i], y = top + 1.dp).size(laneWidth - 3.dp, h - 2.dp).clip(RoundedCornerShape(8.dp)).background(r.color)
+                    .clickable(enabled = interactive) { onOpen(r.link) }.padding(horizontal = 8.dp),
+                contentAlignment = Alignment.CenterStart,
             ) { Text("${r.time} ${r.title}", fontSize = 12.sp, color = Color(0xFF14141A), maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
-        val nowMinutes = now.hour * 60 + now.minute - startHour * 60
-        if (nowMinutes in 0..hours * 60) Box(Modifier.offset(x = left - 6.dp, y = hourHeight * (nowMinutes / 60f)).size(width + 6.dp, 2.dp).background(Luxury.GoldText))
+        // Michał 07.12: the gold line says what it is — "teraz" and the time, in the hours' column.
+        if (nowMinutes in 0..hours * 60) {
+            val y = hourHeight * (nowMinutes / 60f)
+            Box(Modifier.offset(x = left - 4.dp, y = y - 1.dp).size(width + 4.dp, 2.dp).background(Luxury.GoldText))
+            Box(Modifier.offset(x = left - 8.dp, y = y - 4.dp).size(8.dp).clip(CircleShape).background(Luxury.GoldText))
+            Column(Modifier.offset(y = y - 13.dp).width(left - 10.dp)) {
+                Text("teraz", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Luxury.GoldText, lineHeight = 10.sp)
+                Text("%d:%02d".format(now.hour, now.minute), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Luxury.GoldLight, lineHeight = 12.sp)
+            }
+        }
     }
-    if (later > 0) More(later, interactive) { onOpen(AttentionLink(ModuleId.CALENDAR, date = today.toString())) }
+    if (later > 0) Text(
+        "+ $later później ›", fontSize = 12.sp, color = Luxury.GoldText,
+        modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(enabled = interactive) { onOpen(AttentionLink(ModuleId.CALENDAR, date = today.toString())) }.padding(vertical = 6.dp),
+    )
 }
 
 /** 7b.2: seven days side by side with ● / ○, the chosen day's events below (today at first). */
@@ -553,7 +571,7 @@ internal fun CalendarWidgetSettings(widget: DashboardWidget, events: Boolean, fr
                 WidgetHeight.MEDIUM -> "3 najbliższe wydarzenia, choćby za tydzień."
                 WidgetHeight.LARGE -> "5 najbliższych wydarzeń."
             } else when (shown.scope) {
-                WidgetScope.DAY -> if (half) "Do ${count(it, 2, 4, 7)} wydarzeń z dziś." else "Oś ${count(it, 3, 5, 7)} godzin od teraz."
+                WidgetScope.DAY -> if (half) "Do ${count(it, 2, 4, 7)} wydarzeń z dziś." else "Oś ${count(it, 3, 4, 6)} godzin od teraz."
                 WidgetScope.WEEK -> if (half) "7 dni jeden pod drugim." else "Pod tygodniem do ${count(it, 2, 4, 6)} wydarzeń wybranego dnia."
                 WidgetScope.MONTH -> ""
             }
