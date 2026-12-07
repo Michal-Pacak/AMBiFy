@@ -31,6 +31,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
@@ -152,10 +155,15 @@ fun PermissionsScreen(communityId: String, onBack: () -> Unit) {
                 }
             }
             val moduleId = module?.let { key -> ModuleId.entries.firstOrNull { it.name == key } }
-            Action.of(moduleId).forEach { action ->
+            Action.of(moduleId).filter { it !in SOON }.forEach { action ->
                 LuxuryDivider()
                 Column(modifier = Modifier.padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(action.label, style = MaterialTheme.typography.bodyLarge)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(action.label, style = MaterialTheme.typography.bodyLarge)
+                        // Plansza 5.3: a Premium action says so.
+                        if (action == Action.CALENDAR_REMIND_OTHERS) Text("PREMIUM", fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp, color = Luxury.GoldLight,
+                            modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Luxury.GoldBase.copy(alpha = 0.15f)).padding(horizontal = 5.dp, vertical = 1.dp))
+                    }
                     if (action.scope.isNotBlank()) Text(action.scope, style = MaterialTheme.typography.bodySmall, color = Luxury.TextMuted)
                     roles.forEach { role ->
                         val cell = current.cells.first { it.roleId == role.id && it.action == action }
@@ -175,6 +183,14 @@ fun PermissionsScreen(communityId: String, onBack: () -> Unit) {
                             },
                         )
                     }
+                }
+            }
+            // Plansza 5.3: what comes after 0.8.0 is in the table, greyed, "wkrótce".
+            if (moduleId == ModuleId.CALENDAR) listOf("Pokazywanie w innych kręgach", Action.CALENDAR_GOOGLE.label).forEach { label ->
+                LuxuryDivider()
+                Column(modifier = Modifier.padding(vertical = 6.dp).alpha(0.55f)) {
+                    Text(label, style = MaterialTheme.typography.bodyLarge)
+                    Text("wkrótce", style = MaterialTheme.typography.bodySmall, color = Luxury.TextMuted)
                 }
             }
         }
@@ -290,3 +306,6 @@ fun RequestsScreen(communityId: String, onBack: () -> Unit) {
         )
     }
 }
+
+/** Actions not in this version yet: shown greyed as "wkrótce", not set. */
+private val SOON = setOf(Action.CALENDAR_GOOGLE)

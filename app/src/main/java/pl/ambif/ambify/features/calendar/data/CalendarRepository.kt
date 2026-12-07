@@ -24,8 +24,9 @@ import pl.ambif.ambify.shared.CalendarSyncRequest
 import pl.ambif.ambify.shared.CalendarSyncResponse
 
 /** Something to tell the person after a sync: a refused change (taken back) or one waiting for approval. */
-data class CalendarNotice(val kind: Kind, val title: String, val text: String = "", val eventId: String? = null) {
-    enum class Kind { REFUSED, QUEUED }
+data class CalendarNotice(val kind: Kind, val title: String, val text: String = "", val eventId: String? = null, val by: String? = null) {
+    /** REJECTED: a new event waiting for approval was turned down (plansza 5.2) — shown to its author ([by]) only. */
+    enum class Kind { REFUSED, QUEUED, REJECTED }
 }
 
 /**
@@ -78,6 +79,11 @@ class CalendarRepository(
                     val response = send(CalendarSyncRequest(current.base.since, sent))
                     val merge = current.merged(sent, response, clock())
                     save(merge.state)
+                    // Plansza 5.2: a waiting event that the server now has deleted was rejected.
+                    current.base.events.filter { it.pending && !it.deleted }.forEach { before ->
+                        if (merge.state.base.event(before.id) == null && sent.none { it.eventId == before.id && it.kind == CalendarChangeKind.DELETE_EVENT })
+                            told += CalendarNotice(CalendarNotice.Kind.REJECTED, "Nie zatwierdzono", "„${before.values.title}” nie trafi do kalendarza kręgu.", before.id, before.createdBy)
+                    }
                     fun title(change: CalendarChange?) = change?.values?.title ?: current.view.event(change?.eventId)?.values?.title
                     merge.refused.forEach { result ->
                         val change = sent.firstOrNull { it.id == result.id }

@@ -234,6 +234,7 @@ fun CalendarScreen(resetKey: Int = 0, onOpenAttention: () -> Unit = {}) {
     }
     LaunchedEffect(repo) {
         repo.notices.collect { notice ->
+            if (notice.kind == CalendarNotice.Kind.REJECTED && notice.by != me.id) return@collect
             bubbles.show(if (notice.kind == CalendarNotice.Kind.REFUSED) MessageKind.ERROR else MessageKind.INFO, notice.title, notice.text)
         }
     }
@@ -847,17 +848,20 @@ internal fun EventRow(ui: CalendarUi, o: EventOccurrence, check: TripCheck? = nu
         else -> v.startTime.orEmpty()
     }
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(10.dp)).clickable { ui.onOpen(o) },
+        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(10.dp))
+            .clickable { ui.onOpen(o) },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(time, modifier = Modifier.width(56.dp), color = Luxury.TextMuted, fontSize = 12.sp, lineHeight = 15.sp)
+        // Plansza 5.1 (Michał 07.12: no frame): waiting for approval = a dimmed row + the tag.
+        val waits = o.event.pending
+        Text(time, modifier = Modifier.width(56.dp), color = if (waits) Luxury.Faint else Luxury.TextMuted, fontSize = 12.sp, lineHeight = 15.sp)
         Column(modifier = Modifier.weight(1f).padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (o.multiDay) Box(Modifier.width(18.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(ui.color(o)))
                 // 2.2: by categories, the category's dot before the title (the avatars stay).
                 else if (ui.settings.colorBy == ColorBy.CATEGORIES) Box(Modifier.size(9.dp).clip(CircleShape).background(ui.color(o)))
-                Text(v.title, color = if (check != null && !check.enabled) Luxury.Quiet else Luxury.Text, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(v.title, color = if (waits || (check != null && !check.enabled)) Luxury.Quiet else Luxury.Text, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             val sub = listOfNotNull(v.place).joinToString(" · ")
             if (sub.isNotEmpty()) Text(sub, color = Luxury.Quiet, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
