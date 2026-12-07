@@ -401,3 +401,10 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
 - **Status:** naprawiony w 0.8.0 (TEST 0.7.142); po: `docs/images/bledy/B-036-po.png`.
 - **Co się dzieje:** nagłówek karty na Pulpicie: „CZEKA NA CIEBIE ·” w pierwszej linii, „5” w drugiej.
 - **Analiza:** LuxurySectionTitle zawijał tekst obok przycisków. Nowa opcja `oneLine` (1 linia, `TextAutoSize` 12 → 9 sp, na końcu „…”); użyta w nagłówku karty i w nagłówkach modułów na ekranie „Czeka na Ciebie”.
+
+## B-038 · Widget Pogoda: ucięta godzina w kafelku „słońce”, stykające się godziny
+- **Zgłoszenie (oryginał):** znalezione przez Claude przy teście B-036 (07.12, S10+ `wm density 510`, czcionka 1,3); Michał: „Tak” (dopisać i naprawić). Zrzut przed: `docs/images/bledy/B-036-po.png` (dół widgetu).
+- **Zgłoszony:** 07.12.2026
+- **Status:** naprawiony w 0.8.0 (TEST 0.7.143); po: `docs/images/bledy/B-038-po.png`.
+- **Co się dzieje:** kafelek „słońce” pokazywał „7:30–15:2” (ucięte), w rzędzie godzin „12:00” i „15:00” prawie bez odstępu.
+- **Analiza:** stałe rozmiary czcionki (13/12 sp) bez dopasowania do szerokości. Naprawa: FitText (1 linia, `TextAutoSize`): wartość kafelka 13 → 9 sp, etykieta 11 → 8 sp, godzina 12 → 9 sp; kolumny godzin z odstępem 2 dp z każdej strony.

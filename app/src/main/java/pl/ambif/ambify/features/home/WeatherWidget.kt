@@ -238,8 +238,8 @@ private fun WeatherPage(forecast: Forecast, widget: DashboardWidget, half: Boole
             LuxuryDivider()
             Row(modifier = Modifier.fillMaxWidth()) {
                 forecast.hours(now).forEach { hour ->
-                    Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("%d:00".format(hour.time.hour), fontSize = 12.sp, color = Luxury.TextMuted)
+                    Column(modifier = Modifier.weight(1f).padding(horizontal = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        FitText("%d:00".format(hour.time.hour), 12.sp, 9.sp, Luxury.TextMuted)
                         WeatherIcon(hour.code, 24.dp, night = hour.time.hour !in 6..19)
                         Temp(hour.temperature, 15.sp)
                         if (large) Text(if (hour.rain >= 10) "${hour.rain}%" else " ", fontSize = 11.sp, color = Rain)
@@ -286,14 +286,21 @@ private fun Detail(label: String, value: String, modifier: Modifier = Modifier) 
         modifier = modifier.clip(RoundedCornerShape(10.dp)).background(Luxury.Outline.copy(alpha = 0.25f)).padding(vertical = 5.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(label, fontSize = 11.sp, color = Luxury.TextMuted)
-        Text(value, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        // B-038: label and value stay whole in one line; they shrink instead of being cut.
+        FitText(label, 11.sp, 8.sp, Luxury.TextMuted, Modifier.padding(horizontal = 4.dp))
+        FitText(value, 13.sp, 9.sp, Color.Unspecified, Modifier.padding(horizontal = 4.dp), FontWeight.Medium)
     }
 }
 
 /** "pt.", "sob." */
 internal fun dayShort(date: java.time.LocalDate): String =
     listOf("pon.", "wt.", "śr.", "czw.", "pt.", "sob.", "niedz.")[date.dayOfWeek.value - 1]
+
+@Composable
+private fun FitText(text: String, max: androidx.compose.ui.unit.TextUnit, min: androidx.compose.ui.unit.TextUnit, color: Color,
+                    modifier: Modifier = Modifier, weight: FontWeight? = null) =
+    Text(text, modifier = modifier, color = color, fontWeight = weight, maxLines = 1, softWrap = false, textAlign = TextAlign.Center,
+        autoSize = TextAutoSize.StepBased(minFontSize = min, maxFontSize = max, stepSize = 0.5.sp))
 
 @Composable
 private fun DetailLine(text: String, color: androidx.compose.ui.graphics.Color) =
