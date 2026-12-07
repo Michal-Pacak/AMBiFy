@@ -99,6 +99,11 @@ send(owner, [
                                  recurrence={"frequency": "WEEKLY", "weekdays": [1, 3, 5]})),
     create("c19", "zakupy", ev("Zakupy spożywcze", d(0), time="14:00", until="15:00", who=[OLA], place="Biedronka",
                                recurrence={"frequency": "WEEKLY", "weekdays": [1, 4]})),
+    # Krótkie (Michał 07.12: jak wyglądają 15 i 5 minut na osi godzin).
+    create("c20", "telefon", ev("Telefon do mamy", d(0), time="17:15", until="17:30", who=[OLA],
+                                recurrence={"frequency": "WEEKLY", "weekdays": [1, 2, 3, 4, 5]})),
+    create("c21", "leki", ev("Leki dla babci", d(0), time="16:45", until="16:50", who=[ULA],
+                             recurrence={"frequency": "WEEKLY", "weekdays": [1, 2, 3, 4, 5, 6, 7]})),
     # Wigilia: święto + przerwa świąteczna.
     create("c15", "wigilia", ev("Wigilia u dziadków", f"{today.year}-12-24", time="17:00", until="22:00", all_=True)),
 ])

@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -318,23 +319,39 @@ private fun DayTimeline(data: WidgetData, config: WidgetConfig, height: WidgetHe
     val later = timed.size - inWindow.size
     // Michał 07.12: one line for what lasts all day (events, holiday, breaks), tap = the day in the Calendar.
     val whole = allDay.map { it.title } + listOfNotNull(day.holiday?.name) + day.breaks.map { it.name }
+    // Michał 07.12: "Cały dzień:" as a label, the names after it in the events' own style.
     if (whole.isNotEmpty()) Text(
-        "cały dzień · " + whole.joinToString(" · "), fontSize = 12.sp, color = Luxury.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        androidx.compose.ui.text.buildAnnotatedString {
+            withStyle(androidx.compose.ui.text.SpanStyle(color = Luxury.Quiet, fontSize = 12.sp)) { append("Cały dzień:  ") }
+            withStyle(androidx.compose.ui.text.SpanStyle(color = Luxury.Text, fontSize = 14.sp, fontWeight = FontWeight.Medium)) { append(whole.joinToString(", ")) }
+        },
+        maxLines = 2, overflow = TextOverflow.Ellipsis,
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(enabled = interactive) { onOpen(AttentionLink(ModuleId.CALENDAR, date = today.toString())) }
             .padding(vertical = 4.dp),
     )
     if (timed.isEmpty() && whole.isEmpty()) { Note("Dziś nic więcej nie zaplanowano."); return }
     val hourHeight = 40.dp
-    // Blocks that overlap share the width (lanes).
+    // Blocks that overlap share the width (lanes); a block alone keeps the whole width (Michał 07.12).
     val lanes = mutableListOf<Int>()
-    val laneEnds = mutableListOf<Int>()
-    inWindow.forEach { r ->
+    val groupLanes = mutableListOf<Int>()
+    var laneEnds = mutableListOf<Int>()
+    var groupStart = 0
+    var groupEnd = -1
+    inWindow.forEachIndexed { i, r ->
         val s = r.start!!.hour * 60 + r.start.minute
-        val e = r.end?.let { it.hour * 60 + it.minute }?.takeIf { it > s } ?: (s + 60)
+        // By the drawn size: a short event is drawn as tall as 45 minutes (30 dp), so it must not cover the next one.
+        val e = maxOf(r.end?.let { it.hour * 60 + it.minute }?.takeIf { it > s } ?: (s + 60), s + 45)
+        if (s >= groupEnd) {
+            // A new group: the previous one is closed with its number of lanes.
+            repeat(i - groupStart) { groupLanes += laneEnds.size.coerceAtLeast(1) }
+            groupStart = i
+            laneEnds = mutableListOf()
+        }
         val lane = laneEnds.indexOfFirst { it <= s }.let { if (it < 0) { laneEnds += e; laneEnds.lastIndex } else { laneEnds[it] = e; it } }
         lanes += lane
+        groupEnd = maxOf(groupEnd, e)
     }
-    val laneCount = (laneEnds.size).coerceAtLeast(1)
+    repeat(inWindow.size - groupStart) { groupLanes += laneEnds.size.coerceAtLeast(1) }
     val nowMinutes = now.hour * 60 + now.minute - startHour * 60
     BoxWithConstraints(Modifier.fillMaxWidth().height(hourHeight * hours + 8.dp).padding(top = 6.dp)) {
         val left = 48.dp
@@ -342,7 +359,7 @@ private fun DayTimeline(data: WidgetData, config: WidgetConfig, height: WidgetHe
         (0 until hours).forEach { i ->
             Box(Modifier.offset(x = left - 4.dp, y = hourHeight * i).size(width + 4.dp, 1.dp).background(Luxury.Faint.copy(alpha = 0.35f)))
             // The hour's label gives way to "teraz" when it is close.
-            if (kotlin.math.abs(nowMinutes - i * 60) > 14) Text("${startHour + i}:00", fontSize = 11.sp, color = Luxury.Quiet, modifier = Modifier.offset(y = hourHeight * i - 7.dp))
+            if (kotlin.math.abs(nowMinutes - i * 60) > 25) Text("${startHour + i}:00", fontSize = 11.sp, color = Luxury.Quiet, modifier = Modifier.offset(y = hourHeight * i - 7.dp))
         }
         inWindow.forEachIndexed { i, r ->
             val s = (r.start!!.hour * 60 + r.start.minute - startHour * 60).coerceAtLeast(0)
@@ -351,7 +368,7 @@ private fun DayTimeline(data: WidgetData, config: WidgetConfig, height: WidgetHe
             val top = hourHeight * (s / 60f)
             // Half an hour is 20 dp — too low for a line of text: at least 30 dp.
             val h = (hourHeight * ((e - s) / 60f)).coerceAtLeast(30.dp)
-            val laneWidth = width / laneCount
+            val laneWidth = width / groupLanes[i]
             Box(
                 Modifier.offset(x = left + laneWidth * lanes[i], y = top + 1.dp).size(laneWidth - 3.dp, h - 2.dp).clip(RoundedCornerShape(8.dp)).background(r.color)
                     .clickable(enabled = interactive) { onOpen(r.link) }.padding(horizontal = 8.dp),

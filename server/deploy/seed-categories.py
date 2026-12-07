@@ -29,6 +29,8 @@ CATEGORY_OF = {
     "Odebrać dzieci ze szkoły": "Szkoła",
     "Spacer z Burkiem": "Dom",
     "Zakupy spożywcze": "Dom",
+    "Telefon do mamy": "Rodzina",
+    "Leki dla babci": "Zdrowie",
 }
 
 
