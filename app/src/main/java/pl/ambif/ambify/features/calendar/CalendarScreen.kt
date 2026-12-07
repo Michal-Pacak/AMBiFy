@@ -952,11 +952,31 @@ private fun WeekView(ui: CalendarUi, selected: LocalDate, onSelect: (LocalDate) 
     val title = if (first.month == last.month) "${first.dayOfMonth}–${last.dayOfMonth} ${MONTHS_OF[last.monthValue - 1]}"
     else "${first.dayOfMonth} ${MONTHS_OF[first.monthValue - 1]} – ${last.dayOfMonth} ${MONTHS_OF[last.monthValue - 1]}"
     NavRow(title, { onSelect(selected.minusWeeks(1)) }, { onSelect(selected.plusWeeks(1)) }, "Poprzedni tydzień", "Następny tydzień") { onSelect(ui.today) }
-    val days = remember(ui.data, ui.settings, first) { ui.days(first, last) }
-    LuxuryCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 2.dp), spacing = 0.dp) {
-        days.forEach { day -> WeekDayRow(ui, day) { onOpenDay(day.date) } }
+    // Michał 07.12: weeks slide under the finger too, like the months.
+    val selectedNow = rememberUpdatedState(selected)
+    val base = remember(weekStart) { ui.today.minusDays(((ui.today.dayOfWeek.value - weekStart + 7) % 7).toLong()) }
+    fun pageOf(start: LocalDate) = WEEK_PAGES / 2 + java.time.temporal.ChronoUnit.WEEKS.between(base, start).toInt()
+    fun startOf(page: Int) = base.plusWeeks((page - WEEK_PAGES / 2).toLong())
+    val pager = rememberPagerState(initialPage = pageOf(first)) { WEEK_PAGES }
+    LaunchedEffect(first) { if (pager.currentPage != pageOf(first)) pager.animateScrollToPage(pageOf(first)) }
+    LaunchedEffect(pager, base) {
+        snapshotFlow { pager.settledPage }.collect { page ->
+            val now = selectedNow.value
+            val shift = java.time.temporal.ChronoUnit.WEEKS.between(base, now.minusDays(((now.dayOfWeek.value - weekStart + 7) % 7).toLong())).toInt() + WEEK_PAGES / 2
+            if (page != shift) onSelect(now.plusWeeks((page - shift).toLong()))
+        }
+    }
+    HorizontalPager(state = pager, verticalAlignment = Alignment.Top, pageSpacing = 16.dp, modifier = Modifier.fillMaxWidth().animateContentSize()) { page ->
+        val start = startOf(page)
+        val days = remember(ui.data, ui.settings, start) { ui.days(start, start.plusDays(6)) }
+        LuxuryCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 2.dp), spacing = 0.dp) {
+            days.forEach { day -> WeekDayRow(ui, day) { onOpenDay(day.date) } }
+        }
     }
 }
+
+/** Weeks reachable by swiping: about 40 years each way. */
+private const val WEEK_PAGES = 4000
 
 @Composable
 private fun WeekDayRow(ui: CalendarUi, day: CalendarDay, onOpen: () -> Unit) {
