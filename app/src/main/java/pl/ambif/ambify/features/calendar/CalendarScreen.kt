@@ -920,7 +920,11 @@ internal fun EventRow(ui: CalendarUi, o: EventOccurrence, check: TripCheck? = nu
     ) {
         // Plansza 5.1 (Michał 07.12: no frame): waiting for approval = a dimmed row + the tag.
         val waits = o.event.pending
-        Text(time, modifier = Modifier.width(56.dp), color = if (waits) Luxury.Faint else Luxury.TextMuted, fontSize = 12.sp, lineHeight = 15.sp)
+        val timeColor = if (waits) Luxury.Faint else Luxury.TextMuted
+        // B-039: a trip's dates ("11–14.12") stay on one line, a bit smaller when they do not fit.
+        if (o.multiDay) Text(time, modifier = Modifier.width(56.dp), color = timeColor, maxLines = 1, softWrap = false,
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 12.sp, stepSize = 0.5.sp))
+        else Text(time, modifier = Modifier.width(56.dp), color = timeColor, fontSize = 12.sp, lineHeight = 15.sp)
         Column(modifier = Modifier.weight(1f).padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (o.multiDay) Box(Modifier.width(18.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(ui.color(o)))

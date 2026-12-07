@@ -408,3 +408,10 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
 - **Status:** naprawiony w 0.8.0 (TEST 0.7.143); po: `docs/images/bledy/B-038-po.png`.
 - **Co się dzieje:** kafelek „słońce” pokazywał „7:30–15:2” (ucięte), w rzędzie godzin „12:00” i „15:00” prawie bez odstępu.
 - **Analiza:** stałe rozmiary czcionki (13/12 sp) bez dopasowania do szerokości. Naprawa: FitText (1 linia, `TextAutoSize`): wartość kafelka 13 → 9 sp, etykieta 11 → 8 sp, godzina 12 → 9 sp; kolumny godzin z odstępem 2 dp z każdej strony.
+
+## B-039 · Kalendarz: daty wyjazdu łamią się na liście dnia
+- **Zgłoszenie (oryginał):** znalezione przez Claude przy teście 6d (07.12, S10+); Michał: „nie widzę co się łamie (jakie daty wyjazdu?)” → zrzut → „tak” (dopisać i naprawić). Zrzut przed: `docs/images/bledy/B-039.png`.
+- **Zgłoszony:** 07.12.2026
+- **Status:** naprawiony w 0.8.0 (TEST 0.7.154); po (S10+ jak S24: `wm density 510`, czcionka 1,3): `docs/images/bledy/B-039-po.png`.
+- **Co się dzieje:** lista dnia, wiersz wyjazdu: w kolumnie godziny „11–14.1”, a „2” w drugiej linii.
+- **Analiza:** kolumna godziny ma 56 dp (pod „15:00”); zakres dat dwucyfrowych jest szerszy. Naprawa: przy wydarzeniach wielodniowych 1 linia, `softWrap = false`, `TextAutoSize` 12 → 8 sp; szerokość kolumny bez zmian.
