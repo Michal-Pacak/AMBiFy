@@ -5,7 +5,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,6 +43,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -532,15 +536,26 @@ private fun MonthView(
     onToggleTrip: (String, Boolean) -> Unit,
     onFoldOthers: () -> Unit,
 ) {
+    val selectedNow = rememberUpdatedState(selected)
     val month = YearMonth.from(selected)
     val weekStart = ui.settings.weekStart.coerceIn(1, 7)
-    val first = month.atDay(1).let { d -> d.minusDays(((d.dayOfWeek.value - weekStart + 7) % 7).toLong()) }
-    val weeks = generateSequence(first) { it.plusWeeks(1) }.takeWhile { !it.isAfter(month.atEndOfMonth()) }.toList()
-    val all = remember(ui.data, ui.settings, first, weeks.size) { ui.days(first, first.plusDays(weeks.size * 7L - 1)) }
+    // Michał 07.12: months slide under the finger like the module bar, not a cut.
+    val base = remember { YearMonth.from(ui.today) }
+    fun pageOf(m: YearMonth) = MONTH_PAGES / 2 + ((m.year - base.year) * 12 + (m.monthValue - base.monthValue))
+    fun monthOf(page: Int) = base.plusMonths((page - MONTH_PAGES / 2).toLong())
+    val pager = rememberPagerState(initialPage = pageOf(month)) { MONTH_PAGES }
+    // Arrows, "Dziś", a tap on a grey day of the next month: slide there.
+    LaunchedEffect(month) { if (pager.currentPage != pageOf(month)) pager.animateScrollToPage(pageOf(month)) }
+    // A finished swipe picks the 1st of the new month (as the arrows did).
+    LaunchedEffect(pager) {
+        snapshotFlow { pager.settledPage }.collect { page -> if (monthOf(page) != YearMonth.from(selectedNow.value)) onSelect(monthOf(page).atDay(1)) }
+    }
+    val shown = monthOf(pager.currentPage)
+    val all = remember(ui.data, ui.settings, month) { monthDays(ui, month, weekStart) }
     // Plansza 1g: the month grid is a card ("kalendarz jest kafelkiem").
     LuxuryCard(contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp), spacing = 6.dp) {
     NavRow(
-        "${MONTHS[month.monthValue - 1]} ${month.year}",
+        "${MONTHS[shown.monthValue - 1]} ${shown.year}",
         onPrev = { onSelect(month.minusMonths(1).atDay(1)) }, onNext = { onSelect(month.plusMonths(1).atDay(1)) },
         prevLabel = "Poprzedni miesiąc", nextLabel = "Następny miesiąc",
         onToday = { onSelect(ui.today) },
@@ -551,27 +566,33 @@ private fun MonthView(
         }
     }
     val density = LocalDensity.current
-    var drag by remember { mutableStateOf(0f) }
-    Column(
+    HorizontalPager(
+        state = pager,
+        verticalAlignment = Alignment.Top,
+        pageSpacing = 16.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .onGloballyPositioned { onGridBottom(it.size.height + with(density) { 140.dp.roundToPx() }) }
-            // "przesunięcie w bok = miesiąc" (plansza 1).
-            .pointerInput(month) {
-                detectHorizontalDragGestures(
-                    onDragEnd = {
-                        if (drag > 120) onSelect(month.minusMonths(1).atDay(1)) else if (drag < -120) onSelect(month.plusMonths(1).atDay(1))
-                        drag = 0f
-                    },
-                    onDragCancel = { drag = 0f },
-                ) { _, amount -> drag += amount }
-            },
-    ) {
-        all.chunked(7).forEach { row -> WeekRow(ui, row, month, selected, onSelect, onNew) }
+            .animateContentSize()
+            .onGloballyPositioned { onGridBottom(it.size.height + with(density) { 140.dp.roundToPx() }) },
+    ) { page ->
+        val pageMonth = monthOf(page)
+        val days = if (pageMonth == month) all else remember(ui.data, ui.settings, pageMonth) { monthDays(ui, pageMonth, weekStart) }
+        Column(modifier = Modifier.fillMaxWidth()) {
+            days.chunked(7).forEach { row -> WeekRow(ui, row, pageMonth, selected, onSelect, onNew) }
+        }
     }
     }
     Legend(ui, all.filter { YearMonth.from(it.date) == month })
     DayList(ui, all.firstOrNull { it.date == selected } ?: ui.day(selected), onToggleTrip, onFoldOthers)
+}
+
+/** Months reachable by swiping: 100 years each way from today. */
+private const val MONTH_PAGES = 2400
+
+private fun monthDays(ui: CalendarUi, month: YearMonth, weekStart: Int): List<CalendarDay> {
+    val first = month.atDay(1).let { d -> d.minusDays(((d.dayOfWeek.value - weekStart + 7) % 7).toLong()) }
+    val weeks = generateSequence(first) { it.plusWeeks(1) }.takeWhile { !it.isAfter(month.atEndOfMonth()) }.count()
+    return ui.days(first, first.plusDays(weeks * 7L - 1))
 }
 
 @Composable
