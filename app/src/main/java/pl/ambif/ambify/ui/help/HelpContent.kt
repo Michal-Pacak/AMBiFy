@@ -3,7 +3,8 @@ package pl.ambif.ambify.ui.help
 /**
  * The help behind "?" (0.7.8, canvas board 6 — the standard): every screen has one. Title = the screen's title;
  * 1–3 sentences; topics (nouns of doing), each with steps, or with an intro and subtopics (one level deep at most);
- * steps start with a verb, ≤ 14 words, button names in „” as in the app. Change a screen → change its help in the
+ * steps start with a verb, ≤ 14 words; names with the markers of [Names] (plansza 12 Standardy): **screen**, [[button]],
+ * ##tile##, „option”. Change a screen → change its help in the
  * same release (Michał, 25.11).
  */
 data class HelpScreen(val title: String, val intro: String, val topics: List<HelpTopic>)
@@ -29,10 +30,10 @@ object Help {
     val LOGIN = HelpScreen(
         "Logowanie", "Wejście do AMBiFy kontem z e-mailem i hasłem. Jedno konto działa w każdym Twoim kręgu.",
         listOf(
-            HelpTopic("Logowanie", listOf(s("Wpisz e-mail i hasło.", Mock.TYPE, "ola@…"), s("Stuknij „Zaloguj”.", Mock.TAP, "Zaloguj"))),
-            HelpTopic("Zakładanie konta", listOf(s("Stuknij „Załóż konto”.", Mock.TAP, "Załóż konto"), s("Podaj imię, e-mail i hasło — krąg wybierzesz potem.", Mock.TYPE, "Ola"))),
+            HelpTopic("Logowanie", listOf(s("Wpisz e-mail i hasło.", Mock.TYPE, "ola@…"), s("Stuknij [[Zaloguj]].", Mock.TAP, "Zaloguj"))),
+            HelpTopic("Zakładanie konta", listOf(s("Stuknij [[Załóż konto]].", Mock.TAP, "Załóż konto"), s("Podaj imię, e-mail i hasło — krąg wybierzesz potem.", Mock.TYPE, "Ola"))),
             HelpTopic("Zapomniane hasło", listOf(
-                s("Stuknij „Nie pamiętam hasła”.", Mock.TAP, "Nie pamiętam"),
+                s("Stuknij [[Nie pamiętam hasła]].", Mock.TAP, "Nie pamiętam"),
                 s("Wpisz kod od Ownera albo Admina kręgu i nowe hasło.", Mock.TYPE, "K7Q-2M"),
             ), who = "Kod daje Owner lub Admin kręgu, jeśli należysz tylko do niego. Ownerowi i osobie z kilku kręgów — zespół AMBiFy."),
         ),
@@ -42,14 +43,14 @@ object Help {
         "Bez kręgu", "Masz konto, ale nie należysz jeszcze do żadnego kręgu. Załóż własny albo dołącz kodem.",
         listOf(
             HelpTopic("Zakładanie kręgu", listOf(
-                s("Stuknij kartę „Załóż krąg”.", Mock.TAP, "Załóż krąg"),
+                s("Stuknij kartę ##Załóż krąg##.", Mock.TAP, "Załóż krąg"),
                 s("Wpisz nazwę, np. „Pacakowie”.", Mock.TYPE, "Pacakowie"),
-                s("Stuknij złoty „Załóż krąg” — zostaniesz jego Ownerem.", Mock.TAP, "Załóż krąg"),
+                s("Stuknij złoty [[Załóż krąg]] — zostaniesz jego Ownerem.", Mock.TAP, "Załóż krąg"),
             )),
             HelpTopic("Dołączanie z kodem", listOf(
-                s("Stuknij kartę „Mam kod zaproszenia”.", Mock.TAP, "Mam kod"),
+                s("Stuknij kartę ##Mam kod zaproszenia##.", Mock.TAP, "Mam kod"),
                 s("Wpisz kod od Ownera albo Admina.", Mock.TYPE, "AB12CD"),
-                s("Stuknij „Dołącz do kręgu”.", Mock.TAP, "Dołącz"),
+                s("Stuknij [[Dołącz do kręgu]].", Mock.TAP, "Dołącz"),
             )),
         ),
     )
@@ -58,9 +59,9 @@ object Help {
         "Pulpit", "Twoje widgety w jednym miejscu — ułóż je po swojemu. Dla każdego kręgu możesz ustawić inne widgety na **Pulpicie**.",
         listOf(
             HelpTopic("Dodawanie widgetu", listOf(
-                s("Stuknij „Dodaj widget” na dole Pulpitu.", Mock.TAP, "Dodaj widget"),
+                s("Stuknij [[Dodaj widget]] na dole Pulpitu.", Mock.TAP, "Dodaj widget"),
                 s("Wybierz moduł i widget z listy.", Mock.MENU),
-                s("Ustaw rozmiar i stuknij „Dodaj”.", Mock.TAP, "Dodaj"),
+                s("Ustaw rozmiar i stuknij [[Dodaj]].", Mock.TAP, "Dodaj"),
             )),
             HelpTopic("Zmiana pozycji widgetu", listOf(
                 s("Przytrzymaj widget, aż się uniesie.", Mock.HOLD),
@@ -70,9 +71,9 @@ object Help {
             HelpTopic("Rozmiar i ustawienia widgetu", listOf(
                 s("Stuknij trybik w nagłówku widgetu.", Mock.TAP, "⚙"),
                 s("Wybierz szerokość, wysokość i to, co ma pokazywać.", Mock.MENU),
-                s("Stuknij „Zapisz”.", Mock.TAP, "Zapisz"),
+                s("Stuknij [[Zapisz]].", Mock.TAP, "Zapisz"),
             )),
-            HelpTopic("Usuwanie widgetu", listOf(s("Stuknij trybik w nagłówku widgetu.", Mock.TAP, "⚙"), s("Stuknij „Usuń z pulpitu”.", Mock.TAP, "Usuń z pulpitu"))),
+            HelpTopic("Usuwanie widgetu", listOf(s("Stuknij trybik w nagłówku widgetu.", Mock.TAP, "⚙"), s("Stuknij [[Usuń z pulpitu]].", Mock.TAP, "Usuń z pulpitu"))),
             HelpTopic("Pogoda", listOf(
                 s("Przesuń widget w bok albo stuknij strzałki, żeby zmienić miejsce.", Mock.SWIPE),
                 s("Stuknij widget, żeby zobaczyć prognozę na 16 dni.", Mock.TAP, "Pogoda"),
@@ -93,7 +94,7 @@ object Help {
         "Widgety", "Wszystkie widgety modułów włączonych w Twoim kręgu. Każdy moduł ma co najmniej jeden.",
         listOf(
             HelpTopic("Wybór widgetu", listOf(s("Stuknij moduł, żeby zobaczyć jego widgety.", Mock.TAP, "Listy"), s("Stuknij widget, żeby go ustawić i dodać.", Mock.TAP, "Dodaj"))),
-            HelpTopic("Podgląd i rozmiar", listOf(s("Wybierz „Pół szerokości” albo całą i wysokość.", Mock.MENU), s("Sprawdź podgląd i stuknij „Dodaj”.", Mock.TAP, "Dodaj"))),
+            HelpTopic("Podgląd i rozmiar", listOf(s("Wybierz „Pół szerokości” albo całą i wysokość.", Mock.MENU), s("Sprawdź podgląd i stuknij [[Dodaj]].", Mock.TAP, "Dodaj"))),
         ),
     )
 
@@ -197,7 +198,7 @@ object Help {
     val LISTS = HelpScreen(
         "Listy", "Zakupy, rzeczy do spakowania i zadania — wspólne dla całego kręgu. Każdą zmianę wszyscy widzą od razu.",
         listOf(
-            HelpTopic("Nowa lista", listOf(s("Stuknij „+ Nowa lista” pod listami.", Mock.TAP, "+ Nowa lista"), s("Wybierz rodzaj i wpisz nazwę.", Mock.TYPE, "Biedronka"))),
+            HelpTopic("Nowa lista", listOf(s("Stuknij [[+ Nowa lista]] pod listami.", Mock.TAP, "+ Nowa lista"), s("Wybierz rodzaj i wpisz nazwę.", Mock.TYPE, "Biedronka"))),
             HelpTopic("Filtry", listOf(s("Stuknij „Wszystkie”, „Listy rzeczy”, „Zadania” albo „Terminy”.", Mock.TAP, "Zadania"))),
             HelpTopic("Ustawienia, dostęp, archiwum i usuwanie", listOf(
                 s("Przytrzymaj listę.", Mock.HOLD),
@@ -210,9 +211,9 @@ object Help {
         "Lista", "Pozycje jednej listy. Odhaczone spadają na dół, a pamięć podpowiada to, co już kupowaliście.",
         listOf(
             HelpTopic("Dodawanie pozycji", listOf(
-                s("Stuknij „Dodaj pozycję”.", Mock.TAP, "Dodaj pozycję"),
-                s("Wpisz nazwę i stuknij „Dodaj”.", Mock.TYPE, "Mleko"),
-                s("Stuknij „Z pamięci”, żeby wybrać kilka używanych wcześniej.", Mock.TAP, "Z pamięci"),
+                s("Stuknij [[Dodaj pozycję]].", Mock.TAP, "Dodaj pozycję"),
+                s("Wpisz nazwę i stuknij [[Dodaj]].", Mock.TYPE, "Mleko"),
+                s("Stuknij [[Z pamięci]], żeby wybrać kilka używanych wcześniej.", Mock.TAP, "Z pamięci"),
                 s("W pamięci przytrzymaj produkt, żeby go z niej usunąć.", Mock.HOLD),
             )),
             HelpTopic("Odhaczanie", listOf(s("Stuknij kwadrat przy pozycji.", Mock.CHECK))),
@@ -227,17 +228,17 @@ object Help {
                     HelpTopic("Tworzenie grupy", listOf(
                         s("Przytrzymaj pozycję, żeby zacząć zaznaczanie.", Mock.HOLD),
                         s("Stuknij kolejne pozycje, które mają być razem.", Mock.CHECK),
-                        s("Stuknij „Do grupy” → „Nowa grupa” i wpisz nazwę.", Mock.TAP, "Do grupy"),
+                        s("Stuknij [[Do grupy]] → [[Nowa grupa]] i wpisz nazwę.", Mock.TAP, "Do grupy"),
                     )),
-                    HelpTopic("Dodawanie do grupy", listOf(s("Zaznacz pozycje przytrzymaniem.", Mock.HOLD), s("Stuknij „Do grupy” i wybierz grupę.", Mock.MENU))),
-                    HelpTopic("Wyjmowanie z grupy", listOf(s("Zaznacz pozycję w grupie przytrzymaniem.", Mock.HOLD), s("Stuknij „Wyjmij z grupy”.", Mock.TAP, "Wyjmij z grupy"))),
+                    HelpTopic("Dodawanie do grupy", listOf(s("Zaznacz pozycje przytrzymaniem.", Mock.HOLD), s("Stuknij [[Do grupy]] i wybierz grupę.", Mock.MENU))),
+                    HelpTopic("Wyjmowanie z grupy", listOf(s("Zaznacz pozycję w grupie przytrzymaniem.", Mock.HOLD), s("Stuknij [[Wyjmij z grupy]].", Mock.TAP, "Wyjmij z grupy"))),
                     HelpTopic("Zwijanie grupy", listOf(s("Stuknij nazwę grupy, żeby ją zwinąć albo rozwinąć.", Mock.TAP, "Biedronka ▾"))),
                 ),
                 premium = true,
             ),
             HelpTopic("Kilka pozycji naraz", listOf(
                 s("Przytrzymaj pozycję, potem stuknij kolejne.", Mock.CHECK),
-                s("Stuknij „Odhacz” albo „Usuń” na dole.", Mock.TAP, "Odhacz"),
+                s("Stuknij [[Odhacz]] albo [[Usuń]] na dole.", Mock.TAP, "Odhacz"),
             )),
             HelpTopic("Zdjęcia, pliki i szczegóły", listOf(s("Stuknij nazwę pozycji.", Mock.TAP), s("Dodaj zdjęcie, plik, osobę albo termin.", Mock.MENU)), premium = true),
         ),
@@ -249,14 +250,14 @@ object Help {
             HelpTopic("Dzień i tydzień", listOf(s("Stuknij „Dzień” albo „Tydzień”.", Mock.TAP, "Tydzień"), s("Przesuń w bok, żeby przejść do innego dnia.", Mock.SWIPE))),
             HelpTopic("Inne dziecko", listOf(s("Stuknij imię dziecka na górze.", Mock.TAP, "Filip"))),
             HelpTopic("Szczegóły lekcji", listOf(s("Stuknij lekcję: sala, nauczyciel, zastępstwo.", Mock.TAP))),
-            HelpTopic("Zajęcia dodatkowe", listOf(s("Stuknij „+ Zajęcia dodatkowe”.", Mock.TAP, "+ Zajęcia"), s("Wpisz nazwę, dni, godziny i miejsce.", Mock.TYPE, "Basen")),
+            HelpTopic("Zajęcia dodatkowe", listOf(s("Stuknij [[+ Zajęcia dodatkowe]].", Mock.TAP, "+ Zajęcia"), s("Wpisz nazwę, dni, godziny i miejsce.", Mock.TYPE, "Basen")),
                 who = "Dodają: Owner i role z uprawnieniem „Zajęcia dodatkowe”."),
-            HelpTopic("Połączenie z dziennikiem", listOf(s("Stuknij trybik → „Połącz z eduVulcan”.", Mock.TAP, "Połącz"), s("Zaloguj się w eduVulcan w trzech krokach.", Mock.TYPE)),
+            HelpTopic("Połączenie z dziennikiem", listOf(s("Stuknij trybik → [[Połącz z eduVulcan]].", Mock.TAP, "Połącz"), s("Zaloguj się w eduVulcan w trzech krokach.", Mock.TYPE)),
                 who = "Łączy: Owner albo Admin."),
             // B-014 pkt 3.
             HelpTopic("„Plan może być nieaktualny”", listOf(
-                s("Stuknij „Sprawdź” na pomarańczowym pasku.", Mock.TAP, "Sprawdź"),
-                s("Stuknij „Odśwież teraz”. Jeśli dziennik dalej nie odpowiada — „Połącz ponownie”.", Mock.TAP, "Odśwież teraz"),
+                s("Stuknij [[Sprawdź]] na pomarańczowym pasku.", Mock.TAP, "Sprawdź"),
+                s("Stuknij [[Odśwież teraz]]. Jeśli dziennik dalej nie odpowiada — [[Połącz ponownie]].", Mock.TAP, "Odśwież teraz"),
             ), intro = "Pasek pojawia się, gdy dziennik nie odpowiedział o 4:00 albo 18:00 — w planie może brakować zastępstw. Gdy plan jest aktualny, nic się nie pokazuje. Ten sam znak widać na widgecie Lekcje.",
                 who = "Odświeża: Owner albo Admin. Pozostali widzą tylko pasek."),
             HelpTopic("Bez połączenia", listOf(
@@ -265,7 +266,7 @@ object Help {
             // 0.7.10: school silence.
             HelpTopic("Głośnik przy uczniu", listOf(
                 s("Stuknij głośnik przy imieniu, żeby zobaczyć stan telefonu.", Mock.TAP),
-                s("Wyciszony: stuknij „Włącz dźwięk” — kończy ciszę, która trwa teraz (szkoła, harmonogram). Ma dźwięk: stuknij „Wycisz” i wybierz, na jak długo.", Mock.TAP, "Wycisz"),
+                s("Wyciszony: stuknij [[Włącz dźwięk]] — kończy ciszę, która trwa teraz (szkoła, harmonogram). Ma dźwięk: stuknij [[Wycisz]] i wybierz, na jak długo.", Mock.TAP, "Wycisz"),
                 s("Po kilku sekundach telefon potwierdzi — głośnik zmieni kolor.", Mock.TAP),
             ), intro = "Zielony — telefon ucznia ma dźwięk. Czerwony — wyciszony. Szary — cisza nie działa (brak zgody na telefonie albo telefon się nie odzywa). Wyłączony telefon wykona polecenie, gdy wróci do sieci.",
                 who = "Widzą i przełączają: Owner i Admin."),
@@ -275,8 +276,8 @@ object Help {
     val EXTRAS = HelpScreen(
         "Zajęcia dodatkowe", "Basen, szachy, angielski — stałe zajęcia po szkole. Widać je w planie i na Pulpicie.",
         listOf(
-            HelpTopic("Dodawanie zajęć", listOf(s("Wpisz nazwę i miejsce.", Mock.TYPE, "Basen"), s("Zaznacz dzieci, dni i godziny.", Mock.CHECK), s("Stuknij „Zapisz” na dole ekranu. Jeśli czegoś brakuje, ekran pokaże to pole na czerwono.", Mock.TAP, "Zapisz"))),
-            HelpTopic("Zmiana i usuwanie", listOf(s("Stuknij zajęcia na liście.", Mock.TAP), s("Zmień i zapisz albo stuknij „Usuń”.", Mock.TAP, "Usuń"))),
+            HelpTopic("Dodawanie zajęć", listOf(s("Wpisz nazwę i miejsce.", Mock.TYPE, "Basen"), s("Zaznacz dzieci, dni i godziny.", Mock.CHECK), s("Stuknij [[Zapisz]] na dole ekranu. Jeśli czegoś brakuje, ekran pokaże to pole na czerwono.", Mock.TAP, "Zapisz"))),
+            HelpTopic("Zmiana i usuwanie", listOf(s("Stuknij zajęcia na liście.", Mock.TAP), s("Zmień i zapisz albo stuknij [[Usuń]].", Mock.TAP, "Usuń"))),
         ),
     )
 
@@ -284,35 +285,35 @@ object Help {
         "Ustawienia planu", "Połączenie kręgu z dziennikiem eduVulcan i to, co plan pokazuje.",
         listOf(
             HelpTopic("Łączenie z dziennikiem", listOf(
-                s("Stuknij „Połącz z eduVulcan”.", Mock.TAP, "Połącz"),
+                s("Stuknij [[Połącz z eduVulcan]].", Mock.TAP, "Połącz"),
                 s("Zaloguj się na stronie eduVulcan.", Mock.TYPE, "rodzic@…"),
                 s("Zaznacz dzieci, których plan ma się pojawić.", Mock.CHECK),
             ), who = "Owner albo Admin."),
             // 0.7.10: school silence.
             HelpTopic("Wyciszanie w szkole", listOf(
-                s("W karcie „Wyciszanie telefonu” włącz przełącznik „W szkole” przy uczniu.", Mock.TOGGLE),
-                s("Na telefonie ucznia: stuknij „Zezwól” i włącz AMBiFy w „Nie przeszkadzać” (raz).", Mock.TAP, "Zezwól"),
+                s("W karcie ##Wyciszanie telefonu## włącz przełącznik „W szkole” przy uczniu.", Mock.TOGGLE),
+                s("Na telefonie ucznia: stuknij [[Zezwól]] i włącz AMBiFy w „Nie przeszkadzać” (raz).", Mock.TAP, "Zezwól"),
                 s("Pod uczniem widać stan jego telefonu i kiedy wyłączył ciszę.", Mock.TAP),
             ), intro = "Telefon ucznia sam milknie całkowicie od pierwszej do ostatniej lekcji — według planu, także bez internetu. Uczeń może wyłączyć ciszę; zobaczysz to tutaj.",
                 who = "Włącza: Owner albo Admin. Uczeń musi mieć konto AMBiFy."),
             // 0.7.12: silence schedules.
             HelpTopic("Harmonogramy ciszy", listOf(
-                s("Pod uczniem stuknij „+ Dodaj harmonogram”.", Mock.TAP, "+ Dodaj"),
+                s("Pod uczniem stuknij [[+ Dodaj harmonogram]].", Mock.TAP, "+ Dodaj"),
                 s("Wpisz nazwę, godziny od–do (może być przez północ) i zaznacz dni.", Mock.TYPE, "Noc"),
-                s("Stuknij „Zapisz”. Przełącznik przy harmonogramie włącza go i wyłącza.", Mock.TOGGLE),
+                s("Stuknij [[Zapisz]]. Przełącznik przy harmonogramie włącza go i wyłącza.", Mock.TOGGLE),
             ), intro = "Np. „Noc” 21:00–6:00 codziennie. Telefon liczy godziny sam, także bez internetu. Kilka naraz: telefon jest cichy, gdy działa którykolwiek. Uczeń może wyłączyć bieżący okres; zobaczysz to tutaj.",
                 who = "Ustawia: Owner albo Admin. Uczeń musi mieć konto AMBiFy."),
             // 0.8.0 (B-033, plansza 15b): a one-time schedule.
             HelpTopic("Harmonogram jednorazowy", listOf(
-                s("Stuknij „+ Dodaj harmonogram”, wpisz nazwę i godziny.", Mock.TYPE, "Egzamin"),
+                s("Stuknij [[+ Dodaj harmonogram]], wpisz nazwę i godziny.", Mock.TYPE, "Egzamin"),
                 s("W „Powtarzaj” wybierz „Jednorazowo”.", Mock.TAP, "Jednorazowo"),
-                s("Stuknij „Dzień”, wybierz datę w kalendarzu, potem „Zapisz”.", Mock.TAP, "Dzień"),
+                s("Stuknij „Dzień”, wybierz datę w kalendarzu, potem [[Zapisz]].", Mock.TAP, "Dzień"),
             ), intro = "Cisza tylko w jednym dniu, np. egzamin albo wesele — także w przyszłym roku. Po tym dniu harmonogram jest szary z dopiskiem „minął”; usuń go albo zmień datę.",
                 who = "Ustawia: Owner albo Admin."),
             HelpTopic("Wstrzymanie na jakiś czas", listOf(
-                s("Stuknij harmonogram, potem „Wstrzymaj”.", Mock.TAP, "Wstrzymaj"),
+                s("Stuknij harmonogram, potem [[Wstrzymaj]].", Mock.TAP, "Wstrzymaj"),
                 s("Wybierz: Tylko dziś, Do dnia… albo Do odwołania.", Mock.CHECK),
-                s("Wróci sam; wcześniej — „Wstrzymaj” → „Wznów”.", Mock.TAP, "Wznów"),
+                s("Wróci sam; wcześniej — „Wstrzymaj” → [[Wznów]].", Mock.TAP, "Wznów"),
             ), intro = "Godziny zostają. Wstrzymany harmonogram widać na liście na pomarańczowo, z datą."),
         ),
     )
@@ -320,24 +321,24 @@ object Help {
     val SETTINGS = HelpScreen(
         "Ustawienia", "Trzy części: Aplikacja (z wyglądem), Konto i Kręgi.",
         listOf(
-            HelpTopic("Aplikacja", listOf(s("Stuknij strzałkę przy „Aplikacja”: motyw, animacje, aktualizacje.", Mock.TAP, "›"))),
-            HelpTopic("Konto", listOf(s("Stuknij strzałkę przy „Konto”: dane, hasło, zdjęcie, telefony.", Mock.TAP, "›"))),
-            HelpTopic("Kręgi", listOf(s("Stuknij strzałkę przy „Kręgi”: ludzie, moduły, uprawnienia.", Mock.TAP, "›"))),
+            HelpTopic("Aplikacja", listOf(s("Stuknij strzałkę przy ##Aplikacja##: motyw, animacje, aktualizacje.", Mock.TAP, "›"))),
+            HelpTopic("Konto", listOf(s("Stuknij strzałkę przy ##Konto##: dane, hasło, zdjęcie, telefony.", Mock.TAP, "›"))),
+            HelpTopic("Kręgi", listOf(s("Stuknij strzałkę przy ##Kręgi##: ludzie, moduły, uprawnienia.", Mock.TAP, "›"))),
         ),
     )
 
     val APP = HelpScreen(
         "Aplikacja", "Ustawienia tego telefonu: wygląd, animacje, połączenie z serwerem i wersja.",
         listOf(
-            HelpTopic("Motyw", listOf(s("Stuknij „Mój motyw”.", Mock.TAP, "Mój motyw"), s("Wybierz motyw — cała aplikacja zmieni się od razu.", Mock.MENU))),
+            HelpTopic("Motyw", listOf(s("Stuknij [[Mój motyw]].", Mock.TAP, "Mój motyw"), s("Wybierz motyw — cała aplikacja zmieni się od razu.", Mock.MENU))),
             HelpTopic("Animacje kart", listOf(s("Przełącz „Animacje kart”, żeby karty stały nieruchomo.", Mock.TOGGLE))),
-            HelpTopic("Aktualizacja", listOf(s("Stuknij „Sprawdź”, żeby poszukać nowej wersji.", Mock.TAP, "Sprawdź"))),
+            HelpTopic("Aktualizacja", listOf(s("Stuknij [[Sprawdź]], żeby poszukać nowej wersji.", Mock.TAP, "Sprawdź"))),
             HelpTopic("Błąd albo pomysł", listOf(
-                s("Stuknij „Zgłoś błąd lub pomysł” w karcie „Błędy i pomysły”.", Mock.TAP, "Zgłoś błąd lub pomysł"),
-                s("Napisz, co nie działa albo co poprawić, i stuknij „Wyślij”.", Mock.TAP, "Wyślij"),
-            ), intro = "Najprościej z „?” na ekranie, którego to dotyczy (przycisk „Błąd lub pomysł”) — wtedy dołączy się zrzut tego ekranu."),
+                s("Stuknij [[Zgłoś błąd lub pomysł]] w karcie ##Błędy i pomysły##.", Mock.TAP, "Zgłoś błąd lub pomysł"),
+                s("Napisz, co nie działa albo co poprawić, i stuknij [[Wyślij]].", Mock.TAP, "Wyślij"),
+            ), intro = "Najprościej z „?” na ekranie, którego to dotyczy (przycisk [[Błąd lub pomysł]]) — wtedy dołączy się zrzut tego ekranu."),
             HelpTopic("Moje zgłoszenia", listOf(
-                s("Stuknij „Moje zgłoszenia”, żeby zobaczyć stan i odpowiedzi.", Mock.TAP, "Moje zgłoszenia"),
+                s("Stuknij [[Moje zgłoszenia]], żeby zobaczyć stan i odpowiedzi.", Mock.TAP, "Moje zgłoszenia"),
             ), intro = "Niebieskie kółko z „!” znaczy, że coś naprawiliśmy albo odpowiedzieliśmy."),
         ),
     )
@@ -347,17 +348,17 @@ object Help {
         listOf(
             HelpTopic("Opis", listOf(
                 s("Napisz, co nie działa albo co poprawić — nie musisz wybierać, czy to błąd, czy pomysł.", Mock.TYPE, "Dodałem zdjęcie…"),
-                s("Stuknij „Wyślij”.", Mock.TAP, "Wyślij"),
+                s("Stuknij [[Wyślij]].", Mock.TAP, "Wyślij"),
             )),
             HelpTopic("Zrzut ekranu", listOf(
                 s("Stuknij krzyżyk na zrzucie, jeśli nie chcesz go wysyłać.", Mock.TAP, "×"),
-                s("Stuknij „Z galerii”, żeby dodać zdjęcie — razem najwyżej trzy.", Mock.TAP, "Z galerii"),
+                s("Stuknij [[Z galerii]], żeby dodać zdjęcie — razem najwyżej trzy.", Mock.TAP, "Z galerii"),
             ), intro = "Zrzut robi się sam, gdy stukasz „?” — pokazuje ekran pod pomocą."),
             HelpTopic("Co dołączamy", listOf(
-                s("Stuknij „Co dołączymy”, żeby zobaczyć wersję, telefon i ekran.", Mock.TAP, "Co dołączymy"),
+                s("Stuknij [[Co dołączymy]], żeby zobaczyć wersję, telefon i ekran.", Mock.TAP, "Co dołączymy"),
             )),
             HelpTopic("Bez internetu", listOf(
-                s("Stuknij „Wyślij” jak zwykle — zgłoszenie poczeka w telefonie.", Mock.TAP, "Wyślij"),
+                s("Stuknij [[Wyślij]] jak zwykle — zgłoszenie poczeka w telefonie.", Mock.TAP, "Wyślij"),
             ), intro = "Wyśle się samo, gdy wróci sieć. Do tego czasu ma stan „Czeka na wysłanie”."),
         ),
     )
@@ -372,14 +373,14 @@ object Help {
                 s("Stuknij zgłoszenie, żeby zobaczyć opis, zrzut i historię zgłoszenia.", Mock.TAP),
             ), intro = "Komentarz zespołu AMBiFy (jeśli jest) jest na górze. Nie da się na niego odpisać."),
             HelpTopic("Gdy błąd wraca", listOf(
-                s("Otwórz ekran, na którym jest błąd, i stuknij „?”.", Mock.TAP, "?"),
-                s("Stuknij „Zgłoś” i opisz, co się dzieje.", Mock.TAP, "Zgłoś"),
+                s("Otwórz ekran, na którym jest błąd, i stuknij [[?]].", Mock.TAP, "?"),
+                s("Stuknij [[Zgłoś]] i opisz, co się dzieje.", Mock.TAP, "Zgłoś"),
             ), intro = "Także gdy zgłoszenie jest „Odrzucone” albo „Naprawione”, a Ty nadal widzisz błąd — wyślij nowe zgłoszenie."),
             HelpTopic("Znak „!”", listOf(
                 s("Zajrzyj tutaj, a znak zniknie.", Mock.TAP),
             ), intro = "Niebieskie kółko z „!” w Ustawieniach znaczy: błąd naprawiony albo zgłoszenie odrzucone (może z komentarzem)."),
             HelpTopic("Dołączone dane", listOf(
-                s("W zgłoszeniu stuknij „Dołączone dane”.", Mock.TAP, "Dołączone dane"),
+                s("W zgłoszeniu stuknij [[Dołączone dane]].", Mock.TAP, "Dołączone dane"),
             ), intro = "Wersja aplikacji, telefon, Android i sieć — to, co wysłało się razem z Twoim opisem."),
         ),
     )
@@ -396,18 +397,18 @@ object Help {
                 s("W zgłoszeniu stuknij „Błąd” albo „Pomysł”.", Mock.TAP, "Pomysł"),
             ), intro = "Zgłaszający tego nie wybiera — decyduje zespół."),
             HelpTopic("Przyjęcie do rejestru", listOf(
-                s("Stuknij „Przyjmij do rejestru” — numer B-NNN nada serwer.", Mock.TAP, "Przyjmij"),
+                s("Stuknij [[Przyjmij do rejestru]] — numer B-NNN nada serwer.", Mock.TAP, "Przyjmij"),
             )),
             HelpTopic("Ten sam błąd jeszcze raz", listOf(
-                s("Stuknij „To już jest w rejestrze…”.", Mock.TAP, "To już jest"),
+                s("Stuknij [[To już jest w rejestrze…]].", Mock.TAP, "To już jest"),
                 s("Wybierz błąd z listy — zgłoszenie dostanie jego numer.", Mock.MENU),
             )),
             HelpTopic("Naprawa", listOf(
                 s("Stuknij „W naprawie” — podpowiada się następna wersja.", Mock.TYPE, "0.7.10"),
             ), intro = "Po wydaniu tej wersji stan zmieni się sam na „Naprawione”. Wpisanie wersji, która już wyszła, pokaże ostrzeżenie."),
             HelpTopic("Odrzucenie", listOf(
-                s("Stuknij „Odrzuć”.", Mock.TAP, "Odrzuć"),
-                s("Jeśli chcesz, dopisz komentarz (np. wybierz „Tak ma działać”) i stuknij „Odrzuć”.", Mock.TAP, "Tak ma działać"),
+                s("Stuknij [[Odrzuć]].", Mock.TAP, "Odrzuć"),
+                s("Jeśli chcesz, dopisz komentarz (np. wybierz „Tak ma działać”) i stuknij [[Odrzuć]].", Mock.TAP, "Tak ma działać"),
             ), intro = "Komentarz jest opcjonalny. Wpisany — zgłaszający go zobaczy; bez niego zobaczy samo „Odrzucone”."),
         ),
     )
@@ -415,12 +416,12 @@ object Help {
     val ACCOUNT = HelpScreen(
         "Konto", "Twoje dane, hasło i zdjęcie — wspólne dla wszystkich kręgów — oraz zalogowane telefony.",
         listOf(
-            HelpTopic("Dane i hasło", listOf(s("Stuknij „Zmień dane” albo „Zmień hasło”.", Mock.TAP, "Zmień dane"))),
+            HelpTopic("Dane i hasło", listOf(s("Stuknij [[Zmień dane]] albo [[Zmień hasło]].", Mock.TAP, "Zmień dane"))),
             HelpTopic("Zdjęcie profilowe", listOf(
-                s("Stuknij „Zrób zdjęcie” albo „Wybierz z galerii”.", Mock.TAP, "Z galerii"),
-                s("Przesuń i powiększ zdjęcie w kółku, stuknij „Zapisz”.", Mock.DRAG),
+                s("Stuknij [[Zrób zdjęcie]] albo [[Wybierz z galerii]].", Mock.TAP, "Z galerii"),
+                s("Przesuń i powiększ zdjęcie w kółku, stuknij [[Zapisz]].", Mock.DRAG),
             )),
-            HelpTopic("Zalogowane telefony", listOf(s("Stuknij „Wyloguj” przy telefonie, którego już nie używasz.", Mock.TAP, "Wyloguj"))),
+            HelpTopic("Zalogowane telefony", listOf(s("Stuknij [[Wyloguj]] przy telefonie, którego już nie używasz.", Mock.TAP, "Wyloguj"))),
         ),
     )
 
@@ -428,18 +429,18 @@ object Help {
         "Kręgi", "Kręgi, do których należysz: rodzina, klasa, sąsiedzi. W każdym masz swoją rolę.",
         listOf(
             HelpTopic("Ustawienia kręgu", listOf(s("Stuknij krąg na liście.", Mock.TAP, "Pacakowie"), s("Wybierz: członkowie, zaproszenia, moduły, uprawnienia, wygląd.", Mock.MENU))),
-            HelpTopic("Nowy krąg i dołączanie", listOf(s("Stuknij „Nowy krąg” albo „Dołącz do kręgu”.", Mock.TAP, "Nowy krąg"), s("Wpisz nazwę albo kod zaproszenia.", Mock.TYPE, "AB12CD"))),
-            HelpTopic("Nazwa i awatar kręgu", listOf(s("Stuknij krąg → „Nazwa i awatar kręgu”. Nazwę zmienisz, stukając ją obok awatara.", Mock.MENU), s("Wybierz zdjęcie z galerii albo kolor liter.", Mock.TAP, "Z galerii"), s("Żeby wrócić do liter, stuknij „Usuń awatar” i potwierdź — zmianę zobaczą wszyscy w kręgu.", Mock.TAP, "Usuń awatar")), who = "Tylko Owner."),
-            HelpTopic("Opuszczanie kręgu", listOf(s("Stuknij krąg i przewiń okno na sam dół → „Opuść krąg”.", Mock.MENU)), who = "Owner najpierw przekazuje rolę komuś innemu."),
+            HelpTopic("Nowy krąg i dołączanie", listOf(s("Stuknij [[Nowy krąg]] albo [[Dołącz do kręgu]].", Mock.TAP, "Nowy krąg"), s("Wpisz nazwę albo kod zaproszenia.", Mock.TYPE, "AB12CD"))),
+            HelpTopic("Nazwa i awatar kręgu", listOf(s("Stuknij krąg → [[Nazwa i awatar kręgu]]. Nazwę zmienisz, stukając ją obok awatara.", Mock.MENU), s("Wybierz zdjęcie z galerii albo kolor liter.", Mock.TAP, "Z galerii"), s("Żeby wrócić do liter, stuknij „Usuń awatar” i potwierdź — zmianę zobaczą wszyscy w kręgu.", Mock.TAP, "Usuń awatar")), who = "Tylko Owner."),
+            HelpTopic("Opuszczanie kręgu", listOf(s("Stuknij krąg i przewiń okno na sam dół → [[Opuść krąg]].", Mock.MENU)), who = "Owner najpierw przekazuje rolę komuś innemu."),
         ),
     )
 
     val PEOPLE = HelpScreen(
         "Członkowie", "Osoby w kręgu i ich role. Tu też zapraszasz nowe osoby.",
         listOf(
-            HelpTopic("Zapraszanie", listOf(s("Stuknij „Utwórz kod”.", Mock.TAP, "Utwórz kod"), s("Wyślij kod — działa raz, przez 7 dni.", Mock.TAP, "Wyślij")), who = "Owner i role z uprawnieniem „Zapraszanie osób”."),
+            HelpTopic("Zapraszanie", listOf(s("Stuknij [[Utwórz kod]].", Mock.TAP, "Utwórz kod"), s("Wyślij kod — działa raz, przez 7 dni.", Mock.TAP, "Wyślij")), who = "Owner i role z uprawnieniem „Zapraszanie osób”."),
             HelpTopic("Rola i usuwanie osoby", listOf(s("Stuknij ⋮ przy osobie.", Mock.TAP, "⋮"), s("Wybierz rolę, „Resetuj hasło” albo „Usuń z kręgu”.", Mock.MENU)), who = "Hasło zresetujesz tylko osobie, która nie należy do innych kręgów."),
-            HelpTopic("Zdjęcie osoby", listOf(s("Stuknij awatar, żeby go powiększyć.", Mock.TAP), s("Stuknij „Ukryj zdjęcie w tym kręgu”, jeśli trzeba.", Mock.TAP, "Ukryj")), who = "Ukrywa: rola z uprawnieniem „Zdjęcia profilowe”."),
+            HelpTopic("Zdjęcie osoby", listOf(s("Stuknij awatar, żeby go powiększyć.", Mock.TAP), s("Stuknij [[Ukryj zdjęcie w tym kręgu]], jeśli trzeba.", Mock.TAP, "Ukryj")), who = "Ukrywa: rola z uprawnieniem „Zdjęcia profilowe”."),
         ),
     )
 
@@ -455,14 +456,14 @@ object Help {
         "Role i uprawnienia", "Kto w kręgu co może. Owner może wszystko i ustala uprawnienia pozostałych ról.",
         listOf(
             HelpTopic("Zmiana uprawnienia", listOf(s("Wybierz zakładkę: „Krąg” albo moduł.", Mock.TAP, "Listy"), s("Stuknij ustawienie przy roli i wybierz: może, nie może, za zgodą.", Mock.MENU)), who = "Tylko Owner."),
-            HelpTopic("Nowa rola", listOf(s("Stuknij „+ Dodaj rolę” i wpisz nazwę.", Mock.TAP, "+ Dodaj rolę"))),
-            HelpTopic("Za zgodą", listOf(s("Ustaw „za zgodą”: prośba trafia do „Prośby do zatwierdzenia”.", Mock.MENU))),
+            HelpTopic("Nowa rola", listOf(s("Stuknij [[+ Dodaj rolę]] i wpisz nazwę.", Mock.TAP, "+ Dodaj rolę"))),
+            HelpTopic("Za zgodą", listOf(s("Ustaw „za zgodą”: prośba trafia do **Prośby do zatwierdzenia**.", Mock.MENU))),
         ),
     )
 
     val REQUESTS = HelpScreen(
         "Prośby do zatwierdzenia", "Rzeczy, które ktoś chce zrobić „za zgodą” — czekają na Twoją decyzję.",
-        listOf(HelpTopic("Decyzja", listOf(s("Stuknij „Zgoda” albo „Odmowa” przy prośbie.", Mock.TAP, "Zgoda")))),
+        listOf(HelpTopic("Decyzja", listOf(s("Stuknij [[Zgoda]] albo [[Odmowa]] przy prośbie.", Mock.TAP, "Zgoda")))),
     )
 
     val LOOK = HelpScreen(
@@ -470,8 +471,8 @@ object Help {
         listOf(
             HelpTopic("Mój motyw", listOf(s("Stuknij kafelek motywu — zmiana jest od razu.", Mock.TAP), s("Zaznacz „Używaj motywu kręgu”, żeby wrócić do motywu kręgu.", Mock.CHECK))),
             HelpTopic("Efekt dotknięcia", listOf(s("Stuknij kartę: Luxury fale, Perła iskry, Neon laser, Kod znaki, Gaming trafienie.", Mock.TAP))),
-            HelpTopic("Własne motywy", listOf(s("Stuknij „+ Nowy motyw”.", Mock.TAP, "+ Nowy motyw"), s("Ułóż kolory, tło, styl i tapetę, stuknij „Zapisz motyw”.", Mock.MENU)), premium = true),
-            HelpTopic("Inny motyw w jednym kręgu", listOf(s("Otwórz Kręgi → krąg → „Wygląd”.", Mock.MENU))),
+            HelpTopic("Własne motywy", listOf(s("Stuknij [[+ Nowy motyw]].", Mock.TAP, "+ Nowy motyw"), s("Ułóż kolory, tło, styl i tapetę, stuknij [[Zapisz motyw]].", Mock.MENU)), premium = true),
+            HelpTopic("Inny motyw w jednym kręgu", listOf(s("Otwórz **Kręgi** → krąg → [[Wygląd]].", Mock.MENU))),
         ),
     )
 
@@ -480,7 +481,7 @@ object Help {
         listOf(
             HelpTopic("Mój motyw w tym kręgu", listOf(s("Stuknij kafelek motywu.", Mock.TAP))),
             HelpTopic("Motyw kręgu i blokada", listOf(s("Wybierz motyw kręgu.", Mock.TAP), s("Przełącz „Zablokuj”, żeby wszyscy widzieli ten sam.", Mock.TOGGLE)), who = "Owner i role z uprawnieniem „Motyw kręgu”."),
-            HelpTopic("Motywy kręgu z tapetą", listOf(s("Stuknij „+ Nowy motyw kręgu”.", Mock.TAP, "+ Nowy motyw")), premium = true),
+            HelpTopic("Motywy kręgu z tapetą", listOf(s("Stuknij [[+ Nowy motyw kręgu]].", Mock.TAP, "+ Nowy motyw")), premium = true),
         ),
     )
 
@@ -493,9 +494,9 @@ object Help {
             HelpTopic("Tapeta", listOf(s("Wybierz „Wzór z kolorów” albo „Zdjęcie”.", Mock.TAP, "Zdjęcie"), s("Ustaw kadr i przyciemnienie suwakami.", Mock.SWIPE))),
             HelpTopic("Zapisywanie", listOf(
                 s("Wpisz nazwę motywu — bez niej zapis pokaże pole nazwy na czerwono.", Mock.TYPE, "Mój motyw"),
-                s("Stuknij „Zapisz motyw” na dole ekranu albo „Anuluj”, żeby wrócić do poprzedniego.", Mock.TAP, "Zapisz motyw"),
+                s("Stuknij [[Zapisz motyw]] na dole ekranu albo [[Anuluj]], żeby wrócić do poprzedniego.", Mock.TAP, "Zapisz motyw"),
             )),
-            HelpTopic("Usuwanie", listOf(s("Na końcu ekranu stuknij „Usuń motyw” i potwierdź. Motyw kręgu zniknie u wszystkich.", Mock.TAP, "Usuń motyw"))),
+            HelpTopic("Usuwanie", listOf(s("Na końcu ekranu stuknij [[Usuń motyw]] i potwierdź. Motyw kręgu zniknie u wszystkich.", Mock.TAP, "Usuń motyw"))),
         ),
     )
 
@@ -506,10 +507,10 @@ object Help {
             HelpTopic("Moduły i Premium kręgu", listOf(s("Stuknij strzałkę przy kręgu.", Mock.TAP, "›"), s("Przełącz moduł albo „Premium kręgu: motywy”.", Mock.TOGGLE))),
             HelpTopic("Premium konta i darmowy krąg", listOf(
                 s("Wpisz e-mail albo imię i stuknij podpowiedź.", Mock.TYPE, "ula"),
-                s("Stuknij „Przyznaj”, „Nadaj” albo „Odbierz”.", Mock.TAP, "Przyznaj"),
+                s("Stuknij [[Przyznaj]], [[Nadaj]] albo [[Odbierz]].", Mock.TAP, "Przyznaj"),
             )),
-            HelpTopic("Kod resetu dla Ownera", listOf(s("Wpisz e-mail Ownera i stuknij „Utwórz kod”.", Mock.TAP, "Utwórz kod"))),
-            HelpTopic("Błędy i pomysły", listOf(s("Stuknij strzałkę w karcie „Błędy i pomysły”.", Mock.TAP, "›"))),
+            HelpTopic("Kod resetu dla Ownera", listOf(s("Wpisz e-mail Ownera i stuknij [[Utwórz kod]].", Mock.TAP, "Utwórz kod"))),
+            HelpTopic("Błędy i pomysły", listOf(s("Stuknij strzałkę w karcie ##Błędy i pomysły##.", Mock.TAP, "›"))),
         ),
     )
 }

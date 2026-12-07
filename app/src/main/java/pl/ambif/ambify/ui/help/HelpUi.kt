@@ -178,11 +178,11 @@ fun HelpPopup(help: HelpScreen, onClose: () -> Unit) {
                             TopicRow(sub.name, sub.premium, subOpen, sub = true) { openSub = if (subOpen) null else j }
                             if (subOpen) Column(modifier = Modifier.padding(start = 10.dp, top = 6.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 sub.steps.forEachIndexed { n, step -> StepRow(n + 1, step) }
-                                sub.who?.let { Text(it, fontSize = 13.sp, color = Luxury.TextMuted) }
+                                sub.who?.let { pl.ambif.ambify.ui.components.RichText(it, fontSize = 13.sp, color = Luxury.TextMuted) }
                             }
                         }
                     }
-                    topic.who?.let { Text(it, fontSize = 13.sp, color = Luxury.TextMuted) }
+                    topic.who?.let { pl.ambif.ambify.ui.components.RichText(it, fontSize = 13.sp, color = Luxury.TextMuted) }
                 }
             }
         }
