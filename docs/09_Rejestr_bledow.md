@@ -419,7 +419,14 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
 ## B-040 · Ekran startowy w poziomie: widać tylko logo
 - **Zgłoszenie (oryginał):** „podczas uruchamiania aplikacji w poziomie splash screen źle się pokazuje - widać tylko logo apki” (Michał, 07.12). Zrzut (S10+, TEST 0.7.154, poziomo): `docs/images/bledy/B-040.png`.
 - **Zgłoszony:** 07.12.2026
-- **Status:** nowy — propozycja naprawy do akceptacji (`~/projekty/bledy-080.md`).
+- **Status:** naprawiony w 0.8.0 (TEST 0.7.165) — Michał zaakceptował propozycję 07.12; po: `docs/images/bledy/B-040-po.png`.
 - **Co się dzieje:** w poziomie logo stoi nisko, pod nim „AMBiFy”, motto „Achieve. Manage. Balance.” jest ucięte u dołu, a „Powered by”, logo AMBiF i numer wersji są poza ekranem.
 - **Analiza:** `modules/splash/Splashscreen.kt` układa wszystko w jednej kolumnie od stałego odstępu 135 dp od góry: logo 180 dp + napis + motto + „Powered by” 80 dp + wersja + 40 dp ≈ 560 dp wysokości. W poziomie telefon ma ok. 360–410 dp wysokości, więc dół wypada poza ekran (kolumna nie ma przewijania ani dopasowania do wysokości).
 - **Propozycja naprawy:** gdy ekran jest szerszy niż wyższy — układ w dwóch kolumnach: po lewej animowane logo (mniejsze, ok. 140 dp), po prawej „AMBiFy”, motto, a niżej „Powered by” + logo AMBiF + wersja; wszystko wyśrodkowane w pionie, bez stałego odstępu 135 dp. Pion bez zmian.
+
+## B-041 · Kalendarz: znacznik „czeka na zatwierdzenie” łamie się w dwie linie
+- **Zgłoszenie (oryginał):** znalezione przez Claude przy teście B-039 (07.12, S10+ jak S24: `wm density 510`, czcionka 1,3); Michał: „B-041 też tak”. Zrzut przed: `docs/images/bledy/B-041.png`.
+- **Zgłoszony:** 07.12.2026
+- **Status:** naprawiony w 0.8.0 (TEST 0.7.165); po: `docs/images/bledy/B-041-po.png`.
+- **Co się dzieje:** na liście dnia pod tytułem wydarzenia czekającego: „czeka na” w pierwszej linii, „zatwierdzenie” w drugiej.
+- **Analiza:** `Tag` w CalendarScreen.kt miał stałe 10 sp i zawijał tekst. Naprawa: 1 linia, `softWrap = false`, `TextAutoSize` 10 → 7 sp (dotyczy też ŚWIĘTO / PRZERWA / WOLNE).

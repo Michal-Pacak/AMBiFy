@@ -887,7 +887,9 @@ private fun TagLine(tag: String, color: Color, text: String) {
 @Composable
 internal fun Tag(text: String, color: Color) {
     Box(Modifier.clip(RoundedCornerShape(7.dp)).background(color.copy(alpha = 0.15f)).padding(horizontal = 6.dp, vertical = 2.dp)) {
-        Text(text, color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+        // B-041: always one line ("czeka na / zatwierdzenie" at a bigger font), a bit smaller when it does not fit.
+        Text(text, color = color, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp, maxLines = 1, softWrap = false,
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = 10.sp, stepSize = 0.5.sp))
     }
 }
 

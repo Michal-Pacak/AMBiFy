@@ -41,62 +41,64 @@ fun SplashScreen(
 ) {
     var animationError by remember { mutableStateOf<String?>(null) }
 
-    Box(
+    val logo: @Composable (androidx.compose.ui.unit.Dp) -> Unit = { size ->
+        BrandLogo(
+            modifier = Modifier
+                .offset(x = SplashDimensions.LogoHorizontalOffset)
+                .size(size),
+            animated = true,
+            onAnimationFinished = onNavigateToHome,
+            onAnimationError = { animationError = it },
+        )
+    }
+    val name: @Composable () -> Unit = {
+        Text(text = "AMBiFy", style = SplashTitleStyle, color = Color.White)
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(text = "Achieve. Manage. Balance.", color = Color(0xFF9A8452), style = SplashMottoStyle)
+        animationError?.let { error ->
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(text = error, color = Color(0xFFFF8A80))
+            AppButton("Przejdź dalej", ButtonRole.MAIN, onClick = onNavigateToHome)
+        }
+    }
+    val poweredBy: @Composable (androidx.compose.ui.unit.Dp) -> Unit = { size ->
+        Text(text = "Powered by", color = Color(0xFFB89A52), style = SplashPoweredByStyle)
+        Image(painter = painterResource(id = R.drawable.ambif_logo), contentDescription = "AMBiF Logo", modifier = Modifier.size(size))
+        Text(text = "ver. ${BuildConfig.VERSION_NAME}", color = Color(0xFFB89A52), style = SplashPoweredByStyle.copy(fontSize = 10.sp))
+    }
+    androidx.compose.foundation.layout.BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black),
         contentAlignment = Alignment.TopCenter,
     ) {
-        Column(
-            modifier = Modifier.padding(top = 135.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            BrandLogo(
-                modifier = Modifier
-                    .offset(x = SplashDimensions.LogoHorizontalOffset)
-                    .size(SplashDimensions.LogoSize),
-                animated = true,
-                onAnimationFinished = onNavigateToHome,
-                onAnimationError = { animationError = it },
-            )
-            Spacer(modifier = Modifier.height(SplashDimensions.LogoTitleSpacing))
-            Text(
-                text = "AMBiFy",
-                style = SplashTitleStyle,
-                color = Color.White,
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Text(
-                text = "Achieve. Manage. Balance.",
-                color = Color(0xFF9A8452),
-                style = SplashMottoStyle,
-            )
-            animationError?.let { error ->
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = error,
-                    color = Color(0xFFFF8A80),
-                )
-                AppButton("Przejdź dalej", ButtonRole.MAIN, onClick = onNavigateToHome)
+        val logoLying = minOf(SplashDimensions.LogoSize, maxHeight * 0.5f)
+        if (maxWidth > maxHeight) {
+            // B-040: lying, the column of 560 dp does not fit (~360–410 dp high) — two columns, centred in height.
+            androidx.compose.foundation.layout.Row(
+                modifier = Modifier.fillMaxSize().padding(horizontal = 32.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceEvenly,
+            ) {
+                logo(logoLying)
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    name()
+                    Spacer(modifier = Modifier.height(24.dp))
+                    poweredBy(56.dp)
+                }
             }
-            Spacer(modifier = Modifier.weight(1f))
-            Text(
-                text = "Powered by",
-                color = Color(0xFFB89A52),
-                style = SplashPoweredByStyle,
-            )
-            Image(
-                painter = painterResource(id = R.drawable.ambif_logo),
-                contentDescription = "AMBiF Logo",
-                modifier = Modifier.size(80.dp),
-            )
-            Text(
-                text = "ver. ${BuildConfig.VERSION_NAME}",
-                color = Color(0xFFB89A52),
-                style = SplashPoweredByStyle.copy(fontSize = 10.sp),
-            )
-            Spacer(modifier = Modifier.height(40.dp))
+        } else {
+            Column(
+                modifier = Modifier.padding(top = 135.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                logo(SplashDimensions.LogoSize)
+                Spacer(modifier = Modifier.height(SplashDimensions.LogoTitleSpacing))
+                name()
+                Spacer(modifier = Modifier.weight(1f))
+                poweredBy(80.dp)
+                Spacer(modifier = Modifier.height(40.dp))
+            }
         }
     }
 }
