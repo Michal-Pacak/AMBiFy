@@ -108,3 +108,4 @@ curl -s -o /dev/null -X PUT $B/family/avatar -H "Authorization: Bearer $T" -H 'C
 
 # Kalendarz (0.8.0): wydarzenia, dzień wolny, wyjazdy, region, zajęcia w kalendarzu.
 "$HERE/seed-calendar.py"
+"$HERE/seed-categories.py"
