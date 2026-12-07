@@ -242,6 +242,11 @@ object AppIcons {
         line("Upload") { moveTo(12f, 16f); lineTo(12f, 4f); moveTo(7f, 9f); lineTo(12f, 4f); lineTo(17f, 9f); moveTo(5f, 20f); lineTo(19f, 20f) }
     }
 
+    /** The "Pokaż" filter (Kalendarz, plansza 2.1): a funnel. */
+    val Funnel: ImageVector by lazy {
+        line("Funnel") { moveTo(4f, 5f); lineTo(20f, 5f); lineTo(14f, 12.5f); lineTo(14f, 19f); lineTo(10f, 17f); lineTo(10f, 12.5f); close() }
+    }
+
     /** Waiting: a clock. */
     val Clock: ImageVector by lazy { line("Clock") { circle(); moveTo(12f, 7f); lineTo(12f, 12f); lineTo(15f, 14f) } }
 

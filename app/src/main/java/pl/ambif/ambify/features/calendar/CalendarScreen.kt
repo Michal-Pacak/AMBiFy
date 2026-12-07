@@ -237,6 +237,9 @@ fun CalendarScreen(resetKey: Int = 0, onOpenAttention: () -> Unit = {}) {
 
     // "eventId|date" of the details shown, and the form: "new|date" or "edit|eventId|date".
     var detailsKey by rememberSaveable { mutableStateOf<String?>(null) }
+    // 6b: the "Pokaż" popup (2.1) and the Calendar settings (2.3).
+    var filterOpen by rememberSaveable { mutableStateOf(false) }
+    var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var formKey by rememberSaveable { mutableStateOf<String?>(null) }
     val ui = CalendarUi(
         data = state.view,
@@ -255,7 +258,7 @@ fun CalendarScreen(resetKey: Int = 0, onOpenAttention: () -> Unit = {}) {
     }
     var gridBottom by remember { mutableIntStateOf(Int.MAX_VALUE) }
     var scopeAsk by remember { mutableStateOf<ScopeAsk?>(null) }
-    LaunchedEffect(resetKey) { if (resetKey > 0) { detailsKey = null; formKey = null } }
+    LaunchedEffect(resetKey) { if (resetKey > 0) { detailsKey = null; formKey = null; settingsOpen = false; filterOpen = false } }
     // "Pokaż ›" from "Czeka na Ciebie": the day of the event, and its details.
     val fromAttention by pl.ambif.ambify.features.attention.CalendarNavigation.open.collectAsState()
     LaunchedEffect(fromAttention) {
@@ -264,7 +267,9 @@ fun CalendarScreen(resetKey: Int = 0, onOpenAttention: () -> Unit = {}) {
         if (link.eventId != null && link.date != null) detailsKey = "${link.eventId}|${link.date}"
         pl.ambif.ambify.features.attention.CalendarNavigation.open.value = null
     }
-    androidx.activity.compose.BackHandler(enabled = formKey != null || detailsKey != null) { if (formKey != null) formKey = null else detailsKey = null }
+    androidx.activity.compose.BackHandler(enabled = formKey != null || detailsKey != null || settingsOpen) {
+        when { formKey != null -> formKey = null; detailsKey != null -> detailsKey = null; else -> settingsOpen = false }
+    }
     fun occurrence(key: String?): EventOccurrence? {
         val parts = key?.split('|') ?: return null
         val (id, date) = parts.takeLast(2)
@@ -303,6 +308,32 @@ fun CalendarScreen(resetKey: Int = 0, onOpenAttention: () -> Unit = {}) {
         me.permissions[pl.ambif.ambify.shared.Action.CALENDAR_EDIT_OTHERS] == pl.ambif.ambify.shared.Mode.ALLOWED
     val remindersOn = pl.ambif.ambify.shared.Feature.CALENDAR_REMINDERS in people.features
 
+    if (settingsOpen && formKey == null && detailsKey == null) {
+        Box(Modifier.fillMaxSize()) {
+            CalendarSettingsScreen(
+                ui = ui,
+                canEditShared = me.permissions[pl.ambif.ambify.shared.Action.CALENDAR_CATEGORIES] == pl.ambif.ambify.shared.Mode.ALLOWED,
+                onBack = { settingsOpen = false },
+                onLocal = { block -> update(block) },
+                onPersonColor = { userId, color ->
+                    run(CalendarChangeKind.SET_PERSON_COLOR) { copy(color = pl.ambif.ambify.shared.PersonColor(userId, color)) }
+                    bubbles.show(MessageKind.SUCCESS, "Zapisano kolor", "Kolor widzi cały krąg.")
+                },
+                onSaveCategory = { c ->
+                    run(CalendarChangeKind.SAVE_CATEGORY) { copy(category = c) }
+                    bubbles.show(MessageKind.SUCCESS, "Zapisano", "Kategoria „${c.name}”")
+                },
+                onDeleteCategory = { c ->
+                    run(CalendarChangeKind.DELETE_CATEGORY) { copy(category = c) }
+                    // A hidden deleted category would keep the funnel's dot on for nothing.
+                    update { s -> s.copy(filter = s.filter.copy(hiddenCategories = s.filter.hiddenCategories - c.id)) }
+                    bubbles.show(MessageKind.SUCCESS, "Usunięto", "Kategoria „${c.name}”")
+                },
+            )
+            BubbleHost(bubbles)
+        }
+        return
+    }
     formKey?.let { key ->
         val parts = key.split('|')
         val editing = if (parts[0] == "edit") occurrence(key) else null
@@ -376,7 +407,18 @@ fun CalendarScreen(resetKey: Int = 0, onOpenAttention: () -> Unit = {}) {
             modifier = Modifier.fillMaxSize().verticalScroll(scroll).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            ScreenTitle("Kalendarz", "", onBack = null)
+            ScreenTitle("Kalendarz", "", onBack = null) {
+                // 2.1 / 1b: the funnel, with a gold dot while something is hidden; 2.3: the gear.
+                androidx.compose.material3.IconButton(onClick = { filterOpen = true }) {
+                    Box {
+                        Icon(AppIcons.Funnel, contentDescription = if (settings.filter.active) "Pokaż w kalendarzu — część ukryta" else "Pokaż w kalendarzu", tint = Luxury.GoldText)
+                        if (settings.filter.active) Box(Modifier.align(Alignment.TopEnd).offset(x = 3.dp, y = (-2).dp).size(8.dp).clip(CircleShape).background(Luxury.GoldButton))
+                    }
+                }
+                androidx.compose.material3.IconButton(onClick = { settingsOpen = true }) {
+                    Icon(AppIcons.Gear, contentDescription = "Ustawienia Kalendarza", tint = Luxury.GoldText)
+                }
+            }
             // Plansza 16b.1: what of the Calendar waits for me, decided right here.
             pl.ambif.ambify.features.attention.ModuleAttentionCard(
                 pl.ambif.ambify.shared.ModuleId.CALENDAR,
@@ -424,6 +466,7 @@ fun CalendarScreen(resetKey: Int = 0, onOpenAttention: () -> Unit = {}) {
         ) { Icon(AppIcons.Plus, contentDescription = "Nowe wydarzenie") }
         BubbleHost(bubbles)
     }
+    if (filterOpen) FilterPopup(ui, roles, onChange = { f -> update { it.copy(filter = f) } }, onDismiss = { filterOpen = false })
 }
 
 internal class ScopeAsk(val o: EventOccurrence, val values: EventValues?, val delete: Boolean)
@@ -791,6 +834,8 @@ internal fun EventRow(ui: CalendarUi, o: EventOccurrence, check: TripCheck? = nu
         Column(modifier = Modifier.weight(1f).padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (o.multiDay) Box(Modifier.width(18.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(ui.color(o)))
+                // 2.2: by categories, the category's dot before the title (the avatars stay).
+                else if (ui.settings.colorBy == ColorBy.CATEGORIES) Box(Modifier.size(9.dp).clip(CircleShape).background(ui.color(o)))
                 Text(v.title, color = if (check != null && !check.enabled) Luxury.Quiet else Luxury.Text, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             val sub = listOfNotNull(v.place).joinToString(" · ")

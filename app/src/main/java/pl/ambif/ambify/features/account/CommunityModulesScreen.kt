@@ -152,7 +152,13 @@ fun CommunityModulesScreen(communityId: String, onBack: () -> Unit) {
 
 /** Screen title; without [onBack] (a screen opened from the module bar) there is no back arrow. */
 @Composable
-internal fun ScreenTitle(title: String, subtitle: String, onBack: (() -> Unit)?, help: pl.ambif.ambify.ui.help.HelpScreen? = null) {
+internal fun ScreenTitle(
+    title: String,
+    subtitle: String,
+    onBack: (() -> Unit)?,
+    help: pl.ambif.ambify.ui.help.HelpScreen? = null,
+    actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
+) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 48.dp).fillMaxWidth()) {
         if (onBack != null) IconButton(onClick = onBack) { Icon(AppIcons.Back, contentDescription = "Wróć") }
         else Spacer(Modifier.width(4.dp))
@@ -162,6 +168,7 @@ internal fun ScreenTitle(title: String, subtitle: String, onBack: (() -> Unit)?,
                 Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+        actions()
         // 0.7.8: help on every screen, always on the right of the title (board 3).
         help?.let { pl.ambif.ambify.ui.help.HelpButton(it) }
     }
