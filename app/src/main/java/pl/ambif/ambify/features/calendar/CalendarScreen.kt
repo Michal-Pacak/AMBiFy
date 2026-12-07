@@ -128,8 +128,8 @@ internal val BreakColor = Color(0xFF7FD6D0)
 internal val HolidayColor = Color(0xFFF2C27B)
 
 private val MONTHS = listOf("Styczeń", "Luty", "Marzec", "Kwiecień", "Maj", "Czerwiec", "Lipiec", "Sierpień", "Wrzesień", "Październik", "Listopad", "Grudzień")
-private val MONTHS_OF = listOf("stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca", "sierpnia", "września", "października", "listopada", "grudnia")
-private val WEEKDAYS = listOf("poniedziałek", "wtorek", "środa", "czwartek", "piątek", "sobota", "niedziela")
+internal val MONTHS_OF = listOf("stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca", "sierpnia", "września", "października", "listopada", "grudnia")
+internal val WEEKDAYS = listOf("poniedziałek", "wtorek", "środa", "czwartek", "piątek", "sobota", "niedziela")
 private val WEEKDAYS_SHORT = listOf("PN", "WT", "ŚR", "CZ", "PT", "SO", "ND")
 private val WEEKDAYS_ABBR = listOf("Pon", "Wt", "Śr", "Czw", "Pt", "Sob", "Nd")
 
@@ -150,6 +150,8 @@ internal class CalendarUi(
     val today: LocalDate,
     /** Tap on an event: its details (plansza 3). */
     val onOpen: (EventOccurrence) -> Unit = {},
+    /** Tap on the holiday / break line of a day: their details (plansza 6.3). */
+    val onLines: (LocalDate) -> Unit = {},
 ) {
     private val byCategory get() = settings.colorBy == ColorBy.CATEGORIES
     private val filter get() = settings.filter
@@ -245,6 +247,10 @@ fun CalendarScreen(resetKey: Int = 0, onOpenAttention: () -> Unit = {}) {
     // 6b: the "Pokaż" popup (2.1) and the Calendar settings (2.3).
     var filterOpen by rememberSaveable { mutableStateOf(false) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    // 6e: the school days off (6b.3) and the details of a day's holiday / breaks (6.3, the date).
+    var daysOffOpen by rememberSaveable { mutableStateOf(false) }
+    var linesOf by rememberSaveable { mutableStateOf<String?>(null) }
+    var dayOffEdit by remember { mutableStateOf<pl.ambif.ambify.shared.CalendarEvent?>(null) }
     var formKey by rememberSaveable { mutableStateOf<String?>(null) }
     val ui = CalendarUi(
         data = state.view,
@@ -254,6 +260,7 @@ fun CalendarScreen(resetKey: Int = 0, onOpenAttention: () -> Unit = {}) {
         waiting = state.waitingIds,
         today = LocalDate.now(),
         onOpen = { o -> detailsKey = "${o.event.id}|${o.date}" },
+        onLines = { d -> linesOf = d.toString() },
     )
     val kind = CalendarViewKind.entries.firstOrNull { it.name == view } ?: CalendarViewKind.MONTH
     fun pick(next: CalendarViewKind) {
@@ -263,7 +270,7 @@ fun CalendarScreen(resetKey: Int = 0, onOpenAttention: () -> Unit = {}) {
     }
     var gridBottom by remember { mutableIntStateOf(Int.MAX_VALUE) }
     var scopeAsk by remember { mutableStateOf<ScopeAsk?>(null) }
-    LaunchedEffect(resetKey) { if (resetKey > 0) { detailsKey = null; formKey = null; settingsOpen = false; filterOpen = false } }
+    LaunchedEffect(resetKey) { if (resetKey > 0) { detailsKey = null; formKey = null; settingsOpen = false; filterOpen = false; daysOffOpen = false; linesOf = null } }
     // "Pokaż ›" from "Czeka na Ciebie": the day of the event, and its details.
     val fromAttention by pl.ambif.ambify.features.attention.CalendarNavigation.open.collectAsState()
     LaunchedEffect(fromAttention) {
@@ -272,8 +279,14 @@ fun CalendarScreen(resetKey: Int = 0, onOpenAttention: () -> Unit = {}) {
         if (link.eventId != null && link.date != null) detailsKey = "${link.eventId}|${link.date}"
         pl.ambif.ambify.features.attention.CalendarNavigation.open.value = null
     }
-    androidx.activity.compose.BackHandler(enabled = formKey != null || detailsKey != null || settingsOpen) {
-        when { formKey != null -> formKey = null; detailsKey != null -> detailsKey = null; else -> settingsOpen = false }
+    androidx.activity.compose.BackHandler(enabled = formKey != null || detailsKey != null || settingsOpen || daysOffOpen || linesOf != null) {
+        when {
+            formKey != null -> formKey = null
+            detailsKey != null -> detailsKey = null
+            linesOf != null -> linesOf = null
+            daysOffOpen -> daysOffOpen = false
+            else -> settingsOpen = false
+        }
     }
     fun occurrence(key: String?): EventOccurrence? {
         val parts = key?.split('|') ?: return null
@@ -313,12 +326,60 @@ fun CalendarScreen(resetKey: Int = 0, onOpenAttention: () -> Unit = {}) {
         me.permissions[pl.ambif.ambify.shared.Action.CALENDAR_EDIT_OTHERS] == pl.ambif.ambify.shared.Mode.ALLOWED
     val remindersOn = pl.ambif.ambify.shared.Feature.CALENDAR_REMINDERS in people.features
 
+    val canSchoolDays = me.permissions[pl.ambif.ambify.shared.Action.CALENDAR_SCHOOL_DAYS] == pl.ambif.ambify.shared.Mode.ALLOWED
+    fun saveDayOff(event: pl.ambif.ambify.shared.CalendarEvent?, name: String, from: LocalDate, to: LocalDate) {
+        if (event == null) {
+            run(CalendarChangeKind.CREATE_EVENT) {
+                copy(values = EventValues(title = name, kind = pl.ambif.ambify.shared.EventKind.SCHOOL_DAY_OFF, allDay = true,
+                    startDate = from.toString(), endDate = to.toString(), forAll = true))
+            }
+            bubbles.show(MessageKind.SUCCESS, "Dodano", "Dzień wolny „$name”")
+        } else {
+            run(CalendarChangeKind.EDIT_EVENT, event.id) { copy(values = event.values.copy(title = name, startDate = from.toString(), endDate = to.toString())) }
+            bubbles.show(MessageKind.SUCCESS, "Zapisano zmiany", "Dzień wolny „$name”")
+        }
+    }
+    fun deleteDayOff(event: pl.ambif.ambify.shared.CalendarEvent) {
+        run(CalendarChangeKind.DELETE_EVENT, event.id) { this }
+        bubbles.show(MessageKind.SUCCESS, "Usunięto", "Dzień wolny „${event.values.title}”")
+    }
+    // Plansza 6.3: what a day's grey line stands for.
+    linesOf?.let { key ->
+        val day = ui.day(LocalDate.parse(key))
+        Box(Modifier.fillMaxSize()) {
+            DayLinesDetails(
+                date = day.date, holiday = day.holiday, breaks = day.breaks,
+                students = ui.data.students.map { it.name to it.school }, canEdit = canSchoolDays,
+                onBack = { linesOf = null }, onEdit = { dayOffEdit = it },
+            )
+            dayOffEdit?.let { off ->
+                DayOffPopup(off, ui.today, onDismiss = { dayOffEdit = null },
+                    onSave = { name, from, to -> saveDayOff(off, name, from, to) },
+                    onDelete = { deleteDayOff(off); linesOf = null })
+            }
+            BubbleHost(bubbles)
+        }
+        return
+    }
+    if (daysOffOpen && formKey == null && detailsKey == null) {
+        Box(Modifier.fillMaxSize()) {
+            DaysOffScreen(ui.data.events, ui.today, canSchoolDays, onBack = { daysOffOpen = false }, onSave = ::saveDayOff, onDelete = ::deleteDayOff)
+            BubbleHost(bubbles)
+        }
+        return
+    }
     if (settingsOpen && formKey == null && detailsKey == null) {
         Box(Modifier.fillMaxSize()) {
             CalendarSettingsScreen(
                 ui = ui,
                 canEditShared = me.permissions[pl.ambif.ambify.shared.Action.CALENDAR_CATEGORIES] == pl.ambif.ambify.shared.Mode.ALLOWED,
                 onBack = { settingsOpen = false },
+                canSchoolDays = canSchoolDays,
+                onRegion = { r ->
+                    run(CalendarChangeKind.SET_REGION) { copy(region = r) }
+                    bubbles.show(MessageKind.SUCCESS, "Zapisano", "Województwo ${r.label}")
+                },
+                onDaysOff = { daysOffOpen = true },
                 onLocal = { block -> update(block) },
                 onPersonColor = { userId, color ->
                     run(CalendarChangeKind.SET_PERSON_COLOR) { copy(color = pl.ambif.ambify.shared.PersonColor(userId, color)) }
@@ -803,11 +864,14 @@ internal fun DayList(ui: CalendarUi, day: CalendarDay, onToggleTrip: (String, Bo
 /** The holiday and the breaks of a day: grey lines with a tag, each kind on its own line (1c). */
 @Composable
 private fun TopLines(ui: CalendarUi, day: CalendarDay) {
+    // Plansza 6.3: the lines lead to their details ("›").
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { ui.onLines(day.date) }) {
     day.holiday?.let { TagLine("ŚWIĘTO", HolidayColor, it.name) }
     day.breaks.forEach { line ->
         val names = ui.studentNames()
         val text = if (line.dayOff != null && line.to != line.from) "${line.name} ${range(line.from, line.to)}" else line.name
         TagLine(if (line.dayOff != null) "WOLNE" else "PRZERWA", BreakColor, text + if (names.isNotEmpty()) " · $names" else "")
+    }
     }
 }
 
@@ -816,6 +880,7 @@ private fun TagLine(tag: String, color: Color, text: String) {
     Row(modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Tag(tag, color)
         Text(text, color = Luxury.Quiet, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Icon(AppIcons.Forward, contentDescription = null, tint = Luxury.GoldText, modifier = Modifier.size(16.dp))
     }
 }
 

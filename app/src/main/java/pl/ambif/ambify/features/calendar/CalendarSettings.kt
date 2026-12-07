@@ -144,13 +144,16 @@ private fun SwitchRow(label: String, on: Boolean, onToggle: () -> Unit) {
 /**
  * Plansza 2.3. Personal: colouring and the start view (and the first day of the week). Shared by the circle: the
  * people's colours and the categories — changed by those the matrix lets ("Kategorie kręgu"), others see them only.
- * The SCHOOL section (plansza 6b) comes with 6e.
+ * The SCHOOL section (plansza 6b.1): the voivodeship and the school days off, changed by "Dni wolne w szkole".
  */
 @Composable
 internal fun CalendarSettingsScreen(
     ui: CalendarUi,
     canEditShared: Boolean,
     onBack: () -> Unit,
+    canSchoolDays: Boolean,
+    onRegion: (pl.ambif.ambify.shared.Region) -> Unit,
+    onDaysOff: () -> Unit,
     onLocal: ((CalendarSettingsLocal) -> CalendarSettingsLocal) -> Unit,
     onPersonColor: (String, Int) -> Unit,
     onSaveCategory: (CalendarCategory) -> Unit,
@@ -160,6 +163,7 @@ internal fun CalendarSettingsScreen(
     var personFor by remember { mutableStateOf<Member?>(null) }
     // A category being edited; id "" = a new one.
     var category by remember { mutableStateOf<CalendarCategory?>(null) }
+    var regionOpen by remember { mutableStateOf(false) }
     val s = ui.settings
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -201,7 +205,11 @@ internal fun CalendarSettingsScreen(
                 }
             }
         }
+        // Plansza 6b.1.
+        SchoolSection(ui.data.region, schoolDaysOff(ui.data.events, ui.today).size, ui.today, canSchoolDays, onRegion = { regionOpen = true }, onDaysOff = onDaysOff)
+        androidx.compose.foundation.layout.Spacer(Modifier.heightIn(min = 24.dp))
     }
+    if (regionOpen) RegionPopup(ui.data.region, ui.today, onDismiss = { regionOpen = false }, onSave = onRegion)
     when (picker) {
         "view" -> ChoicePopup("Widok startowy", CalendarViewKind.entries.map { it to viewName(it) }, s.startView, { picker = null }) { v -> onLocal { it.copy(startView = v) } }
         "week" -> ChoicePopup("Tydzień zaczyna się w", listOf(1 to "poniedziałek", 7 to "niedzielę"), s.weekStart, { picker = null }) { d -> onLocal { it.copy(weekStart = d) } }

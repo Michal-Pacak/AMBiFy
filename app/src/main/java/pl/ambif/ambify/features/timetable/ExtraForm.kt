@@ -272,7 +272,7 @@ internal fun ExtraFormScreen(
                         }
                         Chip("Google — wkrótce", false, enabled = false) {}
                     }
-                    Text("Kalendarz pokaże te zajęcia, gdy powstanie moduł Kalendarz (etap 6).", fontSize = 11.sp, color = Luxury.Disabled)
+                    if (COMMUNITY_CALENDAR in calendars) Text("Zajęcia pokażą się w Kalendarzu kręgu.", fontSize = 11.sp, color = Luxury.TextMuted)
                 }
             }
 
