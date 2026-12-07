@@ -384,6 +384,6 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
 ## B-035 · Widget Pogoda: „odczuwalna” styka się z „wiatr” przy powiększonym ekranie
 - **Zgłoszenie (oryginał):** znalezione przez Claude przy teście B-034 (05.12, S10+ ustawiony jak S24 Michała: `wm density 510`, czcionka 1,0); Michał: „dopisz”. Zrzut `docs/images/bledy/B-035.png`.
 - **Zgłoszony:** 05.12.2026
-- **Status:** otwarty (do 0.8.0)
+- **Status:** naprawiony w 0.8.0 (TEST 0.7.141): „odczuwalna” w prawej kolumnie pod wiatrem, odstęp 12 dp między kolumnami, linie prawej kolumny w 1 wierszu (TextAutoSize 12 → 10 sp); po: `docs/images/bledy/B-035-po.png` — Michał zaakceptował propozycję 07.12.
 - **Co się dzieje:** w widgecie Pogoda (rozmiar duży) w wierszu pod temperaturą „odczuwalna −1°” i „wiatr 10 km/h” stoją bez odstępu: „odczuwalna −1°wiatr 10 km/h”. Przy większej czcionce „wiatr 10 km/h” łamie się na 3 linie.
-- **Analiza:** do zrobienia (opis + zrzut + propozycja do akceptacji).
+- **Analiza:** „odczuwalna −1°” była pod temperaturą w środkowej kolumnie (bez wagi) — szersza od „2°”, rozpychała środek; prawa kolumna (weight) zaczynała się bez odstępu i przy mniejszej szerokości łamała linie. Sprawdzone na S10+ przy `wm density 510`, czcionka 1,0 i 1,3.

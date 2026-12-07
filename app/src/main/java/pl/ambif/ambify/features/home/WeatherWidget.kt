@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.location.LocationManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -214,16 +215,15 @@ private fun WeatherPage(forecast: Forecast, widget: DashboardWidget, half: Boole
                 return@Column
             }
             // Icon left, temperature in the middle, the rest right (Michał, 26.11).
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            // B-035: "feels like" sits in the right column; fixed 12 dp gap; detail lines never wrap (12 → 10 sp).
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(modifier = Modifier.weight(1f)) { WeatherIcon(code, 48.dp, night) }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box { Temp(t, 44.sp); if (t >= 32) HeatHaze(Modifier.matchParentSize()) }
-                    if (large) Text("odczuwalna ${deg(forecast.current.feelsLike)}", fontSize = 12.sp, color = Luxury.TextMuted)
-                }
+                Box { Temp(t, 44.sp); if (t >= 32) HeatHaze(Modifier.matchParentSize()) }
                 Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
                     MinMax(today)
-                    today.rain?.let { Text("deszcz $it%", fontSize = 12.sp, color = Rain) }
-                    Text("wiatr ${Math.round(forecast.current.wind)} km/h", fontSize = 12.sp, color = Luxury.TextMuted)
+                    today.rain?.let { DetailLine("deszcz $it%", Rain) }
+                    DetailLine("wiatr ${Math.round(forecast.current.wind)} km/h", Luxury.TextMuted)
+                    if (large) DetailLine("odczuwalna ${deg(forecast.current.feelsLike)}", Luxury.TextMuted)
                 }
             }
             if (large) {
@@ -294,6 +294,11 @@ private fun Detail(label: String, value: String, modifier: Modifier = Modifier) 
 /** "pt.", "sob." */
 internal fun dayShort(date: java.time.LocalDate): String =
     listOf("pon.", "wt.", "śr.", "czw.", "pt.", "sob.", "niedz.")[date.dayOfWeek.value - 1]
+
+@Composable
+private fun DetailLine(text: String, color: androidx.compose.ui.graphics.Color) =
+    Text(text, color = color, maxLines = 1, softWrap = false, textAlign = TextAlign.End,
+        autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 12.sp, stepSize = 0.5.sp))
 
 @Composable
 private fun MinMax(day: Forecast.Day, size: Int = 15) {
