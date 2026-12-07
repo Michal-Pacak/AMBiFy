@@ -78,7 +78,7 @@ import pl.ambif.ambify.ui.theme.LuxuryCard
 import pl.ambif.ambify.ui.theme.LuxuryDivider
 import pl.ambif.ambify.ui.theme.LuxurySectionTitle
 
-// --- Plansze 7 i 7b: the widgets "Kalendarz" and "Wydarzenia" ---
+// --- Plansze 7 i 7b: the widgets "Kalendarz" and "Nadchodzące wydarzenia" ---
 
 /** What the "Kalendarz" widget spans (plansza 7b); "Miesiąc" only at the whole width. */
 internal enum class WidgetScope(val label: String) { DAY("Dzień"), WEEK("Tydzień"), MONTH("Miesiąc") }
@@ -522,7 +522,7 @@ private fun MonthGrid(data: WidgetData, config: WidgetConfig, weekStart: Int, in
     }
 }
 
-// --- "Wydarzenia" ---
+// --- "Nadchodzące wydarzenia" ---
 
 /** Plansza 7.1 / 7.4: the next events (Mała 1, Średnia 3, Duża 5), however far — no "how many days ahead". */
 @Composable
@@ -532,7 +532,8 @@ internal fun EventsWidget(widget: DashboardWidget, interactive: Boolean, onSetti
     val half = widget.slot != WidgetSlot.FULL
     LuxuryCard(modifier = modifier, contentPadding = PaddingValues(start = 14.dp, end = 6.dp, top = 4.dp, bottom = 10.dp), spacing = 0.dp) {
         WidgetHeader(
-            module = "Wydarzenia", name = null, interactive = interactive, onSettings = onSettings, onOpen = { onOpen(null) }, openLabel = "Otwórz Kalendarz",
+            // Michał 07.12: "Nadchodzące wydarzenia"; at half width the short "Nadchodzące" (as "Zajęcia").
+            module = if (half) "Nadchodzące" else "Nadchodzące wydarzenia", name = null, interactive = interactive, onSettings = onSettings, onOpen = { onOpen(null) }, openLabel = "Otwórz Kalendarz",
             note = { Text(who(config, data), fontSize = 12.sp, color = Luxury.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         )
         Column(Modifier.padding(end = 8.dp)) {
@@ -572,7 +573,7 @@ internal fun EventsWidget(widget: DashboardWidget, interactive: Boolean, onSetti
 internal fun CalendarWidgetSettings(widget: DashboardWidget, events: Boolean, frame: SettingsFrame, onSave: (DashboardWidget) -> Unit) {
     val data = rememberWidgetData()
     var config by remember(widget.id) {
-        // A new "Wydarzenia" shows no holidays and breaks (plansza 7.4).
+        // A new "Nadchodzące wydarzenia" shows no holidays and breaks (plansza 7.4).
         mutableStateOf(WidgetConfig.decode(widget.people).let { if (events && frame.isNew && widget.people.isEmpty()) it.copy(hiddenTypes = setOf(ExtraType.HOLIDAYS, ExtraType.BREAKS)) else it })
     }
     var height by remember(widget.id) { mutableStateOf(widget.height) }
@@ -580,7 +581,7 @@ internal fun CalendarWidgetSettings(widget: DashboardWidget, events: Boolean, fr
     val shown = if (!events && half && config.scope == WidgetScope.MONTH) config.copy(scope = WidgetScope.WEEK) else config
     val draft = widget.copy(people = shown.encode(), height = height, slot = slotFor(widget, half))
     WidgetSettingsWindow(
-        frame = frame, title = if (events) "Wydarzenia" else "Kalendarz", module = "Kalendarz",
+        frame = frame, title = if (events) "Nadchodzące wydarzenia" else "Kalendarz", module = "Kalendarz",
         half = half, onHalf = { half = it }, height = height, onHeight = { height = it },
         heightNote = {
             if (events) when (it) {

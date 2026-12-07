@@ -75,7 +75,7 @@ enum class WidgetType(
 
     /** Plansza 7: the next events, one under another. */
     EVENTS(
-        "events", ModuleId.CALENDAR, "Wydarzenia",
+        "events", ModuleId.CALENDAR, "Nadchodzące wydarzenia",
         "Najbliższe wydarzenia, jedno pod drugim.",
         multi = true,
     ),
