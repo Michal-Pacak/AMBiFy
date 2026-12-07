@@ -266,6 +266,17 @@ fun HomeScreen(
                         onSettings = { editing = Editing(widget, isNew = false) },
                         onOpen = { onOpenModule(ModuleId.TIMETABLE) }, modifier = modifier, myMemberId = me?.id,
                     )
+                    WidgetType.CALENDAR, WidgetType.EVENTS -> {
+                        val open = { link: pl.ambif.ambify.shared.AttentionLink? ->
+                            link?.let { pl.ambif.ambify.features.attention.CalendarNavigation.open.value = it }
+                            onOpenModule(ModuleId.CALENDAR)
+                        }
+                        if (WidgetType.of(widget.type) == WidgetType.CALENDAR) pl.ambif.ambify.features.calendar.CalendarWidget(
+                            widget = widget, interactive = interactive, onSettings = { editing = Editing(widget, isNew = false) }, onOpen = open, modifier = modifier,
+                        ) else pl.ambif.ambify.features.calendar.EventsWidget(
+                            widget = widget, interactive = interactive, onSettings = { editing = Editing(widget, isNew = false) }, onOpen = open, modifier = modifier,
+                        )
+                    }
                     WidgetType.WEATHER -> WeatherWidget(
                         widget = widget, store = store, interactive = interactive,
                         onSettings = { editing = Editing(widget, isNew = false) }, modifier = modifier,
@@ -376,6 +387,8 @@ fun HomeScreen(
             WeatherSettings(open.widget, frame, onSave)
         } else if (type == WidgetType.EXTRAS || type == WidgetType.TOMORROW) {
             TimetableWidgetSettings(open.widget, tomorrow = type == WidgetType.TOMORROW, data = timetable, now = now, frame = frame, onSave = onSave)
+        } else if (type?.module == ModuleId.CALENDAR) {
+            pl.ambif.ambify.features.calendar.CalendarWidgetSettings(open.widget, events = type == WidgetType.EVENTS, frame = frame, onSave = onSave)
         } else if (type?.module == ModuleId.LISTS) {
             pl.ambif.ambify.features.lists.ListsWidgetSettings(
                 widget = open.widget, isNew = open.isNew,

@@ -127,7 +127,7 @@ internal fun hue(index: Int): Color = CalendarHues.getOrElse(index) { EveryoneHu
 internal val BreakColor = Color(0xFF7FD6D0)
 internal val HolidayColor = Color(0xFFF2C27B)
 
-private val MONTHS = listOf("Styczeń", "Luty", "Marzec", "Kwiecień", "Maj", "Czerwiec", "Lipiec", "Sierpień", "Wrzesień", "Październik", "Listopad", "Grudzień")
+internal val MONTHS = listOf("Styczeń", "Luty", "Marzec", "Kwiecień", "Maj", "Czerwiec", "Lipiec", "Sierpień", "Wrzesień", "Październik", "Listopad", "Grudzień")
 internal val MONTHS_OF = listOf("stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca", "sierpnia", "września", "października", "listopada", "grudnia")
 internal val WEEKDAYS = listOf("poniedziałek", "wtorek", "środa", "czwartek", "piątek", "sobota", "niedziela")
 private val WEEKDAYS_SHORT = listOf("PN", "WT", "ŚR", "CZ", "PT", "SO", "ND")

@@ -66,6 +66,20 @@ enum class WidgetType(
         multi = true,
     ),
 
+    /** Plansza 7 / 7b: Dzień, Tydzień or Miesiąc of the Calendar ([DashboardWidget.people] = its settings as tokens). */
+    CALENDAR(
+        "calendar", ModuleId.CALENDAR, "Kalendarz",
+        "Dzień, tydzień albo miesiąc — od razu widać, kiedy coś się dzieje. Miesiąc tylko na całą szerokość.",
+        multi = true,
+    ),
+
+    /** Plansza 7: the next events, one under another. */
+    EVENTS(
+        "events", ModuleId.CALENDAR, "Wydarzenia",
+        "Najbliższe wydarzenia, jedno pod drugim.",
+        multi = true,
+    ),
+
     /** The weather in up to 5 places ([DashboardWidget.people] = [WeatherPlace.encode]), swiped (board 13). */
     WEATHER(
         "weather", null, "Pogoda",
