@@ -373,7 +373,7 @@ private fun DayTimeline(data: WidgetData, config: WidgetConfig, height: WidgetHe
                 Modifier.offset(x = left + laneWidth * lanes[i], y = top + 1.dp).size(laneWidth - 3.dp, h - 2.dp).clip(RoundedCornerShape(8.dp)).background(r.color)
                     .clickable(enabled = interactive) { onOpen(r.link) }.padding(horizontal = 8.dp),
                 contentAlignment = Alignment.CenterStart,
-            ) { Text("${r.time} ${r.title}", fontSize = 12.sp, color = Color(0xFF14141A), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            ) { Text("${r.time} ${r.title}", fontSize = 12.sp, color = Luxury.OnPastel, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
         // Michał 07.12: the gold line says what it is — "teraz" and the time, in the hours' column.
         if (nowMinutes in 0..hours * 60) {

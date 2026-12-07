@@ -343,6 +343,11 @@ class CalendarTest {
         val modules = w.accounts.modules(w.owner)
         assertTrue(Feature.CALENDAR_REMINDERS in modules.features)
         assertFalse(Feature.CALENDAR_REMINDERS in modules.forLevel(1).features)
+        // "me": 0.7.12 crashed on CALENDAR_CATEGORIES in its permissions.
+        val me = w.accounts.me(w.owner)
+        assertTrue(Action.CALENDAR_CATEGORIES in me.permissions)
+        assertFalse(me.forLevel(1).permissions.keys.any { it == Action.CALENDAR_CATEGORIES || it == Action.CALENDAR_SCHOOL_DAYS || it == Action.CALENDAR_REMIND_OTHERS })
+        assertTrue(Action.CALENDAR_CATEGORIES in me.forLevel(ApiLevels.CURRENT).permissions)
     }
 
     @Test

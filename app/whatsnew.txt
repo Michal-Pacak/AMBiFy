@@ -1,2 +1,4 @@
-Harmonogramy ciszy telefonu dziecka, np. „Noc” 21:00–6:00
-Ekran dochodzi do samego paska, bez przerwy nad nim
+Nowy moduł Kalendarz — wspólny dla całego kręgu
+Widgety Kalendarz i Nadchodzące wydarzenia
+„Czeka na Ciebie” — wszystko do zatwierdzenia w jednym miejscu
+Jednorazowa cisza telefonu i inne

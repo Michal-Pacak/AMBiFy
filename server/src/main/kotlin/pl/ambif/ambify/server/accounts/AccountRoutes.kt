@@ -100,8 +100,9 @@ fun Route.accountRoutes(service: AccountService, photos: ProfilePhotos) {
             service.logout(call.session())
             call.respond(HttpStatusCode.NoContent)
         }
-        get(AccountPaths.ME) { call.respond(service.me(call.session())) }
-        put(AccountPaths.ME) { call.respond(service.updateProfile(call.session(), call.receive<ProfileUpdate>())) }
+        // Before 0.8.0 the apps crash on the Calendar's new actions in "permissions" (found testing 0.7.12 → 0.8.0).
+        get(AccountPaths.ME) { call.respond(service.me(call.session()).forLevel(call.apiLevel())) }
+        put(AccountPaths.ME) { call.respond(service.updateProfile(call.session(), call.receive<ProfileUpdate>()).forLevel(call.apiLevel())) }
         post(AccountPaths.PASSWORD) {
             service.changePassword(call.session(), call.receive<ChangePasswordRequest>())
             call.respond(HttpStatusCode.NoContent)
@@ -145,7 +146,7 @@ fun Route.accountRoutes(service: AccountService, photos: ProfilePhotos) {
                 throw ApiException(HttpStatusCode.PayloadTooLarge, "photo_too_big", "Zdjęcie jest za duże (najwyżej 5 MB).")
             }
             withContext(Dispatchers.IO) { photos.set(session, upload) }
-            call.respond(service.me(session))
+            call.respond(service.me(session).forLevel(call.apiLevel()))
         }
         put(AccountPaths.FAMILY_AVATAR) {
             val session = call.session()
@@ -170,15 +171,15 @@ fun Route.accountRoutes(service: AccountService, photos: ProfilePhotos) {
                 throw ApiException(HttpStatusCode.PayloadTooLarge, "photo_too_big", "Zdjęcie jest za duże (najwyżej 5 MB).")
             }
             withContext(Dispatchers.IO) { photos.setCircle(session, upload) }
-            call.respond(service.me(session))
+            call.respond(service.me(session).forLevel(call.apiLevel()))
         }
         delete(AccountPaths.FAMILY_AVATAR) {
             photos.deleteCircle(call.session())
-            call.respond(service.me(call.session()))
+            call.respond(service.me(call.session()).forLevel(call.apiLevel()))
         }
         put(AccountPaths.FAMILY_AVATAR_COLOR) {
             photos.setCircleColor(call.session(), call.receive<pl.ambif.ambify.shared.CircleColor>().color)
-            call.respond(service.me(call.session()))
+            call.respond(service.me(call.session()).forLevel(call.apiLevel()))
         }
         get("${AccountPaths.CIRCLES}/{circleId}/photo/{photoId}") {
             val file = photos.circleFile(
@@ -190,7 +191,7 @@ fun Route.accountRoutes(service: AccountService, photos: ProfilePhotos) {
         }
         delete(AccountPaths.MY_PHOTO) {
             photos.delete(call.session())
-            call.respond(service.me(call.session()))
+            call.respond(service.me(call.session()).forLevel(call.apiLevel()))
         }
         get("${AccountPaths.PEOPLE}/{userId}/photo/{photoId}") {
             val file = photos.file(
@@ -320,6 +321,8 @@ internal fun notFound() = ApiException(HttpStatusCode.NotFound, "not_found", "Ni
 
 /** What the app knows ([ApiHeaders.API_LEVEL]); apps before 0.8.0 do not send it. */
 internal fun ApplicationCall.apiLevel(): Int = request.headers[ApiHeaders.API_LEVEL]?.toIntOrNull() ?: 1
+
+internal fun pl.ambif.ambify.shared.Me.forLevel(level: Int) = copy(permissions = permissions.filterKeys { ApiLevels.knows(level, it) })
 
 internal fun PermissionTable.forLevel(level: Int) = copy(cells = cells.filter { ApiLevels.knows(level, it.action) })
 

@@ -2,7 +2,7 @@
 <!-- Pełna lista zmian dla domowników (strona /zmiany). Najnowsza wersja na górze.
      Format: "## wersja · data", "### dział", "- punkt", "  - podpunkt". Okienko „Co nowego” = app/whatsnew.txt (3–4 krótkie punkty). -->
 
-## 0.8.0 · grudzień 2026
+## 0.8.0 · 7 grudnia 2026
 
 ### Kalendarz (nowy moduł)
 - Wspólny kalendarz kręgu: widoki **Dzień, Tydzień, Miesiąc i Agenda**. Miesiące i tygodnie przesuwasz palcem; **„Dziś”** wraca do dzisiejszego dnia.
