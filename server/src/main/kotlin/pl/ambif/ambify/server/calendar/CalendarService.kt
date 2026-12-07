@@ -486,6 +486,12 @@ class CalendarService(
         if (alive.any { it[CalendarCategories.id] != category.id && it[CalendarCategories.name].equals(name, ignoreCase = true) }) {
             throw ApiException(HttpStatusCode.Conflict, "duplicate", "Kategoria „$name” już jest.")
         }
+        // Michał 07.12: every category has its own colour.
+        // (A new one over the limit hears about the limit first.)
+        val overLimit = existing == null && alive.size >= Calendars.MAX_CATEGORIES
+        if (!overLimit) alive.firstOrNull { it[CalendarCategories.id] != category.id && it[CalendarCategories.color] == category.color }?.let { other ->
+            throw ApiException(HttpStatusCode.Conflict, "color_taken", "Ten kolor ma już kategoria „${other[CalendarCategories.name]}”.")
+        }
         val rev = nextRev(organizationId)
         if (existing != null) {
             CalendarCategories.update({ CalendarCategories.id eq category.id }) {

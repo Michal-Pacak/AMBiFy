@@ -369,8 +369,10 @@ private fun CategoryPopup(
         )
         if (tried && error != null) FieldError(error)
         LuxurySectionTitle("KOLOR")
-        Palette(color, emptySet()) { color = it }
-        Text("Kolor innej kategorii też można wybrać — wtedy odróżnia je nazwa w legendzie.", fontSize = 12.sp, color = Luxury.TextMuted)
+        // Michał 07.12: each category its own colour — the others' colours crossed out, as for people.
+        val taken = all.filter { it.id != category.id }.map { it.color }.toSet()
+        Palette(color, taken) { color = it }
+        if (taken.isNotEmpty()) Text("Przekreślone kolory mają już inne kategorie.", fontSize = 12.sp, color = Luxury.TextMuted)
     }
     if (asking) {
         pl.ambif.ambify.ui.theme.LuxuryAlertDialog(

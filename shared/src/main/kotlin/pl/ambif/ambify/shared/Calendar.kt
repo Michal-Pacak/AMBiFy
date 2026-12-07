@@ -156,13 +156,14 @@ object Calendars {
     const val MAX_TITLE = 200
     const val MAX_PLACE = 300
     const val MAX_DESCRIPTION = 4000
-    const val MAX_CATEGORIES = 12
+    // Michał 07.12: as many categories as colours — each category has its own colour.
+    const val MAX_CATEGORIES = 8
     const val MAX_CATEGORY_NAME = 40
     const val MAX_REMINDERS = 10
 
-    /** The starting categories of every circle (decision 27.11), with their colours. */
+    /** The starting categories of every circle (decision 27.11; 4 of them — Michał 07.12), each in its own colour. */
     val STARTING_CATEGORIES: List<Pair<String, Int>> = listOf(
-        "Szkoła" to 0, "Sport" to 3, "Zdrowie" to 6, "Rodzina" to 2, "Dom" to 1, "Urodziny i imieniny" to 4,
+        "Szkoła" to 0, "Sport" to 3, "Zdrowie" to 6, "Rodzina" to 2,
     )
 
     /** What is wrong with [values], in words for the person, or null. */

@@ -101,11 +101,11 @@ class CalendarTest {
     private fun CalendarSyncResponse.visible(id: String) = id in eventIds
 
     @Test
-    fun `first sync makes the six starting categories once`() {
+    fun `first sync makes the four starting categories once`() {
         val w = world()
         val first = w.send(w.owner)
         assertEquals(Calendars.STARTING_CATEGORIES.map { it.first }, first.categories.sortedBy { it.position }.map { it.name })
-        assertEquals(6, w.send(w.user).categories.size)
+        assertEquals(4, w.send(w.user).categories.size)
         assertTrue(w.send(w.user, since = first.rev).categories.isEmpty())
     }
 
@@ -254,8 +254,10 @@ class CalendarTest {
         val categories = w.send(w.owner).categories
         val sport = categories.single { it.name == "Sport" }
         w.send(w.user, create("e1", event("Mecz") { copy(categoryId = sport.id) }))
-        assertFalse(w.send(w.user, change(CalendarChangeKind.SAVE_CATEGORY) { copy(category = CalendarCategory("k1", "Wakacje", 6, 0)) }).results.single().ok)
-        assertTrue(w.send(w.owner, change(CalendarChangeKind.SAVE_CATEGORY) { copy(category = CalendarCategory("k1", "Wakacje", 6, 0)) }).results.single().ok)
+        assertFalse(w.send(w.user, change(CalendarChangeKind.SAVE_CATEGORY) { copy(category = CalendarCategory("k1", "Wakacje", 1, 0)) }).results.single().ok)
+        val taken = w.send(w.owner, change(CalendarChangeKind.SAVE_CATEGORY) { copy(category = CalendarCategory("k1", "Wakacje", 6, 0)) })
+        assertEquals("Ten kolor ma już kategoria „Zdrowie”.", taken.results.single().message)
+        assertTrue(w.send(w.owner, change(CalendarChangeKind.SAVE_CATEGORY) { copy(category = CalendarCategory("k1", "Wakacje", 1, 0)) }).results.single().ok)
         val duplicate = w.send(w.owner, change(CalendarChangeKind.SAVE_CATEGORY) { copy(category = CalendarCategory("k2", "sport", 1, 0)) })
         assertEquals("Kategoria „sport” już jest.", duplicate.results.single().message)
         val after = w.send(w.owner, change(CalendarChangeKind.DELETE_CATEGORY) { copy(category = sport) })
@@ -264,14 +266,15 @@ class CalendarTest {
     }
 
     @Test
-    fun `a circle has at most twelve categories`() {
+    fun `a circle has at most eight categories`() {
         val w = world()
         w.send(w.owner)
-        val results = (1..7).map { n ->
-            w.send(w.owner, change(CalendarChangeKind.SAVE_CATEGORY) { copy(category = CalendarCategory("k$n", "Kategoria $n", n % 8, 0)) }).results.single()
+        // 4 starting ones (colours 0, 3, 6, 2); the free colours 1, 4, 5, 7, then one more.
+        val results = listOf(1, 4, 5, 7, 1).mapIndexed { n, color ->
+            w.send(w.owner, change(CalendarChangeKind.SAVE_CATEGORY) { copy(category = CalendarCategory("k$n", "Kategoria $n", color, 0)) }).results.single()
         }
-        assertTrue(results.take(6).all { it.ok })
-        assertEquals("Krąg może mieć najwyżej 12 kategorii.", results.last().message)
+        assertTrue(results.take(4).all { it.ok })
+        assertEquals("Krąg może mieć najwyżej 8 kategorii.", results.last().message)
     }
 
     @Test
