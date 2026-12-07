@@ -387,3 +387,17 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
 - **Status:** naprawiony w 0.8.0 (TEST 0.7.141): „odczuwalna” w prawej kolumnie pod wiatrem, odstęp 12 dp między kolumnami, linie prawej kolumny w 1 wierszu (TextAutoSize 12 → 10 sp); po: `docs/images/bledy/B-035-po.png` — Michał zaakceptował propozycję 07.12.
 - **Co się dzieje:** w widgecie Pogoda (rozmiar duży) w wierszu pod temperaturą „odczuwalna −1°” i „wiatr 10 km/h” stoją bez odstępu: „odczuwalna −1°wiatr 10 km/h”. Przy większej czcionce „wiatr 10 km/h” łamie się na 3 linie.
 - **Analiza:** „odczuwalna −1°” była pod temperaturą w środkowej kolumnie (bez wagi) — szersza od „2°”, rozpychała środek; prawa kolumna (weight) zaczynała się bez odstępu i przy mniejszej szerokości łamała linie. Sprawdzone na S10+ przy `wm density 510`, czcionka 1,0 i 1,3.
+
+## B-036 · Pasek modułów: napisy łamią się w środku słowa przy większej czcionce
+- **Zgłoszenie (oryginał):** znalezione przez Claude przy teście B-035 (07.12, S10+ ustawiony jak S24: `wm density 510`, czcionka 1,3); Michał: „Dopisz i napraw zanim pójdziemy dalej”. Zrzut `docs/images/bledy/B-036.png`.
+- **Zgłoszony:** 07.12.2026
+- **Status:** naprawiony w 0.8.0 (TEST 0.7.142); po: `docs/images/bledy/B-036-po.png`.
+- **Co się dzieje:** „Ustawieni / a”, „Kalendar / z”, „Plan / lekcji” — napisy pod ikonami w dwóch liniach, słowa pocięte.
+- **Analiza:** napis w ModuleBar miał `maxLines = 2`; gdy jedno słowo nie mieści się w szerokości przycisku, Compose tnie je w środku. Naprawa: 1 linia, `softWrap = false`, `TextAutoSize` 11 → 7 sp.
+
+## B-037 · „Czeka na Ciebie”: liczba spada do drugiej linii
+- **Zgłoszenie (oryginał):** znalezione przez Claude przy teście B-035 (07.12, jak wyżej); Michał: „Dopisz i napraw zanim pójdziemy dalej”. Zrzut `docs/images/bledy/B-036.png` (ten sam).
+- **Zgłoszony:** 07.12.2026
+- **Status:** naprawiony w 0.8.0 (TEST 0.7.142); po: `docs/images/bledy/B-036-po.png`.
+- **Co się dzieje:** nagłówek karty na Pulpicie: „CZEKA NA CIEBIE ·” w pierwszej linii, „5” w drugiej.
+- **Analiza:** LuxurySectionTitle zawijał tekst obok przycisków. Nowa opcja `oneLine` (1 linia, `TextAutoSize` 12 → 9 sp, na końcu „…”); użyta w nagłówku karty i w nagłówkach modułów na ekranie „Czeka na Ciebie”.

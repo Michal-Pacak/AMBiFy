@@ -1,5 +1,7 @@
 package pl.ambif.ambify.ui.theme
 
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -271,7 +273,7 @@ fun LuxuryOpenMark(modifier: Modifier = Modifier, size: Dp = 44.dp) {
 
 /** Card section title: small gold capitals ("BASIC · W CENIE"). */
 @Composable
-fun LuxurySectionTitle(text: String, modifier: Modifier = Modifier, color: Color = Luxury.GoldText) {
+fun LuxurySectionTitle(text: String, modifier: Modifier = Modifier, color: Color = Luxury.GoldText, oneLine: Boolean = false) {
     Text(
         text.uppercase(),
         modifier = modifier,
@@ -280,6 +282,11 @@ fun LuxurySectionTitle(text: String, modifier: Modifier = Modifier, color: Color
         fontWeight = FontWeight.Bold,
         letterSpacing = 1.6.sp,
         fontFamily = Luxury.HeadingFont,
+        // B-037: titles next to buttons stay in one line and shrink (12 → 9 sp) instead of wrapping.
+        maxLines = if (oneLine) 1 else Int.MAX_VALUE,
+        softWrap = !oneLine,
+        overflow = if (oneLine) TextOverflow.Ellipsis else TextOverflow.Clip,
+        autoSize = if (oneLine) TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 12.sp, stepSize = 0.5.sp) else null,
     )
 }
 

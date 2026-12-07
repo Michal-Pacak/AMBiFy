@@ -207,7 +207,7 @@ fun AttentionTile(onOpen: (ModuleId) -> Unit) {
     }
     LuxuryCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp), spacing = 0.dp) {
         Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
-            LuxurySectionTitle("CZEKA NA CIEBIE · ${items.size}", modifier = Modifier.weight(1f).clickable { fold(!folded) })
+            LuxurySectionTitle("CZEKA NA CIEBIE · ${items.size}", modifier = Modifier.weight(1f).clickable { fold(!folded) }, oneLine = true)
             IconButton(onClick = { fold(!folded) }) {
                 Icon(if (folded) AppIcons.ExpandMore else AppIcons.Up, contentDescription = if (folded) "Rozwiń" else "Zwiń", tint = Luxury.GoldText)
             }
@@ -333,7 +333,7 @@ fun AttentionScreen(onBack: () -> Unit, onShow: (AttentionLink) -> Unit) {
                         .clickable { openModules = if (open) openModules - module else openModules + module },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    LuxurySectionTitle("${module.label.uppercase()} · ${list.size}", modifier = Modifier.weight(1f))
+                    LuxurySectionTitle("${module.label.uppercase()} · ${list.size}", modifier = Modifier.weight(1f), oneLine = true)
                     Icon(if (open) AppIcons.ExpandMore else AppIcons.Forward, contentDescription = if (open) "Zwiń" else "Rozwiń", tint = Luxury.GoldText)
                 }
                 if (!open) return@forEach

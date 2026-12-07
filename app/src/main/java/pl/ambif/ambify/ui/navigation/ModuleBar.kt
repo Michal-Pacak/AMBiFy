@@ -1,5 +1,6 @@
 package pl.ambif.ambify.ui.navigation
 
+import androidx.compose.foundation.text.TextAutoSize
 import pl.ambif.ambify.ui.theme.Luxury
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -488,10 +489,11 @@ private fun ModuleItem(
         Text(
             text = module.label,
             color = if (selected) Color.White else NavigationGold,
-            fontSize = LabelFontSize,
-            lineHeight = LabelFontSize * 1.15f,
+            // B-036: one line, shrinks (11 → 7 sp) instead of breaking a word in the middle.
             textAlign = TextAlign.Center,
-            maxLines = 2,
+            maxLines = 1,
+            softWrap = false,
+            autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = LabelFontSize, stepSize = 0.5.sp),
         )
     }
 }
