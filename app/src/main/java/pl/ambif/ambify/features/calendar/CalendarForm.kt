@@ -171,7 +171,7 @@ internal fun EventForm(
             modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            ScreenTitle(if (initial == null) "Nowe wydarzenie" else "Zmień wydarzenie", "", onBack)
+            ScreenTitle(if (initial == null) "Nowe wydarzenie" else "Zmień wydarzenie", "", onBack, help = pl.ambif.ambify.ui.help.Help.CALENDAR_FORM)
             LuxuryCard(contentPadding = PaddingValues(14.dp), spacing = 10.dp) {
                 OutlinedTextField(
                     value = title, onValueChange = { title = it }, label = { Text("Tytuł") }, singleLine = true,

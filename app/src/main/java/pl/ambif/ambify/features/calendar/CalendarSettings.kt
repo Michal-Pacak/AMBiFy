@@ -169,7 +169,7 @@ internal fun CalendarSettingsScreen(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        ScreenTitle("Ustawienia Kalendarza", "", onBack = onBack)
+        ScreenTitle("Ustawienia Kalendarza", "", onBack = onBack, help = pl.ambif.ambify.ui.help.Help.CALENDAR)
         LuxurySectionTitle("KOLORUJ WEDŁUG")
         Segmented(listOf(ColorBy.PEOPLE to "Osób", ColorBy.CATEGORIES to "Kategorii"), s.colorBy) { by -> onLocal { it.copy(colorBy = by) } }
         LuxuryCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 2.dp), spacing = 0.dp) {

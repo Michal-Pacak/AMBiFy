@@ -79,6 +79,12 @@ object Help {
                 s("W trybiku stuknij nazwę miejsca, żeby ją zmienić.", Mock.TAP, "Dom"),
                 s("Przeciągnij miejsce za uchwyt, żeby zmienić kolejność.", Mock.DRAG),
             )),
+            HelpTopic("Kalendarz i Nadchodzące wydarzenia", listOf(
+                s("W trybiku ##Kalendarza## wybierz zakres: „Dzień”, „Tydzień” albo „Miesiąc”.", Mock.TAP, "Tydzień"),
+                s("Złota kropka przy dniu to coś Twojego, pusta — tylko innych osób.", Mock.TAP, "9"),
+                s("W tygodniu stuknij dzień, żeby zobaczyć jego wydarzenia pod spodem.", Mock.TAP, "12"),
+                s("Stuknij wydarzenie, żeby otworzyć jego szczegóły w **Kalendarzu**.", Mock.TAP, "Kino"),
+            )),
             HelpTopic("Przełączanie kręgu", listOf(s("Stuknij nazwę kręgu na górze.", Mock.TAP, "Pacakowie ▾"), s("Wybierz inny krąg z listy.", Mock.MENU))),
         ),
     )
@@ -88,6 +94,93 @@ object Help {
         listOf(
             HelpTopic("Wybór widgetu", listOf(s("Stuknij moduł, żeby zobaczyć jego widgety.", Mock.TAP, "Listy"), s("Stuknij widget, żeby go ustawić i dodać.", Mock.TAP, "Dodaj"))),
             HelpTopic("Podgląd i rozmiar", listOf(s("Wybierz „Pół szerokości” albo całą i wysokość.", Mock.MENU), s("Sprawdź podgląd i stuknij „Dodaj”.", Mock.TAP, "Dodaj"))),
+        ),
+    )
+
+    /** Plansza 8 kanwy Kalendarza; also the event's details, the settings and the school days (the parent screen). */
+    val CALENDAR = HelpScreen(
+        "Kalendarz", "Wspólny kalendarz kręgu. Widzisz w nim wydarzenia, zajęcia dodatkowe, święta i przerwy szkolne.",
+        listOf(
+            HelpTopic("Dodawanie wydarzenia", listOf(
+                s("Stuknij złoty [[+]] w rogu ekranu.", Mock.TAP, "+"),
+                s("Albo przytrzymaj dzień w miesiącu — data wpisze się sama.", Mock.HOLD),
+                s("Wpisz tytuł i wybierz godziny albo „Cały dzień”.", Mock.TYPE, "Kino"),
+                s("Stuknij [[Zapisz]].", Mock.TAP, "Zapisz"),
+            ), who = "Dla siebie — każdy. Dla innych osób zależy od roli; czasem wydarzenie czeka na zatwierdzenie."),
+            HelpTopic("Zmiana widoku i miesiąca", listOf(
+                s("Stuknij „Dzień”, „Tydzień”, „Miesiąc” albo „Agenda”.", Mock.TAP, "Miesiąc"),
+                s("Przesuń kalendarz palcem w bok — przejdziesz do następnego miesiąca albo tygodnia.", Mock.SWIPE),
+                s("Stuknij [[Dziś]], żeby wrócić do dzisiejszego dnia.", Mock.TAP, "Dziś"),
+            )),
+            HelpTopic("Pokazywanie wybranych osób", listOf(
+                s("Stuknij lejek obok trybika.", Mock.TAP, "⏷"),
+                s("Wybierz osoby, role i kategorie albo „Tylko ja”.", Mock.CHECK, "Tylko ja"),
+                s("Złota kropka na lejku przypomina, że coś jest ukryte.", Mock.TAP, "⏷"),
+            )),
+            HelpTopic("Zmiana i usuwanie wydarzenia", listOf(
+                s("Stuknij wydarzenie na liście dnia.", Mock.TAP, "Kino"),
+                s("Stuknij [[Edytuj]] albo [[Usuń]].", Mock.TAP, "Edytuj"),
+                s("Przy powtarzanym wybierz „Tylko to”, „To i następne” albo „Wszystkie”.", Mock.MENU),
+            ), who = "Swoje — każdy. Cudze zależy od roli."),
+            HelpTopic("Kolory osób i kategorii", listOf(
+                s("Stuknij trybik — otworzą się **Ustawienia Kalendarza**.", Mock.TAP, "⚙"),
+                s("W „Koloruj według” wybierz „Osób” albo „Kategorii”.", Mock.TAP, "Kategorii"),
+                s("Stuknij osobę albo kategorię i wybierz kolor; przekreślone są już zajęte.", Mock.TAP, "Szkoła"),
+            ), who = "Kolory i kategorie zmienia Owner i role z uprawnieniem „Kategorie kręgu”. Koloruj według — każdy dla siebie."),
+            HelpTopic(
+                "Zatwierdzanie wydarzeń",
+                intro = "Owner kręgu może ustawić, że wydarzenia dla innych osób najpierw zatwierdza Admin albo Owner.",
+                subs = listOf(
+                    HelpTopic("Gdy Twoje wydarzenie czeka", listOf(
+                        s("Zobaczysz je przygaszone, z napisem „czeka na zatwierdzenie”.", Mock.TAP, "czeka"),
+                        s("Po zatwierdzeniu widzą je wszyscy, dla których jest.", Mock.CHECK),
+                        s("Gdy ktoś je odrzuci, zniknie, a Ty dostaniesz krótką informację.", Mock.TAP, "Nie zatwierdzono"),
+                    )),
+                    HelpTopic("Zatwierdzanie cudzych", listOf(
+                        s("Stuknij ##Do zatwierdzenia## na górze Kalendarza.", Mock.TAP, "Do zatwierdzenia"),
+                        s("Stuknij [[Zatwierdź]] albo [[Odrzuć]].", Mock.TAP, "Zatwierdź"),
+                    )),
+                ),
+                who = "Zatwierdza Admin albo Owner.",
+            ),
+            HelpTopic("Święta i przerwy szkolne", listOf(
+                s("Święta mają pomarańczową datę, przerwy i dni wolne — turkusowy pasek.", Mock.TAP, "24"),
+                s("Stuknij szarą linię na górze dnia, żeby zobaczyć szczegóły.", Mock.TAP, "PRZERWA ›"),
+                s("W **Ustawieniach Kalendarza** wybierz województwo — od niego zależą ferie.", Mock.MENU, "mazowieckie"),
+                s("Tam też dopisz dni wolne ustalone przez szkołę.", Mock.TAP, "+ Dodaj dzień wolny"),
+            ), who = "Województwo i dni wolne zmienia Owner i role z uprawnieniem „Dni wolne w szkole”."),
+            HelpTopic("Przypomnienia", listOf(
+                s("W formularzu wydarzenia stuknij „Przypomnienia”.", Mock.TAP, "Przypomnienia"),
+                s("Wybierz, ile wcześniej i komu przypomnieć.", Mock.MENU, "1 godz. wcześniej"),
+            ), who = "Przypomnienia działają w kręgach z Premium.", premium = true),
+        ),
+    )
+
+    /** Plansza 8.4: the form is a full screen of its own. */
+    val CALENDAR_FORM = HelpScreen(
+        "Nowe wydarzenie", "Wystarczy tytuł. Resztę uzupełnij, jeśli się przyda.",
+        listOf(
+            HelpTopic("Dla kogo i kto widzi", listOf(
+                s("Stuknij „Dla kogo” i zaznacz osoby albo role.", Mock.CHECK, "Ula"),
+                s("W „Kto widzi” zostaw cały krąg albo zawęź do wybranych.", Mock.MENU, "Cały krąg"),
+                s("Stuknij [[Gotowe]].", Mock.TAP, "Gotowe"),
+            ), who = "Dodawanie dla innych zależy od roli; czasem wydarzenie czeka na zatwierdzenie."),
+            HelpTopic("Powtarzanie", listOf(
+                s("Stuknij „Powtarzanie”.", Mock.TAP, "Powtarzanie"),
+                s("Wybierz, co ile i w które dni.", Mock.CHECK, "śr"),
+                s("Ustaw koniec i stuknij [[Gotowe]].", Mock.TAP, "Gotowe"),
+            )),
+            HelpTopic("Cały dzień i kilka dni", listOf(
+                s("Włącz „Cały dzień”, żeby nie podawać godzin.", Mock.TOGGLE, "Cały dzień"),
+                s("Ustaw inną datę w „Do” — wyjazd pokaże się paskiem pod dniami.", Mock.TAP, "Do"),
+            )),
+            HelpTopic("Kategoria", listOf(
+                s("Stuknij „Kategoria” i wybierz z listy kręgu.", Mock.MENU, "Szkoła"),
+            )),
+            HelpTopic("Przypomnienia", listOf(
+                s("Stuknij „Przypomnienia”.", Mock.TAP, "Przypomnienia"),
+                s("Wybierz, ile wcześniej i komu przypomnieć.", Mock.MENU, "1 godz. wcześniej"),
+            ), who = "Przypomnienia działają w kręgach z Premium.", premium = true),
         ),
     )
 

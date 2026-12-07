@@ -158,7 +158,7 @@ internal fun DaysOffScreen(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        ScreenTitle("Dni wolne w szkole", "", onBack = onBack)
+        ScreenTitle("Dni wolne w szkole", "", onBack = onBack, help = pl.ambif.ambify.ui.help.Help.CALENDAR)
         if (!canEdit) MessageBar(MessageKind.INFO, "Nie możesz zmieniać dni wolnych.", "Skontaktuj się z Ownerem kręgu.")
         LuxuryCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 2.dp), spacing = 0.dp) {
             if (list.isEmpty()) Text("Nie ma jeszcze żadnego dnia wolnego.", fontSize = 14.sp, color = Luxury.Quiet, modifier = Modifier.padding(vertical = 14.dp))
@@ -268,7 +268,7 @@ internal fun DayLinesDetails(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        ScreenTitle("", "", onBack = onBack)
+        ScreenTitle("", "", onBack = onBack, help = pl.ambif.ambify.ui.help.Help.CALENDAR)
         holiday?.let { h ->
             Tag("ŚWIĘTO", HolidayColor)
             Text(h.name, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = Luxury.Text)

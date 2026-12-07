@@ -473,7 +473,7 @@ fun CalendarScreen(resetKey: Int = 0, onOpenAttention: () -> Unit = {}) {
             modifier = Modifier.fillMaxSize().verticalScroll(scroll).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            ScreenTitle("Kalendarz", "", onBack = null) {
+            ScreenTitle("Kalendarz", "", onBack = null, help = pl.ambif.ambify.ui.help.Help.CALENDAR) {
                 // 2.1 / 1b: the funnel, with a gold dot while something is hidden; 2.3: the gear.
                 androidx.compose.material3.IconButton(onClick = { filterOpen = true }) {
                     Box {

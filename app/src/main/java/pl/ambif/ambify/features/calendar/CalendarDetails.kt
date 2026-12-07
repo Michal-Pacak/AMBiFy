@@ -93,7 +93,7 @@ internal fun EventDetails(
             modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            ScreenTitle("", "", onBack)
+            ScreenTitle("", "", onBack, help = pl.ambif.ambify.ui.help.Help.CALENDAR)
             Text(v.title, fontSize = 26.sp, fontWeight = FontWeight.SemiBold, color = Luxury.Text)
             val time = when {
                 o.multiDay -> "${o.start.longTitle()} – ${o.end.longTitle()}"
