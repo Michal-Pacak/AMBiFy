@@ -2,6 +2,46 @@
 <!-- Pełna lista zmian dla domowników (strona /zmiany). Najnowsza wersja na górze.
      Format: "## wersja · data", "### dział", "- punkt", "  - podpunkt". Okienko „Co nowego” = app/whatsnew.txt (3–4 krótkie punkty). -->
 
+## 0.8.0 · grudzień 2026
+
+### Kalendarz (nowy moduł)
+- Wspólny kalendarz kręgu: widoki **Dzień, Tydzień, Miesiąc i Agenda**. Miesiące i tygodnie przesuwasz palcem; **„Dziś”** wraca do dzisiejszego dnia.
+- **Nowe wydarzenie**: złoty „+” albo przytrzymanie dnia. Godziny albo cały dzień, kilka dni (wyjazd), miejsce, opis, powtarzanie (co tydzień, co miesiąc, co rok…), kategoria.
+- **Dla kogo i kto widzi**: dla siebie, wybranych osób, ról albo całego kręgu.
+- Wyjazdy i kilkudniowe wydarzenia — kolorowe paski pod dniami. Od 4 wydarzeń w dniu — liczba w kółku (złota obwódka = są Twoje). Lista dnia dzieli się na **Twoje** i **Pozostali**.
+- **Święta** liczą się same (pomarańczowa data). **Przerwy szkolne i ferie** z kalendarza MEN — ferie według województwa kręgu. Stuknij linię święta albo przerwy, żeby zobaczyć szczegóły.
+- **Zajęcia dodatkowe** z Planu lekcji z ptaszkiem „Dodaj do kalendarza” pokazują się w Kalendarzu.
+- **Lejek „Pokaż”**: tylko wybrane osoby, role, kategorie albo „Tylko ja”. Złota kropka przypomina, że coś jest ukryte.
+- **Ustawienia Kalendarza** (⚙): kolorowanie według osób albo kategorii, widok startowy, pierwszy dzień tygodnia, kolory osób i do 8 kategorii kręgu (zajęte kolory są przekreślone).
+- **Szkoła**: województwo (termin ferii) i dni wolne ustalone przez szkołę, np. dzień dyrektora — wpisuje Owner albo Admin.
+- **Po zatwierdzeniu**: wydarzenie dla innych osób może najpierw czekać na Admina albo Ownera — jest przygaszone z napisem „czeka na zatwierdzenie”. Gdy ktoś je odrzuci, dostaniesz krótką informację.
+- Działa bez internetu: telefon trzyma kopię, zmiany wyślą się same, gdy wróci sieć.
+- Nowe uprawnienia w **Rolach i uprawnieniach**: „Kategorie kręgu”, „Dni wolne w szkole”, „Przypomnienia dla innych” (Premium).
+- Pomoc „?” na każdym ekranie Kalendarza.
+
+### Widgety na Pulpit
+- **Kalendarz**: dzień (oś godzin ze złotą linią „teraz”), tydzień (7 dni, ● coś Twojego, ○ tylko innych) albo miesiąc. Działa też na pół szerokości (dzień i tydzień).
+- **Nadchodzące wydarzenia**: 1, 3 albo 5 najbliższych, choćby za tydzień. Do wyboru osoby, role i typy (kategorie, zajęcia, święta, przerwy).
+- Stuknięcie wydarzenia otwiera jego szczegóły w Kalendarzu.
+
+### Czeka na Ciebie
+- Kafelek **„Czeka na Ciebie”** na Pulpicie i dzwonek: prośby do zatwierdzenia z Kalendarza i List w jednym miejscu. Kafelek można zwinąć albo schować — dzwonek go przywraca.
+- W module karta **„Do zatwierdzenia”**: zmiana pokazana jako „było → będzie”, można przyjąć tylko część zmian.
+
+### Cisza telefonu ucznia
+- Harmonogram **jednorazowy**: „Powtarzaj: Jednorazowo” i wybrany dzień, np. egzamin albo wesele (B-033).
+
+### Wygląd i pomoc
+- W tekstach aplikacji nazwy ekranów, przycisków i kart wyglądają wszędzie tak samo: **ekran** złotą kursywą, [przycisk] w nawiasach, KARTA złotymi wersalikami. Pomoc „?” całej aplikacji poprawiona.
+- Ekran startowy ułożony w poziomie, gdy telefon leży (B-040).
+
+### Poprawki
+- Przyciski uczniów w ustawieniach planu nie wychodzą poza ekran; kółka dni w harmonogramie mieszczą się przy dużej czcionce (B-031, B-032).
+- Nazwa kręgu na Pulpicie nie łamie się w środku słowa (B-034).
+- Widget Pogoda: „odczuwalna” nie styka się z wiatrem, godziny i kafelki nie są ucięte (B-035, B-038).
+- Pasek modułów i nagłówek „Czeka na Ciebie” w jednej linii przy dużej czcionce (B-036, B-037).
+- Kalendarz: daty wyjazdu i znaczniki w jednej linii (B-039, B-041).
+
 ## 0.7.12 · 4 grudnia 2026
 
 ### Harmonogramy ciszy telefonu ucznia
