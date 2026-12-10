@@ -464,10 +464,10 @@ zgłoszenia, kilka po przecinku). Słowa w linii „Stan”:
 - **Analiza:** `Tag` w CalendarScreen.kt miał stałe 10 sp i zawijał tekst. Naprawa: 1 linia, `softWrap = false`, `TextAutoSize` 10 → 7 sp (dotyczy też ŚWIĘTO / PRZERWA / WOLNE).
 
 ## B-042 · Widget Kalendarz (tydzień): wysokość nic nie zmienia, ● i ○ prawie nie do odróżnienia
-- **Stan:** przyjęty
+- **Stan:** w analizie
 - **Zgłoszenie (oryginał):** „DODAJ BLAD - WYSOKOSC WIDGETU DLA KALENDARZA NIE MA ZNACZENIA (PRZYNAJMNIEJ DL A WERSJI 1 TYDZIEN a kroopi/kółka sa mało różniące się” (Michał, 07.12, po wydaniu 0.8.0).
 - **Zgłoszony:** 07.12.2026
-- **Status:** nowy (do naprawy w 0.8.1). Zrzut: do zrobienia na S10+ przy naprawie.
+- **Status:** nowy (do naprawy w 0.8.1). Zrzut: do zrobienia na S10+ przy naprawie. · plansza **4c** na kanwie Kalendarza przedstawiona 10.12 — czeka na wybór wariantu.
 - **Co się dzieje:** w widgecie „Kalendarz”, zakres Tydzień, pełna szerokość, karta ma tę samą wysokość niezależnie od Mała/Średnia/Duża. Kropka „jest coś Twojego” (●) i kółko „tylko inni” (○) wyglądają prawie tak samo.
 - **Analiza:** `CalendarWidgets.kt`, `WeekRow`: wysokość jest tylko limitem wierszy listy wybranego dnia (2/4/6), a karta kurczy się do treści. Gdy wybrany dzień ma 0–2 wydarzenia, Mała, Średnia i Duża wyglądają identycznie. `Marker` ma 6 dp: pełna kropka obok obrysu 1,3 dp, na ciemnym tle przy tej wielkości różnią się kilkoma pikselami.
 - **Propozycja naprawy (do akceptacji):** (1) wysokość = stała liczba miejsc pod paskiem dni: Mała = sam pasek dni + 1 wiersz, Średnia = 3 wiersze, Duża = 5 wierszy; gdy wybrany dzień ma mniej wydarzeń, dobieramy kolejne dni („jutro”, „śr. 9.12”) jak w liście nadchodzących, więc karta ma zawsze swoją wysokość. (2) znacznik większy (8 dp) i wyraźniej różny: ● złota kropka, ○ szare (Faint) kółko; albo liczba wydarzeń zamiast znacznika. Najpierw makieta.
@@ -496,7 +496,7 @@ zgłoszenia, kilka po przecinku). Słowa w linii „Stan”:
 - **Aplikacja:** PROD e3a49662
 - **Zgłoszenie (oryginał):** „zostaje zrobione i nieda się usunąć naprawionego” (zgłoszenie z aplikacji PROD 0.7.12 kids, Realme RMX3493 — telefon Filipa, ekran Moje zgłoszenia, 07.12 15:46). Zrzut: `docs/images/bledy/B-045.jpg`.
 - **Zgłoszony:** 07.12.2026
-- **Status:** nowy (do decyzji — raczej zmiana niż błąd).
+- **Status:** nowy (do decyzji — raczej zmiana niż błąd). · plansza **4c** na kanwie Kalendarza przedstawiona 10.12 — czeka na wybór wariantu.
 - **Co się dzieje:** zgłoszenia „Naprawione w 0.7.10” stoją na liście razem z otwartymi i nie ma jak ich schować.
 - **Analiza:** `features/reports/ReportScreens.kt` — lista pokazuje wszystkie zgłoszenia użytkownika od najnowszego; nie ma ani usuwania, ani archiwum. Dopuszczone było tylko usuwanie zrzutów przed wysłaniem.
 - **Propozycja naprawy (do akceptacji):** zamknięte (Naprawione/Odrzucone) przechodzą do zwiniętej sekcji „Zamknięte (N)” na dole listy (bez usuwania z serwera — zostaje historia). Alternatywa: [[Ukryj]] na zgłoszeniu zamkniętym (ukrycie tylko na telefonie).
