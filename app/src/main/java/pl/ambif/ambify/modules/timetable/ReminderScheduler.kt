@@ -93,7 +93,8 @@ object ReminderScheduler {
     /** After a restart of the phone: the alarms are gone, the saved lists are not. */
     internal fun restore(context: Context) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        for (slot in listOf(KEY_PLANNED, SLOT_LISTS)) plan(context, load(prefs.getString(slot, null)), slot)
+        // B-047: the Calendar has a slot per circle ("planned-calendar-<id>").
+        for (slot in prefs.all.keys.filter { it.startsWith(KEY_PLANNED) }) plan(context, load(prefs.getString(slot, null)), slot)
     }
 
     private fun load(saved: String?): List<PlannedReminder> =

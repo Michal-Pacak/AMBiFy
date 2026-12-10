@@ -37,6 +37,8 @@ class CalendarRepository(
     private val file: File,
     private val send: suspend (CalendarSyncRequest) -> CalendarSyncResponse,
     private val clock: () -> Long = System::currentTimeMillis,
+    /** B-047: after every save (and new people) — plans the reminders of this circle on the phone. */
+    private val onSaved: (CalendarState, ListPeople) -> Unit = { _, _ -> },
 ) {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private val lock = Mutex()
@@ -57,6 +59,7 @@ class CalendarRepository(
         val fresh = try { load() } catch (_: ServerError) { return }
         _people.value = fresh
         withContext(Dispatchers.IO) { runCatching { peopleFile.parentFile?.mkdirs(); peopleFile.writeText(json.encodeToString(fresh)) } }
+        runCatching { onSaved(_state.value, fresh) }
     }
 
     /** Shown at once and queued; [sync] sends it. Returns the change (its [CalendarChange.eventId] for a new event). */
@@ -117,6 +120,7 @@ class CalendarRepository(
             val tmp = File(file.parentFile, file.name + ".tmp")
             tmp.writeText(json.encodeToString(state))
             tmp.renameTo(file)
+            runCatching { onSaved(state, _people.value) }
         }
     }
 
@@ -130,7 +134,9 @@ class CalendarRepository(
         @Synchronized
         fun of(context: Context, api: ServerApi, communityId: String): CalendarRepository = open.getOrPut(communityId) {
             val scoped = api.forCommunity(communityId)
-            CalendarRepository(File(File(context.filesDir, DIR), "$communityId.json"), { scoped.calendarSync(it) })
+            val app = context.applicationContext
+            CalendarRepository(File(File(context.filesDir, DIR), "$communityId.json"), { scoped.calendarSync(it) },
+                onSaved = { state, people -> CalendarReminders.plan(app, communityId, state, people) })
         }
 
         /** The circles with a copy on this phone (for the background sync). */
@@ -143,6 +149,7 @@ class CalendarRepository(
         fun clear(context: Context) {
             open.clear()
             CalendarSyncWorker.cancel(context)
+            communities(context).forEach { runCatching { CalendarReminders.cancel(context, it) } }
             File(context.filesDir, DIR).deleteRecursively()
             CalendarPrefs.clear(context)
         }

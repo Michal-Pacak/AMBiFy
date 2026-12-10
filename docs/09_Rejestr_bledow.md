@@ -512,10 +512,10 @@ zgłoszenia, kilka po przecinku). Słowa w linii „Stan”:
 - **Propozycja naprawy (do akceptacji, najpierw plansza):** zostają chipy najczęstszych czasów + chip [[Inny…]] → pole liczby (klawiatura numeryczna) i wybór jednostki „min / godz. / dni / tydz.”, podgląd zdania „Kalendarz: Wywiadówka za 2 tygodnie”. Walidacja wg standardu formularzy (puste / 0 / ponad 30 dni → czerwona ramka + komunikat pod polem). Ujednolicić limit Planu lekcji do 30 dni (serwer). Etykiety z odmianą w jednym miejscu (`beforeLabel` + powiadomienie). Aktualizacja pomocy „?” okna przypomnienia.
 
 ## B-047 · Kalendarz: przypomnienia wydarzeń w ogóle się nie odzywają
-- **Stan:** przyjęty
+- **Stan:** w naprawie 0.8.1
 - **Zgłoszenie (oryginał):** znalezione przez Claude przy analizie B-046 (10.12) — w kodzie; do potwierdzenia testem na S10+.
 - **Zgłoszony:** 10.12.2026 (PROD 0.8.0)
-- **Status:** nowy (pierwszy do naprawy w 0.8.1).
+- **Status:** w naprawie (0.8.1) · **Decyzja Michała (10.12):** wydarzenia całodniowe — „X przed” liczone od 8:00 w dniu wydarzenia.
 - **Co się dzieje:** przypomnienie ustawione przy wydarzeniu Kalendarza zapisuje się i widać je w szczegółach („powiadomienie 15 min przed”), ale telefon go nie planuje — ani powiadomienie, ani budzik nie przychodzą.
 - **Przyczyna:** `modules/timetable/ReminderScheduler.kt`, `refresh()` (l. 48) pobiera tylko tygodnie Planu lekcji (`api.timetable`) i planuje przypomnienia zajęć dodatkowych (osobno `ListReminders` dla List). Wydarzeń Kalendarza nikt nie czyta — serwer nie wysyła też przypomnień przez FCM. Przypomnienia Kalendarza (Premium) są więc dziś tylko zapisem.
 - **Propozycja naprawy:** w `refresh()` dodatkowo wydarzenia Kalendarza z najbliższych 31 dni (z `CalendarRepository`, z powtórzeniami) → przypomnienia z `memberId == ja` w osobnym slocie (jak `SLOT_LISTS`); odświeżanie po zapisaniu/zmianie wydarzenia i przy synchronizacji. Do decyzji Michała: wydarzenia całodniowe — „X przed” liczone od północy czy od ustalonej godziny (np. 9:00 dnia wydarzenia / dnia wcześniej)? Test na S10+: powiadomienie i budzik, wydarzenie powtarzalne, zmiana godziny wydarzenia.
