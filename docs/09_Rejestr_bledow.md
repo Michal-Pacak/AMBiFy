@@ -430,3 +430,52 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
 - **Status:** naprawiony w 0.8.0 (TEST 0.7.165); po: `docs/images/bledy/B-041-po.png`.
 - **Co się dzieje:** na liście dnia pod tytułem wydarzenia czekającego: „czeka na” w pierwszej linii, „zatwierdzenie” w drugiej.
 - **Analiza:** `Tag` w CalendarScreen.kt miał stałe 10 sp i zawijał tekst. Naprawa: 1 linia, `softWrap = false`, `TextAutoSize` 10 → 7 sp (dotyczy też ŚWIĘTO / PRZERWA / WOLNE).
+
+## B-042 · Widget Kalendarz (tydzień): wysokość nic nie zmienia, ● i ○ prawie nie do odróżnienia
+- **Zgłoszenie (oryginał):** „DODAJ BLAD - WYSOKOSC WIDGETU DLA KALENDARZA NIE MA ZNACZENIA (PRZYNAJMNIEJ DL A WERSJI 1 TYDZIEN a kroopi/kółka sa mało różniące się” (Michał, 07.12, po wydaniu 0.8.0).
+- **Zgłoszony:** 07.12.2026
+- **Status:** nowy (do naprawy w 0.8.1). Zrzut: do zrobienia na S10+ przy naprawie.
+- **Co się dzieje:** w widgecie „Kalendarz”, zakres Tydzień, pełna szerokość, karta ma tę samą wysokość niezależnie od Mała/Średnia/Duża. Kropka „jest coś Twojego” (●) i kółko „tylko inni” (○) wyglądają prawie tak samo.
+- **Analiza:** `CalendarWidgets.kt`, `WeekRow`: wysokość jest tylko limitem wierszy listy wybranego dnia (2/4/6), a karta kurczy się do treści. Gdy wybrany dzień ma 0–2 wydarzenia, Mała, Średnia i Duża wyglądają identycznie. `Marker` ma 6 dp: pełna kropka obok obrysu 1,3 dp, na ciemnym tle przy tej wielkości różnią się kilkoma pikselami.
+- **Propozycja naprawy (do akceptacji):** (1) wysokość = stała liczba miejsc pod paskiem dni: Mała = sam pasek dni + 1 wiersz, Średnia = 3 wiersze, Duża = 5 wierszy; gdy wybrany dzień ma mniej wydarzeń, dobieramy kolejne dni („jutro”, „śr. 9.12”) jak w liście nadchodzących, więc karta ma zawsze swoją wysokość. (2) znacznik większy (8 dp) i wyraźniej różny: ● złota kropka, ○ szare (Faint) kółko; albo liczba wydarzeń zamiast znacznika. Najpierw makieta.
+
+## B-043 · Plan lekcji: stuknięcie w zajęcia dodatkowe nie otwiera ich edycji
+- **Zgłoszenie (oryginał):** „Kolejny błąd: kliknięcie w zajęcie dodatkowe z planu lekcji nie wchodzi w edycję tego ustawienia - z tego co pamietam to mielismy miec mozliwosc edycji w obie strony.” (Michał, 07.12).
+- **Zgłoszony:** 07.12.2026
+- **Status:** nowy (do naprawy w 0.8.1).
+- **Co się dzieje:** na planie lekcji (widok dnia) wiersz zajęć dodatkowych nie reaguje na stuknięcie. W widoku tygodnia stuknięcie przenosi tylko do dnia. Edycja działa wyłącznie z listy [[Zajęcia dodatkowe]] (Edytuj).
+- **Analiza:** `features/timetable/TimetableScreen.kt`: `ExtraRow` (widok dnia, ok. l. 525) nie ma `clickable`; w tygodniu (ok. l. 683) klik = `onDay(date)`. Formularz `ExtraFormScreen` jest dostępny tylko przez `Page.Extras → onEdit`. Z Kalendarza (wydarzenie z zajęć) też trzeba sprawdzić, dokąd prowadzi „Edytuj” — „w obie strony” = z planu do formularza zajęć i z Kalendarza do tego samego formularza.
+- **Propozycja naprawy (do akceptacji):** stuknięcie w zajęcia na planie (dzień i tydzień) → `Page.Form(activity)` (dla tych, którzy mogą edytować; reszta → szczegóły tylko do odczytu); „Wstecz” wraca na plan, nie na listę. W Kalendarzu wydarzenie z zajęć → [[Edytuj]] otwiera formularz zajęć w Planie lekcji.
+
+## B-044 · Kalendarz, widok tygodnia: brak linii oddzielających dni
+- **Zgłoszenie (oryginał):** „brakuje jakichs linii oddzielajacych dni. subtelne nie dochodzace do konca” (zgłoszenie z aplikacji PROD 0.8.0, Samsung SM-S928B, ekran Kalendarz, 07.12 16:00). Zrzut: `docs/images/bledy/B-044.jpg`.
+- **Zgłoszony:** 07.12.2026
+- **Status:** nowy (do naprawy w 0.8.1).
+- **Co się dzieje:** w widoku Tydzień dni (1 PN, 2 WT, …) idą jeden pod drugim bez żadnego podziału; przy kilku wydarzeniach trudno zobaczyć, gdzie kończy się dzień.
+- **Analiza:** `CalendarScreen.kt`, `WeekView` (ok. l. 1023): wiersze dni w kolumnie tylko z odstępem, bez `LuxuryDivider`.
+- **Propozycja naprawy (do akceptacji):** między dniami cienka linia `Luxury.Faint` ok. 35% przezroczystości, z wcięciem — zaczyna się za kolumną daty i nie dochodzi do prawej krawędzi (jak w liście dnia).
+
+## B-045 · Moje zgłoszenia: naprawione zostają na liście, nie da się ich usunąć
+- **Zgłoszenie (oryginał):** „zostaje zrobione i nieda się usunąć naprawionego” (zgłoszenie z aplikacji PROD 0.7.12 kids, Realme RMX3493 — telefon Filipa, ekran Moje zgłoszenia, 07.12 15:46). Zrzut: `docs/images/bledy/B-045.jpg`.
+- **Zgłoszony:** 07.12.2026
+- **Status:** nowy (do decyzji — raczej zmiana niż błąd).
+- **Co się dzieje:** zgłoszenia „Naprawione w 0.7.10” stoją na liście razem z otwartymi i nie ma jak ich schować.
+- **Analiza:** `features/reports/ReportScreens.kt` — lista pokazuje wszystkie zgłoszenia użytkownika od najnowszego; nie ma ani usuwania, ani archiwum. Dopuszczone było tylko usuwanie zrzutów przed wysłaniem.
+- **Propozycja naprawy (do akceptacji):** zamknięte (Naprawione/Odrzucone) przechodzą do zwiniętej sekcji „Zamknięte (N)” na dole listy (bez usuwania z serwera — zostaje historia). Alternatywa: [[Ukryj]] na zgłoszeniu zamkniętym (ukrycie tylko na telefonie).
+
+## B-046 · Przypomnienia: tylko gotowe czasy, nie da się wpisać własnego (np. 7 min, 2 tyg.)
+- **Zgłoszenie (oryginał):** „dodaj błąd, że w przypomnieniach (kalendarz) brakuje opcji wpisywania liczby i wyboru jednostek (min, godz, tydz). Tak żeby każdy mógł ustawić np (7 min przed, 2 tyg przed, 12 min przed etc...).” (Michał, 10.12, w czacie).
+- **Zgłoszony:** 10.12.2026 (PROD 0.8.0)
+- **Status:** nowy (do naprawy w 0.8.1) · zmiana wyglądu okna → najpierw plansza na kanwie Kalendarza.
+- **Co się dzieje:** w oknie **Przypomnienie** (sekcja ##KIEDY##) są tylko chipy 5 / 15 / 30 / 45 min, 1 / 2 godz., „dzień wcześniej”. Nie da się ustawić 7 min, 12 min, 3 godz., 2 dni ani 2 tygodni.
+- **Przyczyna:** `features/timetable/ExtraForm.kt`, `ReminderDialog` (ok. l. 637): stała lista `listOf(5, 15, 30, 45, 60, 120, 1440)`, brak pola liczby. To samo okno jest użyte w Kalendarzu (`CalendarForm.kt`) i w zajęciach dodatkowych Planu lekcji. Dane (`Reminder.minutesBefore`) już przyjmują dowolną liczbę minut — ograniczenie jest tylko w wyglądzie.
+- **Ograniczenia do uwzględnienia:** serwer Kalendarza przyjmuje do 30 dni (`CalendarService.MAX_REMINDER_MINUTES`), serwer Planu lekcji tylko do 7 dni (`TimetableService` l. 744) — „2 tyg.” w zajęciach dodatkowych zostałoby odrzucone. `beforeLabel` (ExtraForm.kt l. 325) i `inMinutes` (ReminderScheduler.kt l. 74) nie znają tygodni ani odmiany („1 tydzień / 2 tygodnie / 5 tygodni”, „1 godzinę / 2 godziny”). Stara aplikacja pokaże 2 tygodnie jako „14 dni” — bez błędu.
+- **Propozycja naprawy (do akceptacji, najpierw plansza):** zostają chipy najczęstszych czasów + chip [[Inny…]] → pole liczby (klawiatura numeryczna) i wybór jednostki „min / godz. / dni / tydz.”, podgląd zdania „Kalendarz: Wywiadówka za 2 tygodnie”. Walidacja wg standardu formularzy (puste / 0 / ponad 30 dni → czerwona ramka + komunikat pod polem). Ujednolicić limit Planu lekcji do 30 dni (serwer). Etykiety z odmianą w jednym miejscu (`beforeLabel` + powiadomienie). Aktualizacja pomocy „?” okna przypomnienia.
+
+## B-047 · Kalendarz: przypomnienia wydarzeń w ogóle się nie odzywają
+- **Zgłoszenie (oryginał):** znalezione przez Claude przy analizie B-046 (10.12) — w kodzie; do potwierdzenia testem na S10+.
+- **Zgłoszony:** 10.12.2026 (PROD 0.8.0)
+- **Status:** nowy (pierwszy do naprawy w 0.8.1).
+- **Co się dzieje:** przypomnienie ustawione przy wydarzeniu Kalendarza zapisuje się i widać je w szczegółach („powiadomienie 15 min przed”), ale telefon go nie planuje — ani powiadomienie, ani budzik nie przychodzą.
+- **Przyczyna:** `modules/timetable/ReminderScheduler.kt`, `refresh()` (l. 48) pobiera tylko tygodnie Planu lekcji (`api.timetable`) i planuje przypomnienia zajęć dodatkowych (osobno `ListReminders` dla List). Wydarzeń Kalendarza nikt nie czyta — serwer nie wysyła też przypomnień przez FCM. Przypomnienia Kalendarza (Premium) są więc dziś tylko zapisem.
+- **Propozycja naprawy:** w `refresh()` dodatkowo wydarzenia Kalendarza z najbliższych 31 dni (z `CalendarRepository`, z powtórzeniami) → przypomnienia z `memberId == ja` w osobnym slocie (jak `SLOT_LISTS`); odświeżanie po zapisaniu/zmianie wydarzenia i przy synchronizacji. Do decyzji Michała: wydarzenia całodniowe — „X przed” liczone od północy czy od ustalonej godziny (np. 9:00 dnia wydarzenia / dnia wcześniej)? Test na S10+: powiadomienie i budzik, wydarzenie powtarzalne, zmiana godziny wydarzenia.
