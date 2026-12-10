@@ -32,6 +32,8 @@ object ReportRules {
 @Serializable
 enum class ReportStatus(val label: String) {
     SENT("Wysłane"),
+    /** 0.8.1: the team is looking at it or waits for a decision. Apps below [ApiLevels.REPORT_TRIAGE] see SENT. */
+    TRIAGE("W analizie"),
     ACCEPTED("Przyjęte"),
     IN_FIX("W naprawie"),
     FIXED("Naprawione"),

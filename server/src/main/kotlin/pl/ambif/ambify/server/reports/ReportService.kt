@@ -9,6 +9,7 @@ import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.like
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -197,6 +198,12 @@ class ReportService(
             null -> if (change.kind == null) throw ApiException(HttpStatusCode.BadRequest, "invalid_request", "Nieprawidłowe dane.")
             ReportStatus.SENT, ReportStatus.FIXED ->
                 throw ApiException(HttpStatusCode.BadRequest, "invalid_request", "Ten stan ustawia się sam.")
+            ReportStatus.TRIAGE -> {
+                BugReports.update({ BugReports.id eq reportId }) {
+                    it[status] = ReportStatus.TRIAGE.name; it[statusAt] = now; it[fixedIn] = null; it[explanation] = null
+                }
+                step(reportId, ReportStatus.TRIAGE, now, null)
+            }
             ReportStatus.ACCEPTED -> {
                 // B-021: one tap — the server gives the next number. A 0.7.9 phone still sends one: kept, counter moves on.
                 val given = change.number?.trim()?.uppercase()?.takeIf { it.isNotEmpty() && it != "B-" }
@@ -234,6 +241,52 @@ class ReportService(
             Organizations.selectAll().where { Organizations.id eq id }.singleOrNull()?.get(Organizations.name)
         }
         platform(fresh, mapOf(fresh[BugReports.userId] to (name ?: "?")), circle?.let { mapOf(fresh[BugReports.organizationId]!! to it) }.orEmpty())
+    }
+
+    /**
+     * 0.8.1: the bug register (docs/09_Rejestr_bledow.md) is the source of truth — register-sync.py writes what it
+     * says and [RegisterSync] hands it here. Each [RegisterEntry] finds its report by the id's beginning (at least
+     * 8 characters, exactly one match). A report without a number gets the register's one (a number given in the
+     * panel stays). "Naprawiony w X" comes as IN_FIX X and turns FIXED by itself once X is published, as from the panel.
+     * Answers how many reports changed.
+     */
+    fun applyRegister(entries: List<RegisterEntry>): Int = transaction(database) {
+        val now = clock()
+        var changed = 0
+        entries.forEach { entry ->
+            if (entry.id.length < 8 || !entry.id.all { it.isLetterOrDigit() || it == '-' }) return@forEach
+            val rows = BugReports.selectAll().where { BugReports.id like "${entry.id}%" }.toList()
+            val row = rows.singleOrNull() ?: return@forEach
+            val reportId = row[BugReports.id]
+            if (row[BugReports.number] == null && entry.number != null && Regex("B-\\d{3,}").matches(entry.number)) {
+                BugReports.update({ BugReports.id eq reportId }) { it[number] = entry.number }
+                bumpCounter(entry.number)
+            }
+            val version = entry.version?.takeIf { Regex("\\d+(\\.\\d+){1,3}").matches(it) }
+            val wanted = when (entry.status) {
+                ReportStatus.SENT, ReportStatus.FIXED -> return@forEach
+                ReportStatus.IN_FIX -> if (version == null) return@forEach else ReportStatus.IN_FIX
+                else -> entry.status
+            }
+            val current = ReportStatus.valueOf(row[BugReports.status])
+            val currentVersion = row[BugReports.fixedIn]
+            val explanation = entry.explanation?.trim()?.take(ReportRules.MAX_EXPLANATION)?.ifEmpty { null }
+            val same = when (wanted) {
+                ReportStatus.IN_FIX -> (current == ReportStatus.IN_FIX || current == ReportStatus.FIXED) && currentVersion == version
+                ReportStatus.REJECTED -> current == wanted && row[BugReports.explanation] == explanation
+                else -> current == wanted
+            }
+            if (same) return@forEach
+            BugReports.update({ BugReports.id eq reportId }) {
+                it[status] = wanted.name; it[statusAt] = now
+                it[fixedIn] = if (wanted == ReportStatus.IN_FIX) version else null
+                it[BugReports.explanation] = if (wanted == ReportStatus.REJECTED) explanation else null
+            }
+            step(reportId, wanted, now, if (wanted == ReportStatus.IN_FIX) version else null)
+            changed++
+        }
+        settleReleased()
+        changed
     }
 
     /** The next free B-NNN from the counter (V018). Must run in a transaction. */

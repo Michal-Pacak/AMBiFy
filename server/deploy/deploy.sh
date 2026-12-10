@@ -8,7 +8,8 @@ cd "$(dirname "$0")/../.."
 ./gradlew :server:test :server:installDist -q --console=plain
 
 # releases/ holds the app for download (publish-app.sh), not part of the program: never deleted here.
-rsync -a --delete --exclude=/releases/ --exclude=/monitor/ server/build/install/server/ /opt/ambify-server/
+# register/ holds the report statuses from the bug register (register-sync.py, 0.8.1): kept too.
+rsync -a --delete --exclude=/releases/ --exclude=/monitor/ --exclude=/register/ server/build/install/server/ /opt/ambify-server/
 sudo -n /usr/bin/systemctl restart ambify-server.service
 
 for _ in $(seq 1 30); do

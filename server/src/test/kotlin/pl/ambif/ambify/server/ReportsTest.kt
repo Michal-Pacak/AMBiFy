@@ -45,11 +45,20 @@ import pl.ambif.ambify.shared.versionAtLeast
 class ReportsTest {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private lateinit var releasesDir: File
+    private lateinit var registerFile: File
+    private lateinit var registerSync: pl.ambif.ambify.server.reports.RegisterSync
 
     private fun app(block: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
         val dir = Files.createTempDirectory("ambify-reports").toFile()
         releasesDir = dir.resolve("releases").apply { mkdirs() }
         val database = Db.open(dir.resolve("test.db").path)
+        // 0.8.1: the register's statuses, checked by hand here (the server looks every minute).
+        registerFile = dir.resolve("register/report-status.json")
+        val service = pl.ambif.ambify.server.reports.ReportService(
+            database, pl.ambif.ambify.server.accounts.AccountService(database, testTokens()), dir.resolve("reports"),
+            { AppReleases(releasesDir).latest()?.versionName },
+        )
+        registerSync = pl.ambif.ambify.server.reports.RegisterSync(registerFile, service)
         application {
             module(database, Diagnostics(emptyList()), testTokens(), releases = AppReleases(releasesDir), reportsDir = dir.resolve("reports"))
         }
@@ -192,6 +201,59 @@ class ReportsTest {
         // 0.7.9 phones know only the old name.
         val raw = client.send<Unit>("GET", ReportPaths.REPORTS, token = ola.accessToken).bodyAsText()
         assertTrue("\"EXPLAINED\"" in raw && "REJECTED" !in raw)
+    }
+
+    private fun register(vararg entries: pl.ambif.ambify.server.reports.RegisterEntry): Int? {
+        registerFile.parentFile.mkdirs()
+        registerFile.writeText(Json.encodeToString(pl.ambif.ambify.server.reports.RegisterFile(entries.toList())))
+        return registerSync.check()
+    }
+
+    @Test
+    fun theRegisterKeepsStatusesCurrentWithoutThePanel() = app {
+        // 0.8.1 (Michał 10.12.2026): statuses follow docs/09_Rejestr_bledow.md, nobody clicks them.
+        val admin = client.admin()
+        val filip = client.join(admin, "Filip")
+        val a = client.send("POST", ReportPaths.REPORTS, report("przypomnienia"), filip.accessToken).body<MyReport>()
+        val b = client.send("POST", ReportPaths.REPORTS, report("czcionka"), filip.accessToken).body<MyReport>()
+        val c = client.send("POST", ReportPaths.REPORTS, report("linie"), filip.accessToken).body<MyReport>()
+        // B already has a number from the panel: it stays.
+        client.send("PUT", ReportPaths.platform(b.id), ReportUpdate(ReportStatus.ACCEPTED, number = "B-027"), admin.accessToken)
+
+        assertEquals(null, registerSync.check(), "no file = nothing")
+        assertEquals(3, register(
+            pl.ambif.ambify.server.reports.RegisterEntry(a.id.take(8), "B-046", ReportStatus.TRIAGE),
+            pl.ambif.ambify.server.reports.RegisterEntry(b.id.take(8), "B-025", ReportStatus.REJECTED, explanation = "Pismo jest częścią motywu."),
+            pl.ambif.ambify.server.reports.RegisterEntry(c.id.take(8), "B-044", ReportStatus.IN_FIX, version = "0.8.1"),
+            pl.ambif.ambify.server.reports.RegisterEntry("deadbeef", "B-099", ReportStatus.ACCEPTED),
+        ))
+        assertEquals(null, registerSync.check(), "the same file again changes nothing")
+
+        // A phone that knows TRIAGE sees "W analizie"; an older one sees "Wysłane" without that step.
+        val current = client.get(ReportPaths.REPORTS) { bearerAuth(filip.accessToken); header(ApiHeaders.API_LEVEL, "4") }.body<List<MyReport>>().associateBy { it.text }
+        assertEquals(ReportStatus.TRIAGE, current.getValue("przypomnienia").status)
+        val old = client.get(ReportPaths.REPORTS) { bearerAuth(filip.accessToken); header(ApiHeaders.API_LEVEL, "3") }.body<List<MyReport>>().associateBy { it.text }
+        assertEquals(ReportStatus.SENT, old.getValue("przypomnienia").status)
+        assertEquals(listOf(ReportStatus.SENT), old.getValue("przypomnienia").history.map { it.status })
+        assertEquals("Pismo jest częścią motywu.", current.getValue("czcionka").explanation)
+
+        val panel = client.send<Unit>("GET", ReportPaths.PLATFORM, token = admin.accessToken).body<List<PlatformReport>>().associateBy { it.report.id }
+        assertEquals("B-046", panel.getValue(a.id).number)
+        assertEquals("B-027", panel.getValue(b.id).number, "a number from the panel is not changed")
+        assertEquals("B-044", panel.getValue(c.id).number)
+
+        // Accepted, then the fix: "W naprawie 0.8.1" turns "Naprawione" once 0.8.1 is published.
+        register(
+            pl.ambif.ambify.server.reports.RegisterEntry(a.id.take(8), "B-046", ReportStatus.IN_FIX, version = "0.8.1"),
+            pl.ambif.ambify.server.reports.RegisterEntry(c.id.take(8), "B-044", ReportStatus.IN_FIX, version = "0.8.1"),
+        )
+        publish("0.8.1")
+        val fixed = client.get(ReportPaths.REPORTS) { bearerAuth(filip.accessToken); header(ApiHeaders.API_LEVEL, "4") }.body<List<MyReport>>().associateBy { it.text }
+        assertEquals(ReportStatus.FIXED, fixed.getValue("przypomnienia").status)
+        assertEquals(listOf(ReportStatus.SENT, ReportStatus.TRIAGE, ReportStatus.IN_FIX, ReportStatus.FIXED), fixed.getValue("przypomnienia").history.map { it.status })
+        // The register still says "w naprawie 0.8.1" (= "naprawiony w 0.8.1"): it does not undo FIXED.
+        assertEquals(0, register(pl.ambif.ambify.server.reports.RegisterEntry(a.id.take(8), "B-046", ReportStatus.IN_FIX, version = "0.8.1"), pl.ambif.ambify.server.reports.RegisterEntry(c.id, "B-044", ReportStatus.IN_FIX, version = "0.8.1")))
+        assertEquals("B-047", client.send("PUT", ReportPaths.platform(client.send("POST", ReportPaths.REPORTS, report("nowy"), filip.accessToken).body<MyReport>().id), ReportUpdate(ReportStatus.ACCEPTED), admin.accessToken).body<PlatformReport>().number, "the counter goes past register numbers")
     }
 
     @Test

@@ -14,6 +14,7 @@ Environment=AMBIFY_DEMO=1
 Environment=AMBIFY_BACKUP_CHECK=0
 # 0.7.11: Firebase key for push (outside the repo, 600).
 Environment=AMBIFY_FCM_KEY=%h/.config/ambify/fcm-key.json
+Environment=AMBIFY_REGISTER=%h/.local/share/ambify-test/register/report-status.json
 Environment=JAVA_OPTS=-Xmx192m
 ExecStart=%h/.local/opt/ambify-test/bin/server
 Restart=on-failure

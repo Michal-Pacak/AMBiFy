@@ -77,6 +77,7 @@ fun main() {
             dataDir.resolve("wallpapers"),
             dataDir.resolve("reports"),
             push,
+            File(config.registerPath),
         )
     }.start(wait = true)
 }
@@ -98,6 +99,8 @@ fun Application.module(
     reportsDir: File = File("reports"),
     /** 0.7.11: Google's push channel (without a key: saves the phones' addresses, sends nothing). */
     push: pl.ambif.ambify.server.push.Push = pl.ambif.ambify.server.push.Push(database),
+    /** 0.8.1: statuses from the bug register (register-sync.py); null = none (tests). */
+    registerFile: File? = null,
 ) {
     val accounts = AccountService(database, tokens)
     val timetable = TimetableService(database, accounts, vault, wake = push::wake)
@@ -108,6 +111,7 @@ fun Application.module(
     val photos = pl.ambif.ambify.server.accounts.ProfilePhotos(database, accounts, photosDir)
     val themes = pl.ambif.ambify.server.accounts.ThemeService(database, accounts, wallpapersDir)
     val reports = pl.ambif.ambify.server.reports.ReportService(database, accounts, reportsDir, { releases.latest()?.versionName })
+    registerFile?.let { pl.ambif.ambify.server.reports.RegisterSync(it, reports).start() }
     install(ContentNegotiation) {
         json()
     }

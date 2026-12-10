@@ -28,7 +28,9 @@ object ApiLevels {
     const val CALENDAR = 2
     /** 0.8.0 (B-033): one-time silence schedules (SilenceSchedule.date) — older apps would run them every week. */
     const val ONE_TIME_SILENCE = 3
-    const val CURRENT = ONE_TIME_SILENCE
+    /** 0.8.1: ReportStatus.TRIAGE ("W analizie"). */
+    const val REPORT_TRIAGE = 4
+    const val CURRENT = REPORT_TRIAGE
 
     private val SINCE_CALENDAR_ACTIONS = setOf(Action.CALENDAR_CATEGORIES, Action.CALENDAR_REMIND_OTHERS, Action.CALENDAR_SCHOOL_DAYS)
 
@@ -41,6 +43,16 @@ object ApiLevels {
     fun silence(level: Int, list: List<StudentSilence>): List<StudentSilence> =
         if (level >= ONE_TIME_SILENCE) list else list.map { it.copy(schedules = schedules(level, it.schedules)) }
     fun silence(level: Int, mine: MySilence): MySilence = mine.copy(schedules = schedules(level, mine.schedules))
+
+    /** Below [REPORT_TRIAGE] a report "W analizie" shows as "Wysłane", without that step in its history. */
+    fun report(level: Int, report: MyReport): MyReport =
+        if (level >= REPORT_TRIAGE) report else report.copy(
+            status = if (report.status == ReportStatus.TRIAGE) ReportStatus.SENT else report.status,
+            history = report.history.filter { it.status != ReportStatus.TRIAGE },
+        )
+    fun reports(level: Int, list: List<MyReport>): List<MyReport> = list.map { report(level, it) }
+    fun platformReports(level: Int, list: List<PlatformReport>): List<PlatformReport> =
+        if (level >= REPORT_TRIAGE) list else list.map { it.copy(report = report(level, it.report)) }
 }
 
 object HealthStatus {

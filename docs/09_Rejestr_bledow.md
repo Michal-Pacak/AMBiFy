@@ -5,6 +5,16 @@ Po naprawie: status „naprawiony w X.Y.Z”, wpis zostaje (historia).
 
 Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w X.Y.Z** (na PROD).
 
+**Stan w aplikacji (od 0.8.1, pilnuje Claude):** linia `- **Stan:**` jest źródłem prawdy dla statusu zgłoszenia w bazie —
+po każdej zmianie rejestru `server/deploy/register-sync.py` zapisuje stany, a serwer (PROD i TEST) przepisuje je
+do bazy w ciągu minuty. Zgłoszenie z telefonu łączy linia `- **Aplikacja:** PROD 1a2b3c4d` (PROD/TEST + początek id
+zgłoszenia, kilka po przecinku). Słowa w linii „Stan”:
+- `w analizie` — patrzę na to albo czeka na decyzję Michała (telefon: „W analizie”);
+- `przyjęty` — w rejestrze, do naprawy („Przyjęte · B-NNN”);
+- `w naprawie 0.8.1` — naprawa trwa, wejdzie w 0.8.1 („W naprawie”);
+- `naprawiony 0.8.1` — naprawa jest w 0.8.1; „Naprawione” serwer ustawia sam, gdy 0.8.1 wyjdzie na PROD;
+- `odrzucony — komentarz` — tylko po decyzji Michała; komentarz widzi zgłaszający.
+
 ---
 
 ## B-001 · Plan lekcji na ½ szerokości: dziecko wychodzi poza widget
@@ -230,6 +240,8 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
 - **Proponowana naprawa:** po `escaped()` zamieniać `**tekst**` na `<strong>tekst</strong>` (regex nie przechodzący przez koniec linii); test w `server/src/test`; TEST → PROD razem z następnym wydaniem serwera.
 
 ## B-019 · Nowy motyw bez nazwy: „Zapisz motyw” nic nie mówi
+- **Stan:** naprawiony 0.7.10
+- **Aplikacja:** PROD 62449621
 - **Zgłoszenie (oryginał, w czacie — błąd od Filipa):**
   > Najpierw kwestia błędów w aktualnym buildzie - mamy juz jeden bład od Filipa. jeśli nie wpiszesz nazwy nowego motywu to nie możesz go zapisac ale po kliknieciu zna zapisz nie wiesz co cie blokuje.
 - **To samo z aplikacji PROD** (Filip, Realme RMX3493, Android 13, wersja kids 0.7.9, ekran „Wygląd”, 27.11, zrzut `docs/images/bledy/B-019.jpg`, zgłoszenie 62449621):
@@ -267,6 +279,8 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
   - **Część zrobiona w 0.7.12 (04.12.2026, TEST 0.7.123):** przyjęcie zgłoszenia pod istniejącym numerem — w szczegółach nowego zgłoszenia przycisk „To już jest w rejestrze…” → lista nadanych numerów (najnowsze na górze, z pierwszymi słowami zgłoszenia) → stuknięcie = „Przyjęte” z tym numerem, dymek „Dołączone do B-NNN.”. Tylko aplikacja (serwer od 0.7.10 przyjmuje podany numer i nie cofa licznika). Pomoc „?” panelu: temat „Ten sam błąd jeszcze raz”. Sprawdzone na S10+ (platform@ TEST). Reszta B-021a (rejestr w aplikacji, wspólna baza, decyzje) — później.
 
 ## B-022 · Plan lekcji: zawsze startuje od Bartosza, nie od osoby z telefonu
+- **Stan:** naprawiony 0.7.10
+- **Aplikacja:** PROD bc79a344
 - **Zgłoszenie (oryginał):** z aplikacji PROD (Filip, Realme RMX3493, Android 13, wersja kids 0.7.9, ekran „Plan lekcji”, 27.11, zrzuty `docs/images/bledy/B-022.jpg`, zgłoszenie bc79a344):
   > Bartek wyskakuje jako pierwszy i (ja Filip) nie mogę tego zmienić i zawsze muszę zmienić na Filip nawet jak zmienię Wajdę w np. pulpit itd. i wrucę pojawia się Bartek
 - **Zgłoszony:** 27.11.2026 (PROD 0.7.9)
@@ -276,6 +290,8 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
 - **Proponowana naprawa:** domyślnie uczeń powiązany z moim kontem (`memberId == ja`); jeśli brak — ostatnio wybrany, zapamiętany w telefonie na stałe (per krąg), a dopiero potem pierwszy. Ta sama zasada dla widgetu „Lekcje” przy nowym dodaniu. Sprawdzić u Filipa, czy uczeń „Filip” ma ustawione powiązanie z jego kontem.
 
 ## B-023 · Sugestia: „społeczność” zamiast „krąg”
+- **Stan:** przyjęty
+- **Aplikacja:** PROD 8a4ca242
 - **Zgłoszenie (oryginał):** z aplikacji PROD (Filip, Realme RMX3493, Android 13, wersja kids 0.7.9, ekran „Kręgi”, 27.11, zrzut `docs/images/bledy/B-023.jpg`, zgłoszenie 8a4ca242):
   > nazwa społeczności nazywa się kręgiem (moim zdaniem społeczność lepiej brzmi)
 - **Zgłoszony:** 27.11.2026 (PROD 0.7.9)
@@ -293,6 +309,8 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
 - **Proponowana naprawa:** jeśli Michał zmieni zdanie — zamiana słowa w całej aplikacji, pomocy i opisach (z odmianą: kręgu/kręgiem → społeczności/społecznością) w jednym wydaniu; jeśli nie — odpowiedź w panelu „To nie błąd” z wyjaśnieniem.
 
 ## B-024 · Start aplikacji: przez chwilę widać tapetę Premium zamiast czarnego ekranu
+- **Stan:** naprawiony 0.7.10
+- **Aplikacja:** PROD a6046a15
 - **Zgłoszenie (oryginał):** z aplikacji PROD (Filip, Realme RMX3493, wersja kids 0.7.9, ekran „Pulpit”, 28.11, zrzut `docs/images/bledy/B-024.jpg`, zgłoszenie a6046a15):
   > podczas odpalania aplikacji jak ma się tapetę z premium to widać ją zamiast całego czarnego obrazu (to źle wygląda)
 - **Zgłoszony:** 28.11.2026 (PROD 0.7.9)
@@ -306,6 +324,8 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
   - **Decyzja wstępna (02.12):** wariant B (splash czarny, tapeta od Pulpitu, pas w kolorze motywu pod paskami systemowymi) — Michał chce najpierw zobaczyć na TEST.
 
 ## B-025 · Edytor motywu: nie da się zmienić czcionki
+- **Stan:** w analizie
+- **Aplikacja:** PROD f3774f04
 - **Zgłoszenie (oryginał):** z aplikacji PROD (Filip, Realme RMX3493, wersja kids 0.7.9, ekran „Edytor motywu”, 29.11, zrzut `docs/images/bledy/B-025.jpg`, zgłoszenie f3774f04):
   > nieda się zmienić tcionki
 - **Zgłoszony:** 29.11.2026 (PROD 0.7.9)
@@ -329,6 +349,8 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
 - Numer B-027 dostało w panelu zgłoszeń PROD zgłoszenie z B-025 („nieda się zmienić tcionki”). W rejestrze nie używać; kolejne numery od B-028.
 
 ## B-028 · Ekran ucięty prostą linią nad paskiem modułów (przerwa przy „garbie”)
+- **Stan:** naprawiony 0.7.12
+- **Aplikacja:** PROD af9650d3
 - **Zgłoszenie (oryginał):** z aplikacji PROD (Michał, Samsung SM-S928B, Android 17, wersja 0.7.11, ekran „Aplikacja”, 04.12 11:19, zrzut `docs/images/bledy/B-028.jpg`, zgłoszenie af9650d3):
   > ekran pulpitu jest uciety nad paskiem nawigacji. jest widoczna przerwa. czy da sie go uciac nizej - wzdlu linii paska nawigacji (krzywej)?
 - **Połączone z B-029** (04.12, decyzja Michała): z aplikacji PROD (Filip, Realme RMX3493, Android 13, kids 0.7.10, ekran „Pulpit”, 04.12 11:07, zrzuty `docs/images/bledy/B-028b.jpg`, `B-028c.jpg` — Filip zaznaczył przerwę na niebiesko, zgłoszenie 461824b4):
@@ -340,9 +362,13 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
 - **Proponowana naprawa:** odstęp dolny ekranów mniejszy o `CradleDepth` (tylko gdy pasek jest widoczny) — treść dochodzi do złotej linii paska, a na środku chowa się pod szkłem garbu, więc jest ucięta wzdłuż krzywej. Sprawdzić końce przewijanych list (ostatni element nie może zostać pod garbem — dolny margines list ≥ 16 dp).
 
 ## B-029 · (połączone z B-028)
+- **Stan:** naprawiony 0.7.12
+- **Aplikacja:** PROD 461824b4
 - Zgłoszenie Filipa „ucina trochę nad paskiem” (panel PROD: B-029) — ta sama sprawa co B-028, opis tam. W panelu przy naprawie oznaczyć oba.
 
 ## B-030 · Panel 0.7.9: „Przyjęte jako B-.” zamiast nadanego numeru
+- **Stan:** naprawiony 0.7.10
+- **Aplikacja:** PROD 9400723c
 - **Zgłoszenie (oryginał):** z aplikacji PROD (Michał, Samsung SM-S928B, Android 17, wersja 0.7.9, ekran „Zgłoszenia”, 03.12 18:09, zrzut `docs/images/bledy/B-030.jpg`, zgłoszenie 9400723c):
   > zobacz numeracje
 - **Numer w panelu zgłoszeń (PROD):** B-030 (04.12 przenumerowane z B-028 — w panelu B-028 i B-029 dostały zgłoszenia o pasku).
@@ -353,6 +379,8 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
 - **Proponowana naprawa:** nic w kodzie — 0.7.10 nie ma już pola numeru i dymek pokazuje numer od serwera („Przyjęte jako B-027.”). Po aktualizacji telefonu Michała problem znika. Zostaje kwestia przyjmowania z istniejącym numerem (sprawy już w rejestrze): w 0.7.10 nie da się go wpisać — do decyzji, czy dodać opcjonalne pole (B-021a / 0.7.11). → zrobione w 0.7.12: „To już jest w rejestrze…” (wybór z listy, bez wpisywania).
 
 ## B-031 · Ustawienia planu: mała ikonka dźwięku przy Filipie
+- **Stan:** naprawiony 0.8.0
+- **Aplikacja:** PROD 5f1874bd
 - **Zgłoszenie (oryginał):** z aplikacji PROD (Michał, Samsung SM-S928B, Android 17, wersja 0.7.11, ekran „Ustawienia planu”, 04.12 15:39, 1 zrzut, id 5f1874bd):
   > czenu filip ma taka malabikonke dzwiekow?
 - **Zgłoszony:** 04.12.2026
@@ -360,6 +388,8 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
 - **Analiza (05.12, po doprecyzowaniu Michała: „telefon normalny, głośniczek miniaturowy”, teraz OK):** rząd przycisków uczniów (TimetableScreen, StudentChips) jest jednym `Row` bez zawijania; S24 przy gęstości 510 = ~340 dp, kolejność Bartosz, Filip + szeroka czcionka nagłówków dawnego motywu → przycisk Filipa dostaje resztę miejsca, ostatni element (głośnik 20 dp) się proporcjonalnie zmniejsza. Teraz OK, bo złoty motyw ma węższą czcionkę. Propozycja: przyciski zawijają się do drugiej linii (FlowRow). Zrzut S10+ jak S24: `docs/images/bledy/B-031b.png`. Czeka na zgodę (bledy-080.md).
 
 ## B-032 · Ustawienia planu: tydzień się nie mieści (niedziela)
+- **Stan:** naprawiony 0.8.0
+- **Aplikacja:** PROD 2bd01dab
 - **Zgłoszenie (oryginał):** z aplikacji PROD (Michał, Samsung SM-S928B, Android 17, wersja 0.7.12, ekran „Ustawienia planu”, 04.12 16:00, 1 zrzut, id 2bd01dab):
   > tydzuen sie nie zmiescil. xobacz niedziele
 - **Zgłoszony:** 04.12.2026
@@ -367,6 +397,8 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
 - **Analiza (05.12):** ScheduleUi.kt — 7 kółek po 38 dp + odstępy 6 dp = 302 dp; przy gęstości 510 karta węższa, „Nd” ściśnięte. Zrzut `docs/images/bledy/B-032.jpg`. Propozycja: kółka dzielą szerokość po równo (max 38 dp). Czeka na zgodę (bledy-080.md).
 
 ## B-033 · Harmonogram ciszy: brak jednorazowej daty
+- **Stan:** naprawiony 0.8.0
+- **Aplikacja:** PROD 17dc024e
 - **Zgłoszenie (oryginał):** z aplikacji PROD (Google octopus = Chromebook, wersja 0.7.12, ekran „Ustawienia planu”, 04.12 23:02, id 17dc024e):
   > Brakuje opcji daty - np jednorazowe ustawienie na 28 nastepnego roku
 - **Zgłoszony:** 04.12.2026
@@ -432,6 +464,7 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
 - **Analiza:** `Tag` w CalendarScreen.kt miał stałe 10 sp i zawijał tekst. Naprawa: 1 linia, `softWrap = false`, `TextAutoSize` 10 → 7 sp (dotyczy też ŚWIĘTO / PRZERWA / WOLNE).
 
 ## B-042 · Widget Kalendarz (tydzień): wysokość nic nie zmienia, ● i ○ prawie nie do odróżnienia
+- **Stan:** przyjęty
 - **Zgłoszenie (oryginał):** „DODAJ BLAD - WYSOKOSC WIDGETU DLA KALENDARZA NIE MA ZNACZENIA (PRZYNAJMNIEJ DL A WERSJI 1 TYDZIEN a kroopi/kółka sa mało różniące się” (Michał, 07.12, po wydaniu 0.8.0).
 - **Zgłoszony:** 07.12.2026
 - **Status:** nowy (do naprawy w 0.8.1). Zrzut: do zrobienia na S10+ przy naprawie.
@@ -440,6 +473,7 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
 - **Propozycja naprawy (do akceptacji):** (1) wysokość = stała liczba miejsc pod paskiem dni: Mała = sam pasek dni + 1 wiersz, Średnia = 3 wiersze, Duża = 5 wierszy; gdy wybrany dzień ma mniej wydarzeń, dobieramy kolejne dni („jutro”, „śr. 9.12”) jak w liście nadchodzących, więc karta ma zawsze swoją wysokość. (2) znacznik większy (8 dp) i wyraźniej różny: ● złota kropka, ○ szare (Faint) kółko; albo liczba wydarzeń zamiast znacznika. Najpierw makieta.
 
 ## B-043 · Plan lekcji: stuknięcie w zajęcia dodatkowe nie otwiera ich edycji
+- **Stan:** przyjęty
 - **Zgłoszenie (oryginał):** „Kolejny błąd: kliknięcie w zajęcie dodatkowe z planu lekcji nie wchodzi w edycję tego ustawienia - z tego co pamietam to mielismy miec mozliwosc edycji w obie strony.” (Michał, 07.12).
 - **Zgłoszony:** 07.12.2026
 - **Status:** nowy (do naprawy w 0.8.1).
@@ -448,6 +482,8 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
 - **Propozycja naprawy (do akceptacji):** stuknięcie w zajęcia na planie (dzień i tydzień) → `Page.Form(activity)` (dla tych, którzy mogą edytować; reszta → szczegóły tylko do odczytu); „Wstecz” wraca na plan, nie na listę. W Kalendarzu wydarzenie z zajęć → [[Edytuj]] otwiera formularz zajęć w Planie lekcji.
 
 ## B-044 · Kalendarz, widok tygodnia: brak linii oddzielających dni
+- **Stan:** przyjęty
+- **Aplikacja:** PROD adee3269
 - **Zgłoszenie (oryginał):** „brakuje jakichs linii oddzielajacych dni. subtelne nie dochodzace do konca” (zgłoszenie z aplikacji PROD 0.8.0, Samsung SM-S928B, ekran Kalendarz, 07.12 16:00). Zrzut: `docs/images/bledy/B-044.jpg`.
 - **Zgłoszony:** 07.12.2026
 - **Status:** nowy (do naprawy w 0.8.1).
@@ -456,6 +492,8 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
 - **Propozycja naprawy (do akceptacji):** między dniami cienka linia `Luxury.Faint` ok. 35% przezroczystości, z wcięciem — zaczyna się za kolumną daty i nie dochodzi do prawej krawędzi (jak w liście dnia).
 
 ## B-045 · Moje zgłoszenia: naprawione zostają na liście, nie da się ich usunąć
+- **Stan:** w analizie
+- **Aplikacja:** PROD e3a49662
 - **Zgłoszenie (oryginał):** „zostaje zrobione i nieda się usunąć naprawionego” (zgłoszenie z aplikacji PROD 0.7.12 kids, Realme RMX3493 — telefon Filipa, ekran Moje zgłoszenia, 07.12 15:46). Zrzut: `docs/images/bledy/B-045.jpg`.
 - **Zgłoszony:** 07.12.2026
 - **Status:** nowy (do decyzji — raczej zmiana niż błąd).
@@ -464,6 +502,7 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
 - **Propozycja naprawy (do akceptacji):** zamknięte (Naprawione/Odrzucone) przechodzą do zwiniętej sekcji „Zamknięte (N)” na dole listy (bez usuwania z serwera — zostaje historia). Alternatywa: [[Ukryj]] na zgłoszeniu zamkniętym (ukrycie tylko na telefonie).
 
 ## B-046 · Przypomnienia: tylko gotowe czasy, nie da się wpisać własnego (np. 7 min, 2 tyg.)
+- **Stan:** przyjęty
 - **Zgłoszenie (oryginał):** „dodaj błąd, że w przypomnieniach (kalendarz) brakuje opcji wpisywania liczby i wyboru jednostek (min, godz, tydz). Tak żeby każdy mógł ustawić np (7 min przed, 2 tyg przed, 12 min przed etc...).” (Michał, 10.12, w czacie).
 - **Zgłoszony:** 10.12.2026 (PROD 0.8.0)
 - **Status:** nowy (do naprawy w 0.8.1) · zmiana wyglądu okna → najpierw plansza na kanwie Kalendarza.
@@ -473,6 +512,7 @@ Statusy: **otwarty** → **w TEST** (naprawa na AMBiFy TEST) → **naprawiony w 
 - **Propozycja naprawy (do akceptacji, najpierw plansza):** zostają chipy najczęstszych czasów + chip [[Inny…]] → pole liczby (klawiatura numeryczna) i wybór jednostki „min / godz. / dni / tydz.”, podgląd zdania „Kalendarz: Wywiadówka za 2 tygodnie”. Walidacja wg standardu formularzy (puste / 0 / ponad 30 dni → czerwona ramka + komunikat pod polem). Ujednolicić limit Planu lekcji do 30 dni (serwer). Etykiety z odmianą w jednym miejscu (`beforeLabel` + powiadomienie). Aktualizacja pomocy „?” okna przypomnienia.
 
 ## B-047 · Kalendarz: przypomnienia wydarzeń w ogóle się nie odzywają
+- **Stan:** przyjęty
 - **Zgłoszenie (oryginał):** znalezione przez Claude przy analizie B-046 (10.12) — w kodzie; do potwierdzenia testem na S10+.
 - **Zgłoszony:** 10.12.2026 (PROD 0.8.0)
 - **Status:** nowy (pierwszy do naprawy w 0.8.1).

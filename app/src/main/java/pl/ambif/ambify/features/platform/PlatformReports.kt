@@ -84,7 +84,7 @@ internal fun PlatformReportsCard(onOpen: () -> Unit) {
     val api = LocalAppSession.current.api
     val all by PlatformReportsStore.all.collectAsState()
     LaunchedEffect(Unit) { PlatformReportsStore.refresh(api) }
-    val fresh = all.orEmpty().count { it.report.status == ReportStatus.SENT }
+    val fresh = all.orEmpty().count { it.report.status == ReportStatus.SENT || it.report.status == ReportStatus.TRIAGE }
     val fixing = all.orEmpty().count { it.report.status == ReportStatus.IN_FIX }
     LuxuryCard(contentPadding = PaddingValues(18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -105,7 +105,8 @@ internal fun PlatformReportsCard(onOpen: () -> Unit) {
 private enum class Filter(val label: String, val statuses: Set<ReportStatus>) {
     // B-017: "Wszystkie" first and chosen by default.
     ALL("Wszystkie", ReportStatus.entries.toSet()),
-    NEW("Nowe", setOf(ReportStatus.SENT)),
+    // 0.8.1: "W analizie" is still new — nothing decided yet.
+    NEW("Nowe", setOf(ReportStatus.SENT, ReportStatus.TRIAGE)),
     ACCEPTED("Przyjęte", setOf(ReportStatus.ACCEPTED)),
     FIXING("W naprawie", setOf(ReportStatus.IN_FIX)),
     DONE("Naprawione", setOf(ReportStatus.FIXED)),
@@ -241,7 +242,7 @@ fun PlatformReportScreen(reportId: String, onBack: () -> Unit) {
         if (report.status != ReportStatus.FIXED) {
             LuxurySectionTitle("Zmień stan", modifier = Modifier.padding(start = 4.dp))
             // B-021: "Przyjmij do rejestru" is one tap — the server gives the number.
-            if (report.status == ReportStatus.SENT) {
+            if (report.status == ReportStatus.SENT || report.status == ReportStatus.TRIAGE) {
                 AppButton("Przyjmij do rejestru", ButtonRole.MAIN, Modifier.fillMaxWidth()) {
                     change(ReportUpdate(ReportStatus.ACCEPTED)) { fresh -> fresh?.number?.let { "Przyjęte jako $it." } ?: "Przyjęte do rejestru." }
                 }

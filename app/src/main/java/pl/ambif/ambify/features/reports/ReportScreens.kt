@@ -305,6 +305,7 @@ fun MyReportScreen(reportId: String, onBack: () -> Unit) {
 internal fun StatusChip(report: MyReport) {
     val (kind, label) = when (report.status) {
         ReportStatus.SENT -> MessageKind.INFO to "Wysłane"
+        ReportStatus.TRIAGE -> MessageKind.STATUS to "W analizie"
         ReportStatus.ACCEPTED -> MessageKind.STATUS to "Przyjęte"
         ReportStatus.IN_FIX -> MessageKind.STATUS to "W naprawie"
         ReportStatus.FIXED -> MessageKind.SUCCESS to ("Naprawione" + (report.fixedIn?.let { " w $it" } ?: ""))

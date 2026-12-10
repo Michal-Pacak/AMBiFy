@@ -18,7 +18,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import pl.ambif.ambify.server.accounts.AUTH
 import pl.ambif.ambify.server.accounts.ApiException
+import pl.ambif.ambify.server.accounts.apiLevel
 import pl.ambif.ambify.server.accounts.session
+import pl.ambif.ambify.shared.ApiLevels
 import pl.ambif.ambify.shared.NewReport
 import pl.ambif.ambify.shared.ReportPaths
 import pl.ambif.ambify.shared.ReportRules
@@ -26,8 +28,8 @@ import pl.ambif.ambify.shared.ReportUpdate
 
 fun Route.reportRoutes(reports: ReportService) {
     authenticate(AUTH) {
-        post(ReportPaths.REPORTS) { call.respond(reports.send(call.session(), call.receive<NewReport>())) }
-        get(ReportPaths.REPORTS) { call.respond(reports.mine(call.session())) }
+        post(ReportPaths.REPORTS) { call.respond(ApiLevels.report(call.apiLevel(), reports.send(call.session(), call.receive<NewReport>()))) }
+        get(ReportPaths.REPORTS) { call.respond(ApiLevels.reports(call.apiLevel(), reports.mine(call.session()))) }
         put("${ReportPaths.REPORTS}/{id}/shots/{index}") {
             val session = call.session()
             val index = call.parameters["index"]?.toIntOrNull() ?: -1
@@ -59,10 +61,11 @@ fun Route.reportRoutes(reports: ReportService) {
             call.response.header(HttpHeaders.CacheControl, "private, max-age=86400")
             call.respond(LocalFileContent(file, ContentType.Image.JPEG))
         }
-        get(ReportPaths.PLATFORM) { call.respond(reports.all(call.session())) }
+        get(ReportPaths.PLATFORM) { call.respond(ApiLevels.platformReports(call.apiLevel(), reports.all(call.session()))) }
         put("${ReportPaths.PLATFORM}/{id}") {
             // 0.7.10: answers with the report (B-021: the number the server gave); 0.7.9 phones ignore the body.
-            call.respond(reports.update(call.session(), call.parameters["id"]!!, call.receive<ReportUpdate>()))
+            val fresh = reports.update(call.session(), call.parameters["id"]!!, call.receive<ReportUpdate>())
+            call.respond(ApiLevels.platformReports(call.apiLevel(), listOf(fresh)).single())
         }
     }
 }
