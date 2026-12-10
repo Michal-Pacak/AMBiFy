@@ -254,6 +254,9 @@ internal fun EventForm(
             activityName = title.ifBlank { "Wydarzenie" },
             onDismiss = { editingReminder = null },
             onDelete = existing?.let { { reminderList = reminderList - it; editingReminder = null } },
+            // B-046: the preview's date only for a one-off event (a repeated one has many).
+            startAt = if (rule.frequency == pl.ambif.ambify.shared.Frequency.NONE) java.time.LocalDateTime.of(from, if (allDay) pl.ambif.ambify.features.calendar.data.CalendarReminders.ALL_DAY_AT else startTime) else null,
+            allDay = allDay,
         ) { added ->
             reminderList = if (existing != null) reminderList.toMutableList().apply { removeAt(index); addAll(index, added) } else reminderList + added
             editingReminder = null

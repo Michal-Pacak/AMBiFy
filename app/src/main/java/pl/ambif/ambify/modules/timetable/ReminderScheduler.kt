@@ -64,17 +64,12 @@ object ReminderScheduler {
                     id = "${activity.id}|${occurrence.date}|${reminder.kind}|${reminder.minutesBefore}".hashCode(),
                     at = at,
                     kind = reminder.kind,
-                    title = "${activity.name} ${inMinutes(reminder.minutesBefore)}",
+                    // B-046: up to 30 days now — "za 14 dni (11.12)" like the Calendar.
+                    title = "${activity.name} ${pl.ambif.ambify.features.calendar.data.CalendarReminders.whenText(start.minusMinutes(reminder.minutesBefore.toLong()), start, false)}",
                     text = listOfNotNull(who.ifBlank { null }, "${activity.startTime}–${activity.endTime}", activity.place).joinToString(" · "),
                 )
             }
         }
-    }
-
-    private fun inMinutes(minutes: Int) = when {
-        minutes == 0 -> "teraz"
-        minutes % 60 == 0 -> "za ${minutes / 60} godz."
-        else -> "za $minutes min"
     }
 
     /**

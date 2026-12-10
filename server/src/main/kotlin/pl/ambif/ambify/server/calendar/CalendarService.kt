@@ -754,7 +754,7 @@ class CalendarService(
         const val VIEWERS = "viewers"
         const val RECURRENCE = "recurrence"
         private val APPROVABLE = listOf(Action.CALENDAR_ADD_OTHERS, Action.CALENDAR_ADD_ALL, Action.CALENDAR_REMIND_OTHERS)
-        const val MAX_REMINDER_MINUTES = 60 * 24 * 30
+        const val MAX_REMINDER_MINUTES = pl.ambif.ambify.shared.Reminder.MAX_MINUTES
         const val WAITS_FOR_APPROVAL = "Wysłane do zatwierdzenia. Inni zobaczą je, gdy zatwierdzi je Admin albo Owner."
     }
 }

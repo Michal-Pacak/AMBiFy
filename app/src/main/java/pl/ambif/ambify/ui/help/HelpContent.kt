@@ -152,7 +152,9 @@ object Help {
             ), who = "Województwo i dni wolne zmienia Owner i role z uprawnieniem „Dni wolne w szkole”."),
             HelpTopic("Przypomnienia", listOf(
                 s("W formularzu wydarzenia stuknij „Przypomnienia”.", Mock.TAP, "Przypomnienia"),
-                s("Wybierz, ile wcześniej i komu przypomnieć.", Mock.MENU, "1 godz. wcześniej"),
+                s("Wybierz, ile wcześniej i komu przypomnieć.", Mock.MENU, "1 godz."),
+                // B-046 (0.8.1, plansza 4b): an own time.
+                s("Innego czasu? Stuknij „Inne”, wpisz liczbę i wybierz jednostkę — do 30 dni.", Mock.TYPE, "2 tyg."),
                 // B-047 (0.8.1, Michał 10.12): all-day events count from 8:00 on their day.
                 s("Przy wydarzeniu na cały dzień czas liczy się od 8:00 tego dnia.", Mock.MENU, "dzień wcześniej"),
             ), who = "Przypomnienia działają w kręgach z Premium.", premium = true),
@@ -182,7 +184,9 @@ object Help {
             )),
             HelpTopic("Przypomnienia", listOf(
                 s("Stuknij „Przypomnienia”.", Mock.TAP, "Przypomnienia"),
-                s("Wybierz, ile wcześniej i komu przypomnieć.", Mock.MENU, "1 godz. wcześniej"),
+                s("Wybierz, ile wcześniej i komu przypomnieć.", Mock.MENU, "1 godz."),
+                // B-046 (0.8.1, plansza 4b): an own time.
+                s("Innego czasu? Stuknij „Inne”, wpisz liczbę i wybierz jednostkę — do 30 dni.", Mock.TYPE, "2 tyg."),
                 // B-047 (0.8.1, Michał 10.12): all-day events count from 8:00 on their day.
                 s("Przy wydarzeniu na cały dzień czas liczy się od 8:00 tego dnia.", Mock.MENU, "dzień wcześniej"),
             ), who = "Przypomnienia działają w kręgach z Premium.", premium = true),

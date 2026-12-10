@@ -89,7 +89,12 @@ enum class ReminderKind { NOTIFICATION, ALARM }
 
 /** A reminder for one member (on their own phones): a notification or an alarm, [minutesBefore] the start. */
 @Serializable
-data class Reminder(val memberId: String, val kind: ReminderKind, val minutesBefore: Int)
+data class Reminder(val memberId: String, val kind: ReminderKind, val minutesBefore: Int) {
+    companion object {
+        /** B-046 (0.8.1): at most 30 days before, in the Calendar and the Timetable alike (the Timetable had 7 days). */
+        const val MAX_MINUTES = 30 * 24 * 60
+    }
+}
 
 @Serializable
 data class ExtraActivity(

@@ -741,7 +741,7 @@ class TimetableService(
         if (runCatching { LocalDate.parse(request.startDate) }.isFailure || request.recurrence.endDate?.let { runCatching { LocalDate.parse(it) }.isFailure } == true) {
             throw ApiException(HttpStatusCode.BadRequest, "bad_date", "Nieprawidłowa data.")
         }
-        if (request.recurrence.interval !in 1..52 || request.reminders.any { it.minutesBefore !in 0..(7 * 24 * 60) }) {
+        if (request.recurrence.interval !in 1..52 || request.reminders.any { it.minutesBefore !in 0..Reminder.MAX_MINUTES }) {
             throw ApiException(HttpStatusCode.BadRequest, "bad_rule", "Nieprawidłowe powtarzanie albo przypomnienie.")
         }
     }

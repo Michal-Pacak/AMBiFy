@@ -322,11 +322,6 @@ private val Brushless = androidx.compose.ui.graphics.SolidColor(Luxury.Faint)
 /** "w 1. środę": the weekday after "w". */
 private val DayAccusative = listOf("poniedziałek", "wtorek", "środę", "czwartek", "piątek", "sobotę", "niedzielę")
 
-internal fun beforeLabel(minutes: Int) = when {
-    minutes >= 1440 && minutes % 1440 == 0 -> if (minutes == 1440) "dzień" else "${minutes / 1440} dni"
-    minutes >= 60 && minutes % 60 == 0 -> "${minutes / 60} godz."
-    else -> "$minutes min"
-}
 
 /** "Co tydzień w pn, wt · do 5.01.2027 · pomija dni wolne" — what the rule means, in words. */
 internal fun describe(rule: Recurrence, start: LocalDate): String {
@@ -367,6 +362,28 @@ internal fun PersonChip(name: String, avatar: pl.ambif.ambify.shared.Avatar?, on
     ) {
         PersonAvatar(name, avatar, size = 26.dp, zoom = AvatarZoom.HOLD)
         Text(name, fontSize = 15.sp, color = if (on) Luxury.GoldLight else Luxury.TextMuted, fontFamily = pl.ambif.ambify.ui.theme.Luxury.HeadingFont)
+    }
+}
+
+@Composable
+internal fun GridChip(label: String, on: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    // B-046: an equal tile of the "Kiedy" grid; at a big font the label shrinks instead of breaking (like B-036).
+    Box(
+        modifier = modifier
+            .height(36.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .then(if (on) Modifier.background(Luxury.GoldFill) else Modifier.border(1.dp, Luxury.Outline, RoundedCornerShape(18.dp)))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 4.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label, maxLines = 1, softWrap = false,
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 13.sp, stepSize = 0.5.sp),
+            fontFamily = Luxury.HeadingFont,
+            fontWeight = if (on) FontWeight.Medium else FontWeight.Normal,
+            color = if (on) Luxury.OnGold else Luxury.TextMuted,
+        )
     }
 }
 
@@ -593,11 +610,33 @@ internal fun ReminderDialog(
     activityName: String,
     onDismiss: () -> Unit,
     onDelete: (() -> Unit)?,
+    /** B-046: when it starts (a one-off Calendar event), for the preview "— pt 27.11 o 17:00"; null = not shown. */
+    startAt: java.time.LocalDateTime? = null,
+    /** B-046: an all-day event — the time counts from 8:00 on its day (Michał 10.12.2026). */
+    allDay: Boolean = false,
     onDone: (List<Reminder>) -> Unit,
 ) {
     var who by remember { mutableStateOf(existing?.let { setOf(it.memberId) } ?: defaultRecipients.toSet()) }
     var kind by remember { mutableStateOf(existing?.kind ?: ReminderKind.NOTIFICATION) }
-    var minutes by remember { mutableStateOf(existing?.minutesBefore ?: 15) }
+    var minutes by remember { mutableStateOf(existing?.minutesBefore?.takeIf { it in ReminderPresets } ?: 15) }
+    // B-046 (plansza 4b): "Inne" = an own number and unit; an existing reminder outside the grid opens there.
+    val own0 = existing?.minutesBefore?.takeIf { it !in ReminderPresets }?.let(::splitMinutes)
+    var own by remember { mutableStateOf(own0 != null) }
+    var number by remember { mutableStateOf(own0?.first?.toString().orEmpty()) }
+    var unit by remember { mutableStateOf(own0?.second ?: ReminderUnit.MIN) }
+    var tried by remember { mutableStateOf(false) }
+    val ownMinutes = number.toIntOrNull()?.let { it.toLong() * unit.minutes }
+    val ownError = when {
+        !own -> null
+        ownMinutes == null || ownMinutes <= 0 -> "Wpisz, ile wcześniej."
+        ownMinutes > Reminder.MAX_MINUTES -> "Najwyżej 30 dni (4 tyg.) wcześniej."
+        else -> null
+    }
+    val chosen = if (own) ownMinutes?.toInt()?.takeIf { ownError == null } else minutes
+    // B-046: the own time and its message are below the fold on a small screen — show them (standard of forms).
+    val ownInView = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    var asked by remember { mutableStateOf(0) }
+    androidx.compose.runtime.LaunchedEffect(own, asked) { if (own) { kotlinx.coroutines.delay(120); ownInView.bringIntoView() } }
     LuxuryPopup(onDismiss = onDismiss) {
         Text("Przypomnienie", style = MaterialTheme.typography.titleLarge)
         LuxurySectionTitle("DLA KOGO")
@@ -609,7 +648,7 @@ internal fun ReminderDialog(
                 }
             }
         }
-        Text("Domyślnie osoba z zajęć. Każdy wybrany dostaje przypomnienie na swoim telefonie.", fontSize = 11.sp, color = Luxury.Disabled)
+        Text("Każdy wybrany dostaje przypomnienie na swoim telefonie.", fontSize = 11.sp, color = Luxury.Disabled)
         LuxurySectionTitle("JAK")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(ReminderKind.NOTIFICATION to "Powiadomienie", ReminderKind.ALARM to "Budzik").forEach { (option, label) ->
@@ -623,19 +662,79 @@ internal fun ReminderDialog(
                         .then(if (on) Modifier.background(Luxury.GoldBase.copy(alpha = 0.14f)) else Modifier)
                         .clickable { kind = option },
                     contentAlignment = Alignment.Center,
-                ) { Text(label, fontSize = 14.sp, color = if (on) Luxury.GoldLight else Luxury.TextMuted) }
+                ) {
+                    Text(
+                        label, maxLines = 1, softWrap = false, modifier = Modifier.padding(horizontal = 6.dp),
+                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 14.sp, stepSize = 0.5.sp),
+                        color = if (on) Luxury.GoldLight else Luxury.TextMuted,
+                    )
+                }
             }
         }
         Text(
             if (kind == ReminderKind.ALARM) "Dzwoni na pełnym ekranie, także przy wyciszonym telefonie — z drzemką 5 min."
-            else "Zwykłe powiadomienie: „$activityName za ${beforeLabel(minutes)}”.",
+            else chosen?.let { "Zwykłe powiadomienie: „$activityName za ${beforeLabel(it)}”." } ?: "Zwykłe powiadomienie z nazwą i czasem.",
             fontSize = 11.sp,
             color = Luxury.Disabled,
         )
         LuxurySectionTitle("KIEDY")
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf(5, 15, 30, 45, 60, 120, 1440).forEach { option ->
-                Chip(if (option == 1440) "dzień wcześniej" else beforeLabel(option), minutes == option) { minutes = option }
+        // B-046 (plansza 4b): a fixed 2 × 4 grid of equal tiles — always two lines, also on the S24 with a big font.
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            (ReminderPresets.map { it as Int? } + null).chunked(4).forEach { line ->
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    line.forEach { option ->
+                        if (option == null) GridChip("Inne", own, Modifier.weight(1f)) { own = true }
+                        else GridChip(presetLabel(option), !own && minutes == option, Modifier.weight(1f)) { minutes = option; own = false; tried = false }
+                    }
+                }
+            }
+        }
+        if (own) Column(modifier = Modifier.bringIntoViewRequester(ownInView), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = number,
+                    onValueChange = { typed -> number = typed.filter(Char::isDigit).take(3) },
+                    singleLine = true,
+                    isError = tried && ownError != null,
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+                    textStyle = MaterialTheme.typography.titleMedium.copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+                    modifier = Modifier.width(80.dp),
+                )
+                Row(
+                    modifier = Modifier.weight(1f).height(50.dp).border(1.dp, Luxury.Outline, RoundedCornerShape(12.dp)).padding(3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    ReminderUnit.entries.forEach { option ->
+                        val on = unit == option
+                        Box(
+                            modifier = Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape(9.dp))
+                                .then(if (on) Modifier.background(Luxury.GoldFill) else Modifier)
+                                .clickable { unit = option },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                option.label, maxLines = 1, softWrap = false,
+                                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 14.sp, stepSize = 0.5.sp),
+                                color = if (on) Luxury.OnGold else Luxury.TextMuted,
+                                fontWeight = if (on) FontWeight.Medium else FontWeight.Normal,
+                            )
+                        }
+                    }
+                }
+            }
+            if (tried && ownError != null) pl.ambif.ambify.ui.components.FieldError(ownError)
+            chosen?.let { value ->
+                val how = if (kind == ReminderKind.ALARM) "Budzik" else "Powiadomienie"
+                val at = startAt?.minusMinutes(value.toLong())?.let { at ->
+                    val day = listOf("pn", "wt", "śr", "czw", "pt", "sob", "nd")[at.dayOfWeek.value - 1]
+                    " — $day ${at.dayOfMonth}.${"%02d".format(at.monthValue)} o ${at.hour}:${"%02d".format(at.minute)}"
+                }.orEmpty()
+                Column(
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).border(1.dp, Luxury.Outline, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 8.dp),
+                ) {
+                    Text("$how ${beforeLabel(value)} przed$at.", fontSize = 13.sp, color = Luxury.TextMuted)
+                    if (allDay) Text("Przy wydarzeniu na cały dzień liczymy od 8:00 tego dnia.", fontSize = 11.sp, color = Luxury.Disabled)
+                }
             }
         }
         // B-026: deleting is not next to saving — it is at the end of the content.
@@ -644,7 +743,9 @@ internal fun ReminderDialog(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AppButton("Anuluj", ButtonRole.NORMAL, Modifier.weight(1f), onClick = onDismiss)
                 AppButton(if (existing == null) "Dodaj" else "Zapisz", ButtonRole.MAIN, Modifier.weight(1f), enabled = who.isNotEmpty()) {
-                    onDone(who.map { Reminder(it, kind, minutes) })
+                    tried = true
+                    asked++
+                    chosen?.let { value -> onDone(who.map { Reminder(it, kind, value) }) }
                 }
             }
         }
