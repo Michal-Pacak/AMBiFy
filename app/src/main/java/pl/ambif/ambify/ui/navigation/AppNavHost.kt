@@ -276,7 +276,15 @@ fun AppNavHost(
             }
 
             composable(AppDestination.Calendar.route) {
-                CalendarScreen(resetKey = moduleReselections, onOpenAttention = { navController.navigate(AppDestination.Attention.route) })
+                CalendarScreen(
+                    resetKey = moduleReselections,
+                    onOpenAttention = { navController.navigate(AppDestination.Attention.route) },
+                    // B-043: an extra activity → its form in the Plan lekcji.
+                    onOpenActivity = { id ->
+                        pl.ambif.ambify.features.timetable.TimetableNavigation.open.value = id
+                        navController.navigateToBottomDestination(AppDestination.Timetable.route)
+                    },
+                )
             }
 
             composable(AppDestination.Missions.route) {

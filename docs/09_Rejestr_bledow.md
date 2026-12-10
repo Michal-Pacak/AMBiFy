@@ -473,20 +473,20 @@ zgłoszenia, kilka po przecinku). Słowa w linii „Stan”:
 - **Propozycja naprawy (do akceptacji):** (1) wysokość = stała liczba miejsc pod paskiem dni: Mała = sam pasek dni + 1 wiersz, Średnia = 3 wiersze, Duża = 5 wierszy; gdy wybrany dzień ma mniej wydarzeń, dobieramy kolejne dni („jutro”, „śr. 9.12”) jak w liście nadchodzących, więc karta ma zawsze swoją wysokość. (2) znacznik większy (8 dp) i wyraźniej różny: ● złota kropka, ○ szare (Faint) kółko; albo liczba wydarzeń zamiast znacznika. Najpierw makieta.
 
 ## B-043 · Plan lekcji: stuknięcie w zajęcia dodatkowe nie otwiera ich edycji
-- **Stan:** przyjęty
+- **Stan:** w naprawie 0.8.1
 - **Zgłoszenie (oryginał):** „Kolejny błąd: kliknięcie w zajęcie dodatkowe z planu lekcji nie wchodzi w edycję tego ustawienia - z tego co pamietam to mielismy miec mozliwosc edycji w obie strony.” (Michał, 07.12).
 - **Zgłoszony:** 07.12.2026
-- **Status:** nowy (do naprawy w 0.8.1).
+- **Status:** w TEST 0.7.174 (10.12.2026) · Michał: „rób” (10.12): stuknięcie w zajęcia w Planie lekcji (widok dnia i tygodnia) otwiera ich formularz, „Wstecz”/[Anuluj]/[Zapisz] wracają na plan (`Page.Form.back`); w Kalendarzu zajęcia na liście dnia, w agendzie i na osi czasu widoku Dzień otwierają formularz w Planie lekcji (`TimetableNavigation`); przy okazji bloki wydarzeń na osi czasu widoku Dzień otwierają szczegóły (wcześniej nie reagowały). Pomoc „?” (Plan lekcji, Zajęcia dodatkowe, Kalendarz). Sprawdzone na S10+, zrzut `docs/images/bledy/B-043-po.png`.
 - **Co się dzieje:** na planie lekcji (widok dnia) wiersz zajęć dodatkowych nie reaguje na stuknięcie. W widoku tygodnia stuknięcie przenosi tylko do dnia. Edycja działa wyłącznie z listy [[Zajęcia dodatkowe]] (Edytuj).
 - **Analiza:** `features/timetable/TimetableScreen.kt`: `ExtraRow` (widok dnia, ok. l. 525) nie ma `clickable`; w tygodniu (ok. l. 683) klik = `onDay(date)`. Formularz `ExtraFormScreen` jest dostępny tylko przez `Page.Extras → onEdit`. Z Kalendarza (wydarzenie z zajęć) też trzeba sprawdzić, dokąd prowadzi „Edytuj” — „w obie strony” = z planu do formularza zajęć i z Kalendarza do tego samego formularza.
 - **Propozycja naprawy (do akceptacji):** stuknięcie w zajęcia na planie (dzień i tydzień) → `Page.Form(activity)` (dla tych, którzy mogą edytować; reszta → szczegóły tylko do odczytu); „Wstecz” wraca na plan, nie na listę. W Kalendarzu wydarzenie z zajęć → [[Edytuj]] otwiera formularz zajęć w Planie lekcji.
 
 ## B-044 · Kalendarz, widok tygodnia: brak linii oddzielających dni
-- **Stan:** przyjęty
+- **Stan:** w naprawie 0.8.1
 - **Aplikacja:** PROD adee3269
 - **Zgłoszenie (oryginał):** „brakuje jakichs linii oddzielajacych dni. subtelne nie dochodzace do konca” (zgłoszenie z aplikacji PROD 0.8.0, Samsung SM-S928B, ekran Kalendarz, 07.12 16:00). Zrzut: `docs/images/bledy/B-044.jpg`.
 - **Zgłoszony:** 07.12.2026
-- **Status:** nowy (do naprawy w 0.8.1).
+- **Status:** w TEST 0.7.173 (10.12.2026) · Michał: „rób” (10.12): między dniami widoku Tydzień cienka linia `Luxury.Faint` 35%, od kolumny daty (50 dp) do 24 dp przed prawą krawędzią. Sprawdzone na S10+, zrzut `docs/images/bledy/B-044-po.png`.
 - **Co się dzieje:** w widoku Tydzień dni (1 PN, 2 WT, …) idą jeden pod drugim bez żadnego podziału; przy kilku wydarzeniach trudno zobaczyć, gdzie kończy się dzień.
 - **Analiza:** `CalendarScreen.kt`, `WeekView` (ok. l. 1023): wiersze dni w kolumnie tylko z odstępem, bez `LuxuryDivider`.
 - **Propozycja naprawy (do akceptacji):** między dniami cienka linia `Luxury.Faint` ok. 35% przezroczystości, z wcięciem — zaczyna się za kolumną daty i nie dochodzi do prawej krawędzi (jak w liście dnia).

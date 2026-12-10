@@ -122,6 +122,8 @@ object Help {
                 s("Stuknij wydarzenie na liście dnia.", Mock.TAP, "Kino"),
                 s("Stuknij [[Edytuj]] albo [[Usuń]].", Mock.TAP, "Edytuj"),
                 s("Przy powtarzanym wybierz „Tylko to”, „To i następne” albo „Wszystkie”.", Mock.MENU),
+                // B-043 (0.8.1)
+                s("Zajęcia dodatkowe zmieniasz w **Planie lekcji** — stuknij je tutaj, a otworzy się ich formularz.", Mock.TAP, "Basen"),
             ), who = "Swoje — każdy. Cudze zależy od roli."),
             HelpTopic("Kolory osób i kategorii", listOf(
                 s("Stuknij trybik — otworzą się **Ustawienia Kalendarza**.", Mock.TAP, "⚙"),
@@ -258,7 +260,9 @@ object Help {
             HelpTopic("Dzień i tydzień", listOf(s("Stuknij „Dzień” albo „Tydzień”.", Mock.TAP, "Tydzień"), s("Przesuń w bok, żeby przejść do innego dnia.", Mock.SWIPE))),
             HelpTopic("Inne dziecko", listOf(s("Stuknij imię dziecka na górze.", Mock.TAP, "Filip"))),
             HelpTopic("Szczegóły lekcji", listOf(s("Stuknij lekcję: sala, nauczyciel, zastępstwo.", Mock.TAP))),
-            HelpTopic("Zajęcia dodatkowe", listOf(s("Stuknij [[+ Zajęcia dodatkowe]].", Mock.TAP, "+ Zajęcia"), s("Wpisz nazwę, dni, godziny i miejsce.", Mock.TYPE, "Basen")),
+            HelpTopic("Zajęcia dodatkowe", listOf(s("Stuknij [[+ Zajęcia dodatkowe]].", Mock.TAP, "+ Zajęcia"), s("Wpisz nazwę, dni, godziny i miejsce.", Mock.TYPE, "Basen"),
+                // B-043 (0.8.1)
+                s("Żeby je zmienić, stuknij zajęcia w planie — otworzy się ich formularz.", Mock.TAP, "Basen")),
                 who = "Dodają: Owner i role z uprawnieniem „Zajęcia dodatkowe”."),
             HelpTopic("Połączenie z dziennikiem", listOf(s("Stuknij trybik → [[Połącz z eduVulcan]].", Mock.TAP, "Połącz"), s("Zaloguj się w eduVulcan w trzech krokach.", Mock.TYPE)),
                 who = "Łączy: Owner albo Admin."),
@@ -285,7 +289,8 @@ object Help {
         "Zajęcia dodatkowe", "Basen, szachy, angielski — stałe zajęcia po szkole. Widać je w planie i na Pulpicie.",
         listOf(
             HelpTopic("Dodawanie zajęć", listOf(s("Wpisz nazwę i miejsce.", Mock.TYPE, "Basen"), s("Zaznacz dzieci, dni i godziny.", Mock.CHECK), s("Stuknij [[Zapisz]] na dole ekranu. Jeśli czegoś brakuje, ekran pokaże to pole na czerwono.", Mock.TAP, "Zapisz"))),
-            HelpTopic("Zmiana i usuwanie", listOf(s("Stuknij zajęcia na liście.", Mock.TAP), s("Zmień i zapisz albo stuknij [[Usuń]].", Mock.TAP, "Usuń"))),
+            // B-043 (0.8.1): also straight from the plan (day and week).
+            HelpTopic("Zmiana i usuwanie", listOf(s("Stuknij zajęcia w planie (dzień albo tydzień) albo na tej liście (⋮ → „Edytuj”).", Mock.TAP, "Basen"), s("Zmień i zapisz albo stuknij [[Usuń]].", Mock.TAP, "Usuń"))),
         ),
     )
 

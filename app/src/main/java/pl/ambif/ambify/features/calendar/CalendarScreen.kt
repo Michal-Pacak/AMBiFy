@@ -152,6 +152,8 @@ internal class CalendarUi(
     val onOpen: (EventOccurrence) -> Unit = {},
     /** Tap on the holiday / break line of a day: their details (plansza 6.3). */
     val onLines: (LocalDate) -> Unit = {},
+    /** B-043: tap on an extra activity — its form in the Plan lekcji; null = not tappable (widgets). */
+    val onActivity: ((ActivityOccurrence) -> Unit)? = null,
 ) {
     private val byCategory get() = settings.colorBy == ColorBy.CATEGORIES
     private val filter get() = settings.filter
@@ -190,7 +192,7 @@ internal class CalendarUi(
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun CalendarScreen(resetKey: Int = 0, onOpenAttention: () -> Unit = {}) {
+fun CalendarScreen(resetKey: Int = 0, onOpenAttention: () -> Unit = {}, onOpenActivity: (String) -> Unit = {}) {
     val session = LocalAppSession.current
     val api = session.api
     val context = LocalContext.current
@@ -261,6 +263,7 @@ fun CalendarScreen(resetKey: Int = 0, onOpenAttention: () -> Unit = {}) {
         today = LocalDate.now(),
         onOpen = { o -> detailsKey = "${o.event.id}|${o.date}" },
         onLines = { d -> linesOf = d.toString() },
+        onActivity = { a -> onOpenActivity(a.activity.id) },
     )
     val kind = CalendarViewKind.entries.firstOrNull { it.name == view } ?: CalendarViewKind.MONTH
     fun pick(next: CalendarViewKind) {
@@ -965,7 +968,11 @@ private fun TripBox(check: TripCheck, onCheck: (Boolean) -> Unit) {
 @Composable
 private fun ActivityRow(ui: CalendarUi, a: ActivityOccurrence) {
     val student = ui.data.students.firstOrNull { it.id == a.activity.studentId }
-    Row(modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+            .then(ui.onActivity?.let { open -> Modifier.clickable(onClickLabel = "Otwórz w Planie lekcji") { open(a) } } ?: Modifier),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
         Text(a.activity.startTime, modifier = Modifier.width(56.dp), color = Luxury.TextMuted, fontSize = 12.sp)
         Column(modifier = Modifier.weight(1f).padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(a.activity.name, color = Luxury.Text, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -1045,7 +1052,12 @@ private fun WeekView(ui: CalendarUi, selected: LocalDate, onSelect: (LocalDate) 
         val start = startOf(page)
         val days = remember(ui.data, ui.settings, start) { ui.days(start, start.plusDays(6)) }
         LuxuryCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 2.dp), spacing = 0.dp) {
-            days.forEach { day -> WeekDayRow(ui, day) { onOpenDay(day.date) } }
+            days.forEachIndexed { index, day ->
+                // B-044 (Michał 07.12: „subtelne, nie dochodzące do końca”): a thin line between days, starting after
+                // the date column (40 + 10 dp) and ending short of the right edge.
+                if (index > 0) Box(Modifier.padding(start = 50.dp, end = 24.dp).fillMaxWidth().height(1.dp).background(Luxury.Faint.copy(alpha = 0.35f)))
+                WeekDayRow(ui, day) { onOpenDay(day.date) }
+            }
         }
     }
 }
@@ -1147,11 +1159,11 @@ private fun DayView(ui: CalendarUi, selected: LocalDate, onSelect: (LocalDate) -
     val blocks = day.events.filter { !it.multiDay && !it.values.allDay }.mapNotNull { o ->
         val start = o.values.startTime?.let(::minutes) ?: return@mapNotNull null
         val end = o.values.endTime?.let(::minutes)?.takeIf { it > start } ?: (start + 60)
-        Block(start, end, ui.color(o), o.values.title, ui.people(o)?.joinToString(", ") { it.name } ?: "wszyscy")
+        Block(start, end, ui.color(o), o.values.title, ui.people(o)?.joinToString(", ") { it.name } ?: "wszyscy") { ui.onOpen(o) }
     } + day.activities.mapNotNull { a ->
         val start = minutes(a.activity.startTime) ?: return@mapNotNull null
         val end = minutes(a.activity.endTime)?.takeIf { it > start } ?: (start + 60)
-        Block(start, end, ui.color(a), a.activity.name, "zajęcia")
+        Block(start, end, ui.color(a), a.activity.name, "zajęcia", ui.onActivity?.let { open -> { open(a) } })
     }
     if (blocks.isEmpty() && allDay.isEmpty() && day.holiday == null && day.breaks.isEmpty()) {
         Text("Nic zaplanowanego.", color = Luxury.Quiet, fontSize = 14.sp)
@@ -1181,7 +1193,9 @@ private fun DayView(ui: CalendarUi, selected: LocalDate, onSelect: (LocalDate) -
                         val height = (HourHeight * ((block.end - block.start) / 60f)).coerceAtLeast(26.dp)
                         Column(
                             modifier = Modifier.offset(x = width * col, y = top + 6.dp).width(width - 3.dp).height(height - 2.dp)
-                                .clip(RoundedCornerShape(10.dp)).background(block.color).padding(horizontal = 8.dp, vertical = 4.dp),
+                                .clip(RoundedCornerShape(10.dp)).background(block.color)
+                                .then(block.onClick?.let { Modifier.clickable(onClick = it) } ?: Modifier)
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
                         ) {
                             Text(block.title, color = Luxury.OnPastel, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(block.who, color = Luxury.OnPastel.copy(alpha = 0.75f), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -1196,7 +1210,8 @@ private fun DayView(ui: CalendarUi, selected: LocalDate, onSelect: (LocalDate) -
     }
 }
 
-private data class Block(val start: Int, val end: Int, val color: Color, val title: String, val who: String)
+/** B-043 (0.8.1): [onClick] — an event opens its details, an extra activity its form in the Plan lekcji. */
+private data class Block(val start: Int, val end: Int, val color: Color, val title: String, val who: String, val onClick: (() -> Unit)? = null)
 
 private fun minutes(time: String): Int? = runCatching { LocalTime.parse(time).let { it.hour * 60 + it.minute } }.getOrNull()
 

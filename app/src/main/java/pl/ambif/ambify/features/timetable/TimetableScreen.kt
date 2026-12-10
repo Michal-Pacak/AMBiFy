@@ -98,10 +98,16 @@ import pl.ambif.ambify.ui.theme.LuxurySectionTitle
 private enum class TimetableView { DAY, WEEK }
 
 /** What the timetable shows: the plan, the list of extra activities, or the form of one. */
+/** B-043: an extra activity tapped in the Calendar (its id); the Plan lekcji opens its form and clears it. */
+object TimetableNavigation {
+    val open = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+}
+
 private sealed interface Page {
     data object Plan : Page
     data object Extras : Page
-    data class Form(val activity: ExtraActivity?) : Page
+    /** B-043: [back] = where "<" and saving return — the plan when opened from it, else the list. */
+    data class Form(val activity: ExtraActivity?, val back: Page = Extras) : Page
     data object Settings : Page
     /** [from]: where "<" goes back to (the plan or the timetable settings): one step. */
     data class Connect(val from: Page) : Page
@@ -201,7 +207,7 @@ fun TimetableScreen(resetKey: Int = 0) {
         session.refreshReminders()
     }
     LaunchedEffect(resetKey) { if (resetKey > 0) page = Page.Plan }
-    BackHandler(enabled = page != Page.Plan) { page = if (page is Page.Form) Page.Extras else Page.Plan }
+    BackHandler(enabled = page != Page.Plan) { page = (page as? Page.Form)?.back ?: Page.Plan }
     val canLink = me.can(Action.TIMETABLE_LINK_VULCAN)
     // 0.7.10: the phones' sound symbol for those who switch the school silence (fresh after the settings).
     var silence by remember { mutableStateOf<List<pl.ambif.ambify.shared.StudentSilence>?>(null) }
@@ -212,6 +218,15 @@ fun TimetableScreen(resetKey: Int = 0) {
     }
 
     val current = week
+    // B-043: an extra activity tapped in the Calendar opens its form here (back = the plan).
+    val fromCalendar by TimetableNavigation.open.collectAsState()
+    LaunchedEffect(fromCalendar, current) {
+        val id = fromCalendar ?: return@LaunchedEffect
+        val activity = current?.activities?.firstOrNull { it.id == id } ?: return@LaunchedEffect
+        TimetableNavigation.open.value = null
+        studentId = activity.studentId
+        page = Page.Form(activity, back = Page.Plan)
+    }
     val students = current?.students.orEmpty()
     val savedStudent = remember(communityId) { StudentChoice.saved(context, communityId) }
     val selected = students.firstOrNull { it.id == studentId } ?: StudentChoice.pick(students, me.id, savedStudent)
@@ -235,10 +250,10 @@ fun TimetableScreen(resetKey: Int = 0) {
             members = members,
             activity = shown.activity,
             preselected = selected?.id,
-            onBack = { page = Page.Extras },
+            onBack = { page = shown.back },
             onSaved = { message ->
                 notice = message
-                page = Page.Extras
+                page = shown.back
                 scope.launch {
                     runCatching { reload() }
                     session.refreshReminders()
@@ -325,9 +340,9 @@ fun TimetableScreen(resetKey: Int = 0) {
                 }
                 if (view == TimetableView.DAY) {
                     DayPicker(LocalDate.parse(current.monday), LocalDate.parse(day), today) { day = it.toString() }
-                    DayCard(current, student, LocalDate.parse(day), today) { lesson = student to it }
+                    DayCard(current, student, LocalDate.parse(day), today, onExtra = { page = Page.Form(it, back = Page.Plan) }) { lesson = student to it }
                 } else {
-                    WeekGrid(current, student, today, onLesson = { lesson = student to it }, onDay = {
+                    WeekGrid(current, student, today, onLesson = { lesson = student to it }, onExtra = { page = Page.Form(it, back = Page.Plan) }, onDay = {
                         day = it.toString()
                         view = TimetableView.DAY
                     })
@@ -494,7 +509,7 @@ internal fun TimetableWeek.extrasOn(student: Student, date: LocalDate): List<Ext
 }
 
 @Composable
-private fun DayCard(week: TimetableWeek, student: Student, date: LocalDate, today: LocalDate, onLesson: (Lesson) -> Unit) {
+private fun DayCard(week: TimetableWeek, student: Student, date: LocalDate, today: LocalDate, onExtra: (ExtraActivity) -> Unit, onLesson: (Lesson) -> Unit) {
     val lessons = week.lessons[student.id].orEmpty().filter { it.date == date.toString() }.sortedBy { it.position }
     val now = LocalTime.now()
     LuxuryCard(contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 8.dp), spacing = 2.dp) {
@@ -524,7 +539,7 @@ private fun DayCard(week: TimetableWeek, student: Student, date: LocalDate, toda
         }
         extras.forEach { activity ->
             val reminders = if (activity.reminders.isEmpty()) "" else " · przypomnienia: ${activity.reminders.size}"
-            ExtraRow(activity.name, "${activity.startTime.shortTime()}–${activity.endTime.shortTime()} · dodał(a): ${activity.createdByName}$reminders", color, color.copy(alpha = 0.12f))
+            ExtraRow(activity.name, "${activity.startTime.shortTime()}–${activity.endTime.shortTime()} · dodał(a): ${activity.createdByName}$reminders", color, color.copy(alpha = 0.12f)) { onExtra(activity) }
         }
     }
 }
@@ -608,9 +623,11 @@ private fun RunningLesson(lesson: Lesson, span: Pair<LocalTime, LocalTime>, now:
 }
 
 @Composable
-private fun ExtraRow(name: String, details: String, color: Color, tint: Color, marker: Boolean = true) {
+private fun ExtraRow(name: String, details: String, color: Color, tint: Color, marker: Boolean = true, onClick: (() -> Unit)? = null) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp).heightIn(min = 50.dp).clip(RoundedCornerShape(14.dp)).background(tint).padding(horizontal = 12.dp, vertical = 6.dp),
+        modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp).heightIn(min = 50.dp).clip(RoundedCornerShape(14.dp)).background(tint)
+            .then(if (onClick != null) Modifier.clickable(onClickLabel = "Edytuj zajęcia", onClick = onClick) else Modifier)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -624,7 +641,7 @@ private fun ExtraRow(name: String, details: String, color: Color, tint: Color, m
 }
 
 @Composable
-private fun WeekGrid(week: TimetableWeek, student: Student, today: LocalDate, onLesson: (Lesson) -> Unit, onDay: (LocalDate) -> Unit) {
+private fun WeekGrid(week: TimetableWeek, student: Student, today: LocalDate, onLesson: (Lesson) -> Unit, onExtra: (ExtraActivity) -> Unit, onDay: (LocalDate) -> Unit) {
     val monday = LocalDate.parse(week.monday)
     val lessons = week.lessons[student.id].orEmpty()
     val byDay = lessons.groupBy { it.date }
@@ -682,7 +699,7 @@ private fun WeekGrid(week: TimetableWeek, student: Student, today: LocalDate, on
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     week.extrasOn(student, date).forEach { activity ->
                         Column(
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(9.dp)).background(color.copy(alpha = 0.14f)).clickable { onDay(date) }.padding(2.dp),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(9.dp)).background(color.copy(alpha = 0.14f)).clickable(onClickLabel = "Edytuj zajęcia") { onExtra(activity) }.padding(2.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {
