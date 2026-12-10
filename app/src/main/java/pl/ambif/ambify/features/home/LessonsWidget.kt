@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -191,7 +192,17 @@ internal fun LessonsWidget(
                 Spacer(Modifier.height(8.dp))
                 LuxuryDivider()
                 Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(day.footerLabel, fontSize = 10.5.sp, fontFamily = pl.ambif.ambify.ui.theme.Luxury.HeadingFont, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, color = Luxury.TextMuted, modifier = Modifier.weight(1f))
+                    // B-050: at half width with a big font "KONIEC DZIŚ" broke into "KONIE / C DZIŚ"; now whole words
+                    // go to the next line ("KONIEC" / "DZIŚ").
+                    androidx.compose.foundation.layout.FlowRow(
+                        modifier = Modifier.weight(1f).padding(end = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        day.footerLabel.split(' ').forEach { word ->
+                            Text(word, autoSize = shrink(10.5f, 7f), fontFamily = pl.ambif.ambify.ui.theme.Luxury.HeadingFont, fontWeight = FontWeight.Bold, letterSpacing = 1.sp,
+                                color = Luxury.TextMuted, maxLines = 1, softWrap = false)
+                        }
+                    }
                     Text(day.footerTime, fontSize = 20.sp, fontWeight = FontWeight.Medium, color = Luxury.GoldLight)
                 }
             }
@@ -283,6 +294,10 @@ private fun PersonSwitch(people: List<Student>, selected: String?, interactive: 
     }
 }
 
+/** B-050: a widget line's word never breaks in the middle — at a big font on half width it shrinks instead. */
+private fun shrink(max: Float, min: Float = max * 0.7f) =
+    androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = min.sp, maxFontSize = max.sp, stepSize = 0.5.sp)
+
 @Composable
 private fun LessonLine(lesson: Lesson, running: Boolean, past: Boolean) {
     val span = lesson.span()
@@ -291,12 +306,20 @@ private fun LessonLine(lesson: Lesson, running: Boolean, past: Boolean) {
         past || lesson.cancelled -> Luxury.Disabled.copy(alpha = 0.7f)
         else -> Luxury.Text
     }
+    // B-050: on a narrow widget (half width, big font) the tags are short, as in the Plan lekcji's week grid.
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val narrow = maxWidth < 220.dp
     Row(modifier = Modifier.fillMaxWidth().heightIn(min = 28.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(span?.first?.short() ?: lesson.time, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = if (running) Luxury.GoldLight else Luxury.TextMuted, modifier = Modifier.width(48.dp))
+        Text(span?.first?.short() ?: lesson.time, autoSize = shrink(13f), maxLines = 1, softWrap = false, fontWeight = FontWeight.Medium, color = if (running) Luxury.GoldLight else Luxury.TextMuted, modifier = Modifier.width(48.dp).padding(end = 4.dp))
         Text(
-            lesson.subject,
+            // B-050: narrow → the week grid's short names (MAT, ANG), so a tag like "zast." leaves room for the subject.
+            if (narrow) pl.ambif.ambify.features.timetable.abbreviation(lesson.subject) else lesson.subject,
             fontSize = WidgetText.Item,
-            color = color,
+            color = if (narrow && !running && !past) when (lesson.change?.kind) {
+                ChangeKind.SUBSTITUTION, ChangeKind.CHANGED -> Substitution
+                ChangeKind.CANCELLED -> Cancelled
+                else -> color
+            } else color,
             fontWeight = if (running) FontWeight.Medium else FontWeight.Normal,
             textDecoration = if (lesson.cancelled) TextDecoration.LineThrough else null,
             maxLines = 1,
@@ -305,18 +328,21 @@ private fun LessonLine(lesson: Lesson, running: Boolean, past: Boolean) {
         )
         val change = lesson.change?.kind
         val (tag, tagColor) = when {
-            change == ChangeKind.CANCELLED -> "odwołana" to Cancelled
-            change == ChangeKind.SUBSTITUTION -> "zastępstwo" to Substitution
+            change == ChangeKind.CANCELLED -> (if (narrow) "odwoł." else "odwołana") to Cancelled
+            change == ChangeKind.SUBSTITUTION -> (if (narrow) "zast." else "zastępstwo") to Substitution
             change == ChangeKind.CHANGED -> "zmiana" to Substitution
-            running -> (if (lesson.room.isBlank()) "teraz" else "teraz · s. ${lesson.room}") to Luxury.GoldLight
+            running -> (if (lesson.room.isBlank() || narrow) "teraz" else "teraz · s. ${lesson.room}") to Luxury.GoldLight
             else -> "" to Color.Transparent
         }
-        if (tag.isNotEmpty()) Text(tag, fontSize = 11.sp, color = tagColor, modifier = Modifier.padding(start = 8.dp))
+        // B-050: too narrow for a tag beside the subject (≈115 dp) — the subject takes the tag's colour instead.
+        if (tag.isNotEmpty() && !narrow) Text(tag, autoSize = shrink(11f), maxLines = 1, softWrap = false, color = tagColor, modifier = Modifier.padding(start = 6.dp).widthIn(max = 96.dp))
+    }
     }
 }
 
 @Composable
-private fun ExtraLine(extra: ExtraActivity, dashed: Boolean) {
+private fun ExtraLine(extra: ExtraActivity, dashed: Boolean) = androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val narrow = maxWidth < 220.dp
     val line = Luxury.GoldBase.copy(alpha = 0.35f)
     Row(
         modifier = Modifier
@@ -329,9 +355,10 @@ private fun ExtraLine(extra: ExtraActivity, dashed: Boolean) {
             .padding(top = if (dashed) 2.dp else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(extra.startTime.shortTime(), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Luxury.TextMuted, modifier = Modifier.width(48.dp))
+        Text(extra.startTime.shortTime(), autoSize = shrink(13f), maxLines = 1, softWrap = false, fontWeight = FontWeight.Medium, color = Luxury.TextMuted, modifier = Modifier.width(48.dp).padding(end = 4.dp))
         Text(extra.name, fontSize = 14.sp, color = Luxury.Text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        Text("dodatkowe", fontSize = 11.sp, color = Luxury.TextMuted, modifier = Modifier.padding(start = 8.dp))
+        // B-050: on a narrow widget the dashed line already says "dodatkowe" — the name gets the room.
+        if (!narrow) Text("dodatkowe", autoSize = shrink(11f, 7f), maxLines = 1, softWrap = false, color = Luxury.TextMuted, modifier = Modifier.padding(start = 6.dp).widthIn(max = 96.dp))
     }
 }
 
@@ -339,9 +366,9 @@ private fun ExtraLine(extra: ExtraActivity, dashed: Boolean) {
 private fun MoreLink(text: String, enabled: Boolean, onClick: () -> Unit) {
     Text(
         text,
-        fontSize = 13.sp,
+        autoSize = shrink(13f, 6.5f), maxLines = 1, softWrap = false,
         color = Luxury.GoldText,
-        modifier = Modifier
+        modifier = Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .heightIn(min = 40.dp)

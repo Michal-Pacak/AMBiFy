@@ -464,10 +464,10 @@ zgłoszenia, kilka po przecinku). Słowa w linii „Stan”:
 - **Analiza:** `Tag` w CalendarScreen.kt miał stałe 10 sp i zawijał tekst. Naprawa: 1 linia, `softWrap = false`, `TextAutoSize` 10 → 7 sp (dotyczy też ŚWIĘTO / PRZERWA / WOLNE).
 
 ## B-042 · Widget Kalendarz (tydzień): wysokość nic nie zmienia, ● i ○ prawie nie do odróżnienia
-- **Stan:** w analizie
+- **Stan:** w naprawie 0.8.1
 - **Zgłoszenie (oryginał):** „DODAJ BLAD - WYSOKOSC WIDGETU DLA KALENDARZA NIE MA ZNACZENIA (PRZYNAJMNIEJ DL A WERSJI 1 TYDZIEN a kroopi/kółka sa mało różniące się” (Michał, 07.12, po wydaniu 0.8.0).
 - **Zgłoszony:** 07.12.2026
-- **Status:** nowy (do naprawy w 0.8.1). Zrzut: do zrobienia na S10+ przy naprawie. · plansza **4c** na kanwie Kalendarza przedstawiona 10.12 — czeka na wybór wariantu.
+- **Status:** w TEST 0.7.184 (10.12.2026) · plansza 4c, wariant A (Michał 10.12): wysokość = liczba wierszy (Mała 1, Średnia 3, Duża 5), brakujące uzupełniają kolejne dni (do 14 dni) z nagłówkami „DZIŚ · CZW 10.12” / „JUTRO · …”; znacznik 8 dp — złota kropka / szare kółko. Pomoc „?” (widgety). Sprawdzone na S10+ jak S24: `docs/images/bledy/B-042-po.png`, `B-042-po-dni.png`.
 - **Co się dzieje:** w widgecie „Kalendarz”, zakres Tydzień, pełna szerokość, karta ma tę samą wysokość niezależnie od Mała/Średnia/Duża. Kropka „jest coś Twojego” (●) i kółko „tylko inni” (○) wyglądają prawie tak samo.
 - **Analiza:** `CalendarWidgets.kt`, `WeekRow`: wysokość jest tylko limitem wierszy listy wybranego dnia (2/4/6), a karta kurczy się do treści. Gdy wybrany dzień ma 0–2 wydarzenia, Mała, Średnia i Duża wyglądają identycznie. `Marker` ma 6 dp: pełna kropka obok obrysu 1,3 dp, na ciemnym tle przy tej wielkości różnią się kilkoma pikselami.
 - **Propozycja naprawy (do akceptacji):** (1) wysokość = stała liczba miejsc pod paskiem dni: Mała = sam pasek dni + 1 wiersz, Średnia = 3 wiersze, Duża = 5 wierszy; gdy wybrany dzień ma mniej wydarzeń, dobieramy kolejne dni („jutro”, „śr. 9.12”) jak w liście nadchodzących, więc karta ma zawsze swoją wysokość. (2) znacznik większy (8 dp) i wyraźniej różny: ● złota kropka, ○ szare (Faint) kółko; albo liczba wydarzeń zamiast znacznika. Najpierw makieta.
@@ -492,11 +492,11 @@ zgłoszenia, kilka po przecinku). Słowa w linii „Stan”:
 - **Propozycja naprawy (do akceptacji):** między dniami cienka linia `Luxury.Faint` ok. 35% przezroczystości, z wcięciem — zaczyna się za kolumną daty i nie dochodzi do prawej krawędzi (jak w liście dnia).
 
 ## B-045 · Moje zgłoszenia: naprawione zostają na liście, nie da się ich usunąć
-- **Stan:** w analizie
+- **Stan:** w naprawie 0.8.1
 - **Aplikacja:** PROD e3a49662
 - **Zgłoszenie (oryginał):** „zostaje zrobione i nieda się usunąć naprawionego” (zgłoszenie z aplikacji PROD 0.7.12 kids, Realme RMX3493 — telefon Filipa, ekran Moje zgłoszenia, 07.12 15:46). Zrzut: `docs/images/bledy/B-045.jpg`.
 - **Zgłoszony:** 07.12.2026
-- **Status:** nowy (do decyzji — raczej zmiana niż błąd). · plansza **4c** na kanwie Kalendarza przedstawiona 10.12 — czeka na wybór wariantu.
+- **Status:** w TEST 0.7.184 (10.12.2026) · plansza 4c, wariant A (Michał 10.12): otwarte na górze, Naprawione/Odrzucone w zwiniętej sekcji „Zamknięte (N)” na dole (kropka, gdy w środku jest świeża odpowiedź; stan zwinięcia w telefonie). Pomoc „?”. Sprawdzone na S10+: `docs/images/bledy/B-045-po.png`, `B-045-po-rozwiniete.png`.
 - **Co się dzieje:** zgłoszenia „Naprawione w 0.7.10” stoją na liście razem z otwartymi i nie ma jak ich schować.
 - **Analiza:** `features/reports/ReportScreens.kt` — lista pokazuje wszystkie zgłoszenia użytkownika od najnowszego; nie ma ani usuwania, ani archiwum. Dopuszczone było tylko usuwanie zrzutów przed wysłaniem.
 - **Propozycja naprawy (do akceptacji):** zamknięte (Naprawione/Odrzucone) przechodzą do zwiniętej sekcji „Zamknięte (N)” na dole listy (bez usuwania z serwera — zostaje historia). Alternatywa: [[Ukryj]] na zgłoszeniu zamkniętym (ukrycie tylko na telefonie).
@@ -533,7 +533,16 @@ zgłoszenia, kilka po przecinku). Słowa w linii „Stan”:
 - **Stan:** w naprawie 0.8.1
 - **Zgłoszenie (oryginał):** znalezione przez Claude przy sprawdzaniu B-048 (10.12, S10+ ustawiony jak S24 Michała: `wm density 510`, czcionka 1,3). Zrzut: `docs/images/bledy/B-049.png`.
 - **Zgłoszony:** 10.12.2026 (to samo na PROD 0.8.0)
-- **Status:** częściowo w TEST 0.7.177 (10.12.2026): `ScreenTitle` — 1 linia, `TextAutoSize` do 12 sp, bez łamania słów (bez „…”, bo przy nim tekst się nie zmniejsza). W Planie lekcji przy S24 + czcionka 1,3 i tak mieści się tylko „Plan le” (`docs/images/bledy/B-049-teraz.png`) — przełącznik Dzień / Tydzień zajmuje cały wiersz. Propozycja na planszy: przełącznik w osobnym wierszu pod tytułem, jak w Kalendarzu.
+- **Status:** w TEST 0.7.184 (10.12.2026): `ScreenTitle` w 1 linii bez łamania słów; Plan lekcji — przełącznik Dzień / Tydzień w osobnym wierszu pod tytułem (plansza 4c, Michał 10.12). Sprawdzone na S10+ jak S24: `docs/images/bledy/B-049-po.png`.
 - **Co się dzieje:** w Planie lekcji tytuł „Plan lekcji” stoi obok [?], przełącznika Dzień / Tydzień i trybika; zostaje mu tak mało miejsca, że łamie się co 3 litery na 4 linie.
 - **Przyczyna:** `ScreenTitle` (features/account/CommunityModulesScreen.kt) — tytuł `headlineSmall` bez ograniczenia linii; gdy słowo nie mieści się w szerokości, Compose tnie je w środku. Dotyczy wszystkich 22 ekranów z `ScreenTitle` i przyciskami obok tytułu.
 - **Naprawa:** jak B-036: tytuł w jednej linii, `TextAutoSize` (od rozmiaru nagłówka w dół do 14 sp), na końcu „…” gdy i to nie wystarczy.
+
+## B-050 · Widget Lekcje (½ szerokości): „KONIEC DZIŚ” łamie się w środku słowa
+- **Stan:** w naprawie 0.8.1
+- **Zgłoszenie (oryginał):** znalezione przez Claude przy sprawdzaniu B-042 (10.12, S10+ jak S24: `wm density 510`, czcionka 1,3). Zrzut (góra ekranu): `docs/images/bledy/B-050.png`.
+- **Zgłoszony:** 10.12.2026 (to samo na PROD 0.8.0)
+- **Status:** w TEST 0.7.184 (10.12.2026): cały widget Lekcje przy pół szerokości i dużej czcionce: godziny, „+ N kolejne” i stopka zmniejszają się w 1 linii; „KONIEC DZIŚ” przechodzi do 2. linii całymi słowami; na wąskim widgecie (< 220 dp) skróty przedmiotów jak w siatce tygodnia (MAT, POL), zmiana lekcji kolorem przedmiotu zamiast napisu „zastępstwo”, bez „dodatkowe” (linia przerywana już to mówi). Przy okazji poprawione: „zastępst / wo”, „dodatko / we”, „+ 2 kolejn / e”. Sprawdzone na S10+ jak S24: `docs/images/bledy/B-050-po.png`.
+- **Co się dzieje:** w stopce widgetu Lekcje na pół szerokości napis „KONIEC DZIŚ” obok godziny „13:25” łamie się na „KONIE / C DZIŚ”.
+- **Przyczyna:** `LessonsWidget.kt` — `footerLabel` bez ograniczenia linii; przy dużym piśmie słowo nie mieści się obok godziny i Compose tnie je w środku (jak B-036, B-049).
+- **Naprawa:** 1 linia, `TextAutoSize` 10,5 → 7 sp.

@@ -219,10 +219,11 @@ private fun Offline(since: Long?) {
 }
 
 @Composable
-private fun Marker(mine: Boolean?, size: Dp = 6.dp) {
+private fun Marker(mine: Boolean?, size: Dp = 8.dp) {
+    // B-042 (wariant A): 8 dp; mine = a full gold dot, only others = a grey ring — clearly different.
     when (mine) {
         true -> Box(Modifier.size(size).clip(CircleShape).background(Luxury.GoldText))
-        false -> Box(Modifier.size(size).clip(CircleShape).border(1.3.dp, Luxury.GoldText, CircleShape))
+        false -> Box(Modifier.size(size).clip(CircleShape).border(1.5.dp, Luxury.Quiet, CircleShape))
         null -> Spacer(Modifier.size(size))
     }
 }
@@ -436,13 +437,44 @@ private fun WeekRow(data: WidgetData, config: WidgetConfig, first: LocalDate, he
             )
         }
     }
+    // B-042 (plansza 4c, Michał 10.12): the height is a fixed number of rows — Mała 1, Średnia 3, Duża 5. When the chosen
+    // day has fewer, the next days with something fill the rest, each under its own header ("JUTRO · PT 11.12").
+    val max = count(height, 1, 3, 5)
     val day = days.first { it.date == chosen }
-    linesOf(day)?.let { Text(it, fontSize = 12.sp, color = Luxury.Quiet, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(vertical = 2.dp)) }
+    val headers = height != WidgetHeight.SMALL
     val rows = data.rows(day)
-    val max = count(height, 2, 4, 6)
+    if (headers) DayHeader(chosen, today)
+    linesOf(day)?.let { Text(it, fontSize = 12.sp, color = Luxury.Quiet, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(vertical = 2.dp)) }
     if (rows.isEmpty()) Note(if (chosen == today) "Dziś nic nie zaplanowano." else "${shortDay(chosen)} — nic nie zaplanowano.")
     rows.take(max).forEach { LuxuryDivider(); ListRow(it, 42.dp, interactive, onOpen) }
-    More(rows.size - max, interactive) { onOpen(AttentionLink(ModuleId.CALENDAR, date = chosen.toString())) }
+    if (rows.size > max) {
+        More(rows.size - max, interactive) { onOpen(AttentionLink(ModuleId.CALENDAR, date = chosen.toString())) }
+        return
+    }
+    var left = max - rows.size
+    if (!headers || left <= 0) return
+    data.days(config, chosen.plusDays(1), chosen.plusDays(NEXT_DAYS)).forEach { next ->
+        if (left <= 0) return@forEach
+        val more = data.rows(next)
+        if (more.isEmpty()) return@forEach
+        DayHeader(next.date, today)
+        more.take(left).forEach { LuxuryDivider(); ListRow(it, 42.dp, interactive, onOpen) }
+        left -= more.size.coerceAtMost(left)
+    }
+}
+
+/** B-042: how far ahead the week widget looks for days to fill its rows. */
+private const val NEXT_DAYS = 14L
+
+/** B-042: "DZIŚ · CZW 10.12", "JUTRO · PT 11.12", "SOB 12.12" over a day's rows. */
+@Composable
+private fun DayHeader(date: LocalDate, today: LocalDate) {
+    val name = listOf("PN", "WT", "ŚR", "CZW", "PT", "SOB", "ND")[date.dayOfWeek.value - 1] + " ${date.dayMonth()}"
+    val prefix = when (date) { today -> "DZIŚ · "; today.plusDays(1) -> "JUTRO · "; else -> "" }
+    Text(
+        prefix + name, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, color = Luxury.TextMuted,
+        maxLines = 1, softWrap = false, modifier = Modifier.padding(top = 6.dp, bottom = 2.dp),
+    )
 }
 
 /** 7b.2 at half width (7b.4): the 7 days one under another, the first own event and "+N". */

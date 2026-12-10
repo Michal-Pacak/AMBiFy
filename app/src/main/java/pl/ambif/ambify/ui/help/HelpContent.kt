@@ -82,8 +82,10 @@ object Help {
             )),
             HelpTopic("Kalendarz i Nadchodzące wydarzenia", listOf(
                 s("W trybiku ##Kalendarza## wybierz zakres: „Dzień”, „Tydzień” albo „Miesiąc”.", Mock.TAP, "Tydzień"),
-                s("Złota kropka przy dniu to coś Twojego, pusta — tylko innych osób.", Mock.TAP, "9"),
+                s("Złota kropka przy dniu to coś Twojego, szare kółko — tylko innych osób.", Mock.TAP, "9"),
                 s("W tygodniu stuknij dzień, żeby zobaczyć jego wydarzenia pod spodem.", Mock.TAP, "12"),
+                // B-042 (0.8.1)
+                s("Wysokość to liczba wierszy: Mała 1, Średnia 3, Duża 5. Brakujące wiersze uzupełniają kolejne dni.", Mock.MENU, "Średnia"),
                 s("Stuknij wydarzenie, żeby otworzyć jego szczegóły w **Kalendarzu**.", Mock.TAP, "Kino"),
             )),
             HelpTopic("Przełączanie kręgu", listOf(s("Stuknij nazwę kręgu na górze.", Mock.TAP, "Pacakowie ▾"), s("Wybierz inny krąg z listy.", Mock.MENU))),
@@ -377,7 +379,7 @@ object Help {
     )
 
     val MY_REPORTS = HelpScreen(
-        "Moje zgłoszenia", "Twoje zgłoszone błędy i pomysły i co się z nimi dzieje. Najnowsze są na górze.",
+        "Moje zgłoszenia", "Twoje zgłoszone błędy i pomysły i co się z nimi dzieje. Otwarte są na górze, naprawione i odrzucone same trafiają do zwiniętej sekcji ##Zamknięte## na dole.",
         listOf(
             HelpTopic("Stany", listOf(
                 s("Sprawdź znaczek przy zgłoszeniu.", Mock.TAP, "Przyjęte"),

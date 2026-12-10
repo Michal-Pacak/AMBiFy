@@ -282,15 +282,17 @@ fun TimetableScreen(resetKey: Int = 0) {
                 modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                // B-049 (plansza 4c, Michał 10.12): title, "?" and the gear in one row; "Dzień / Tydzień" in its own row
+                // under it, as in the Calendar — on the S24 with a big font the title had no room beside the switch.
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(modifier = Modifier.weight(1f)) { ScreenTitle("Plan lekcji", "", onBack = null, help = pl.ambif.ambify.ui.help.Help.TIMETABLE) }
-                    if (current?.diaryConnected == true) ViewSwitch(view) { view = it }
                     if (canLink) {
                         IconButton(onClick = { page = Page.Settings }) {
                             CompositionLocalProvider(LocalContentColor provides Luxury.GoldText) { SettingsNavIcon() }
                         }
                     }
                 }
+                if (current?.diaryConnected == true) ViewSwitch(view) { view = it }
                 offlineSince?.let {
                     MessageBar(
                         MessageKind.STATUS, "Bez połączenia z serwerem",
@@ -399,18 +401,19 @@ internal fun LocalDate.dayMonth() = "$dayOfMonth.$monthValue"
 
 @Composable
 private fun ViewSwitch(view: TimetableView, onPick: (TimetableView) -> Unit) {
+    // B-049: full width under the title, like the Calendar's view switch.
     Row(
-        modifier = Modifier.height(38.dp).clip(RoundedCornerShape(19.dp)).border(1.dp, Luxury.Faint, RoundedCornerShape(19.dp)).padding(3.dp),
+        modifier = Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(20.dp)).border(1.dp, Luxury.Faint, RoundedCornerShape(20.dp)).padding(3.dp),
     ) {
         TimetableView.entries.forEach { option ->
             val on = option == view
             Box(
                 modifier = Modifier
-                    .height(32.dp)
-                    .clip(RoundedCornerShape(16.dp))
+                    .weight(1f)
+                    .height(34.dp)
+                    .clip(RoundedCornerShape(17.dp))
                     .then(if (on) Modifier.background(Luxury.GoldFill) else Modifier)
-                    .clickable { onPick(option) }
-                    .padding(horizontal = 12.dp),
+                    .clickable { onPick(option) },
                 contentAlignment = Alignment.Center,
             ) {
                 Text(

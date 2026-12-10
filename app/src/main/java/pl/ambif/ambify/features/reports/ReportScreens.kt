@@ -199,6 +199,9 @@ fun ReportBugScreen(onBack: () -> Unit) {
     zoom?.let { file -> ZoomDialog(onClose = { zoom = null }) { LocalShot(file, Modifier.fillMaxSize(), ContentScale.Fit) } }
 }
 
+/** B-045: whether "Zamknięte" is unfolded, kept on the phone. */
+private const val CLOSED_UNFOLDED = "closed_unfolded"
+
 /** "Moje zgłoszenia" (board 3): newest first; opening it clears the gold dot. */
 @Composable
 fun MyReportsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
@@ -226,9 +229,34 @@ fun MyReportsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                         MessageChip(MessageKind.STATUS, "Czeka na wysłanie")
                     }
                 }
-                list.orEmpty().forEachIndexed { i, report ->
-                    val fresh = (report.status == ReportStatus.FIXED || report.status == ReportStatus.REJECTED) && report.statusAt > shownSeenAt
-                    ReportRow(report.text, day(report.createdAt), dot = fresh, onClick = { onOpen(report.id) }) { StatusChip(report) }
+                // B-045 (plansza 4c, wariant A, Michał 10.12): open ones on top; fixed and rejected ones go by themselves
+                // into a folded "Zamknięte (N)" section at the bottom. Nothing is deleted — the history stays.
+                fun closed(r: pl.ambif.ambify.shared.MyReport) = r.status == ReportStatus.FIXED || r.status == ReportStatus.REJECTED
+                fun fresh(r: pl.ambif.ambify.shared.MyReport) = closed(r) && r.statusAt > shownSeenAt
+                val (done, open) = list.orEmpty().partition(::closed)
+                open.forEach { report ->
+                    ReportRow(report.text, day(report.createdAt), dot = false, onClick = { onOpen(report.id) }) { StatusChip(report) }
+                }
+                if (done.isNotEmpty()) {
+                    val prefs = remember { context.getSharedPreferences("reports", android.content.Context.MODE_PRIVATE) }
+                    var unfolded by remember { mutableStateOf(prefs.getBoolean(CLOSED_UNFOLDED, false)) }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp))
+                            .clickable(onClickLabel = if (unfolded) "Zwiń" else "Rozwiń") {
+                                unfolded = !unfolded
+                                prefs.edit().putBoolean(CLOSED_UNFOLDED, unfolded).apply()
+                            }
+                            .padding(horizontal = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (done.any(::fresh)) Box(Modifier.size(8.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Luxury.GoldText))
+                        Text("Zamknięte (${done.size})", color = Luxury.GoldText, fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, modifier = Modifier.weight(1f))
+                        Icon(if (unfolded) AppIcons.Up else AppIcons.ExpandMore, contentDescription = null, tint = Luxury.GoldText)
+                    }
+                    if (unfolded) done.forEach { report ->
+                        ReportRow(report.text, day(report.createdAt), dot = fresh(report), onClick = { onOpen(report.id) }) { StatusChip(report) }
+                    }
                 }
             }
         }
