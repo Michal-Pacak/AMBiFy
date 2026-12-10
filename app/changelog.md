@@ -2,6 +2,31 @@
 <!-- Pełna lista zmian dla domowników (strona /zmiany). Najnowsza wersja na górze.
      Format: "## wersja · data", "### dział", "- punkt", "  - podpunkt". Okienko „Co nowego” = app/whatsnew.txt (3–4 krótkie punkty). -->
 
+## 0.8.1 · 10 grudnia 2026
+
+### Przypomnienia
+- **Przypomnienia w Kalendarzu przychodzą** — powiadomienie albo budzik o ustawionej porze (do 0.8.0 tylko się zapisywały). Działają też po restarcie telefonu.
+- Wydarzenie **na cały dzień**: czas liczy się od **8:00** tego dnia, np. „1 dzień” = 8:00 dzień wcześniej.
+- **Własny czas**: w oknie przypomnienia kafelek **„Inne”** — wpisz liczbę i wybierz **min, godz., dni albo tyg.** (do 30 dni). Gotowe czasy w dwóch rzędach: 5, 15, 30, 45 min, 1 i 2 godz., 1 dzień.
+- Na liście przypomnień pełne słowa: „7 min przed”, „2 tygodnie przed”. Zajęcia dodatkowe też mogą przypominać do 30 dni wcześniej.
+
+### Kalendarz i Plan lekcji
+- **Zajęcia dodatkowe** otwierasz do zmiany stuknięciem — w planie (dzień i tydzień) i w Kalendarzu.
+- W widoku **Dzień** Kalendarza stuknięcie wydarzenia otwiera jego szczegóły.
+- W widoku **Tydzień** Kalendarza cienkie linie między dniami.
+- **Plan lekcji**: przełącznik Dzień / Tydzień pod tytułem, jak w Kalendarzu.
+
+### Widgety
+- Widget **Kalendarz** (tydzień): wysokość to liczba wierszy — Mała 1, Średnia 3, Duża 5; brakujące wiersze uzupełniają kolejne dni. Pod dniem złota kropka = coś Twojego, szare kółko = tylko innych.
+- Widget **Lekcje** na pół szerokości przy dużej czcionce: skróty przedmiotów (MAT, POL), zastępstwo zaznaczone kolorem, nic nie łamie się w środku słowa.
+
+### Zgłoszenia
+- **Moje zgłoszenia**: naprawione i odrzucone same trafiają do zwiniętej sekcji „Zamknięte” na dole.
+- Nowy stan **„W analizie”** — wiesz, że ktoś już patrzy na Twoje zgłoszenie. Stan zgłoszeń zmienia się teraz na bieżąco.
+
+### Poprawki
+- Przy dużej czcionce nic nie łamie się w środku słowa: tytuły ekranów, „teraz” i daty w Planie lekcji (B-048, B-049, B-050).
+
 ## 0.8.0 · 7 grudnia 2026
 
 ### Kalendarz (nowy moduł)

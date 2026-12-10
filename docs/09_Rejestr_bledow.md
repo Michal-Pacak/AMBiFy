@@ -464,85 +464,85 @@ zgłoszenia, kilka po przecinku). Słowa w linii „Stan”:
 - **Analiza:** `Tag` w CalendarScreen.kt miał stałe 10 sp i zawijał tekst. Naprawa: 1 linia, `softWrap = false`, `TextAutoSize` 10 → 7 sp (dotyczy też ŚWIĘTO / PRZERWA / WOLNE).
 
 ## B-042 · Widget Kalendarz (tydzień): wysokość nic nie zmienia, ● i ○ prawie nie do odróżnienia
-- **Stan:** w naprawie 0.8.1
+- **Stan:** naprawiony 0.8.1
 - **Zgłoszenie (oryginał):** „DODAJ BLAD - WYSOKOSC WIDGETU DLA KALENDARZA NIE MA ZNACZENIA (PRZYNAJMNIEJ DL A WERSJI 1 TYDZIEN a kroopi/kółka sa mało różniące się” (Michał, 07.12, po wydaniu 0.8.0).
 - **Zgłoszony:** 07.12.2026
-- **Status:** w TEST 0.7.184 (10.12.2026) · plansza 4c, wariant A (Michał 10.12): wysokość = liczba wierszy (Mała 1, Średnia 3, Duża 5), brakujące uzupełniają kolejne dni (do 14 dni) z nagłówkami „DZIŚ · CZW 10.12” / „JUTRO · …”; znacznik 8 dp — złota kropka / szare kółko. Pomoc „?” (widgety). Sprawdzone na S10+ jak S24: `docs/images/bledy/B-042-po.png`, `B-042-po-dni.png`.
+- **Status:** naprawiony w 0.8.1 (PROD 10.12.2026) · wcześniej: w TEST 0.7.184 (10.12.2026) · plansza 4c, wariant A (Michał 10.12): wysokość = liczba wierszy (Mała 1, Średnia 3, Duża 5), brakujące uzupełniają kolejne dni (do 14 dni) z nagłówkami „DZIŚ · CZW 10.12” / „JUTRO · …”; znacznik 8 dp — złota kropka / szare kółko. Pomoc „?” (widgety). Sprawdzone na S10+ jak S24: `docs/images/bledy/B-042-po.png`, `B-042-po-dni.png`.
 - **Co się dzieje:** w widgecie „Kalendarz”, zakres Tydzień, pełna szerokość, karta ma tę samą wysokość niezależnie od Mała/Średnia/Duża. Kropka „jest coś Twojego” (●) i kółko „tylko inni” (○) wyglądają prawie tak samo.
 - **Analiza:** `CalendarWidgets.kt`, `WeekRow`: wysokość jest tylko limitem wierszy listy wybranego dnia (2/4/6), a karta kurczy się do treści. Gdy wybrany dzień ma 0–2 wydarzenia, Mała, Średnia i Duża wyglądają identycznie. `Marker` ma 6 dp: pełna kropka obok obrysu 1,3 dp, na ciemnym tle przy tej wielkości różnią się kilkoma pikselami.
 - **Propozycja naprawy (do akceptacji):** (1) wysokość = stała liczba miejsc pod paskiem dni: Mała = sam pasek dni + 1 wiersz, Średnia = 3 wiersze, Duża = 5 wierszy; gdy wybrany dzień ma mniej wydarzeń, dobieramy kolejne dni („jutro”, „śr. 9.12”) jak w liście nadchodzących, więc karta ma zawsze swoją wysokość. (2) znacznik większy (8 dp) i wyraźniej różny: ● złota kropka, ○ szare (Faint) kółko; albo liczba wydarzeń zamiast znacznika. Najpierw makieta.
 
 ## B-043 · Plan lekcji: stuknięcie w zajęcia dodatkowe nie otwiera ich edycji
-- **Stan:** w naprawie 0.8.1
+- **Stan:** naprawiony 0.8.1
 - **Zgłoszenie (oryginał):** „Kolejny błąd: kliknięcie w zajęcie dodatkowe z planu lekcji nie wchodzi w edycję tego ustawienia - z tego co pamietam to mielismy miec mozliwosc edycji w obie strony.” (Michał, 07.12).
 - **Zgłoszony:** 07.12.2026
-- **Status:** w TEST 0.7.174 (10.12.2026) · Michał: „rób” (10.12): stuknięcie w zajęcia w Planie lekcji (widok dnia i tygodnia) otwiera ich formularz, „Wstecz”/[Anuluj]/[Zapisz] wracają na plan (`Page.Form.back`); w Kalendarzu zajęcia na liście dnia, w agendzie i na osi czasu widoku Dzień otwierają formularz w Planie lekcji (`TimetableNavigation`); przy okazji bloki wydarzeń na osi czasu widoku Dzień otwierają szczegóły (wcześniej nie reagowały). Pomoc „?” (Plan lekcji, Zajęcia dodatkowe, Kalendarz). Sprawdzone na S10+, zrzut `docs/images/bledy/B-043-po.png`.
+- **Status:** naprawiony w 0.8.1 (PROD 10.12.2026) · wcześniej: w TEST 0.7.174 (10.12.2026) · Michał: „rób” (10.12): stuknięcie w zajęcia w Planie lekcji (widok dnia i tygodnia) otwiera ich formularz, „Wstecz”/[Anuluj]/[Zapisz] wracają na plan (`Page.Form.back`); w Kalendarzu zajęcia na liście dnia, w agendzie i na osi czasu widoku Dzień otwierają formularz w Planie lekcji (`TimetableNavigation`); przy okazji bloki wydarzeń na osi czasu widoku Dzień otwierają szczegóły (wcześniej nie reagowały). Pomoc „?” (Plan lekcji, Zajęcia dodatkowe, Kalendarz). Sprawdzone na S10+, zrzut `docs/images/bledy/B-043-po.png`.
 - **Co się dzieje:** na planie lekcji (widok dnia) wiersz zajęć dodatkowych nie reaguje na stuknięcie. W widoku tygodnia stuknięcie przenosi tylko do dnia. Edycja działa wyłącznie z listy [[Zajęcia dodatkowe]] (Edytuj).
 - **Analiza:** `features/timetable/TimetableScreen.kt`: `ExtraRow` (widok dnia, ok. l. 525) nie ma `clickable`; w tygodniu (ok. l. 683) klik = `onDay(date)`. Formularz `ExtraFormScreen` jest dostępny tylko przez `Page.Extras → onEdit`. Z Kalendarza (wydarzenie z zajęć) też trzeba sprawdzić, dokąd prowadzi „Edytuj” — „w obie strony” = z planu do formularza zajęć i z Kalendarza do tego samego formularza.
 - **Propozycja naprawy (do akceptacji):** stuknięcie w zajęcia na planie (dzień i tydzień) → `Page.Form(activity)` (dla tych, którzy mogą edytować; reszta → szczegóły tylko do odczytu); „Wstecz” wraca na plan, nie na listę. W Kalendarzu wydarzenie z zajęć → [[Edytuj]] otwiera formularz zajęć w Planie lekcji.
 
 ## B-044 · Kalendarz, widok tygodnia: brak linii oddzielających dni
-- **Stan:** w naprawie 0.8.1
+- **Stan:** naprawiony 0.8.1
 - **Aplikacja:** PROD adee3269
 - **Zgłoszenie (oryginał):** „brakuje jakichs linii oddzielajacych dni. subtelne nie dochodzace do konca” (zgłoszenie z aplikacji PROD 0.8.0, Samsung SM-S928B, ekran Kalendarz, 07.12 16:00). Zrzut: `docs/images/bledy/B-044.jpg`.
 - **Zgłoszony:** 07.12.2026
-- **Status:** w TEST 0.7.173 (10.12.2026) · Michał: „rób” (10.12): między dniami widoku Tydzień cienka linia `Luxury.Faint` 35%, od kolumny daty (50 dp) do 24 dp przed prawą krawędzią. Sprawdzone na S10+, zrzut `docs/images/bledy/B-044-po.png`.
+- **Status:** naprawiony w 0.8.1 (PROD 10.12.2026) · wcześniej: w TEST 0.7.173 (10.12.2026) · Michał: „rób” (10.12): między dniami widoku Tydzień cienka linia `Luxury.Faint` 35%, od kolumny daty (50 dp) do 24 dp przed prawą krawędzią. Sprawdzone na S10+, zrzut `docs/images/bledy/B-044-po.png`.
 - **Co się dzieje:** w widoku Tydzień dni (1 PN, 2 WT, …) idą jeden pod drugim bez żadnego podziału; przy kilku wydarzeniach trudno zobaczyć, gdzie kończy się dzień.
 - **Analiza:** `CalendarScreen.kt`, `WeekView` (ok. l. 1023): wiersze dni w kolumnie tylko z odstępem, bez `LuxuryDivider`.
 - **Propozycja naprawy (do akceptacji):** między dniami cienka linia `Luxury.Faint` ok. 35% przezroczystości, z wcięciem — zaczyna się za kolumną daty i nie dochodzi do prawej krawędzi (jak w liście dnia).
 
 ## B-045 · Moje zgłoszenia: naprawione zostają na liście, nie da się ich usunąć
-- **Stan:** w naprawie 0.8.1
+- **Stan:** naprawiony 0.8.1
 - **Aplikacja:** PROD e3a49662
 - **Zgłoszenie (oryginał):** „zostaje zrobione i nieda się usunąć naprawionego” (zgłoszenie z aplikacji PROD 0.7.12 kids, Realme RMX3493 — telefon Filipa, ekran Moje zgłoszenia, 07.12 15:46). Zrzut: `docs/images/bledy/B-045.jpg`.
 - **Zgłoszony:** 07.12.2026
-- **Status:** w TEST 0.7.184 (10.12.2026) · plansza 4c, wariant A (Michał 10.12): otwarte na górze, Naprawione/Odrzucone w zwiniętej sekcji „Zamknięte (N)” na dole (kropka, gdy w środku jest świeża odpowiedź; stan zwinięcia w telefonie). Pomoc „?”. Sprawdzone na S10+: `docs/images/bledy/B-045-po.png`, `B-045-po-rozwiniete.png`.
+- **Status:** naprawiony w 0.8.1 (PROD 10.12.2026) · wcześniej: w TEST 0.7.184 (10.12.2026) · plansza 4c, wariant A (Michał 10.12): otwarte na górze, Naprawione/Odrzucone w zwiniętej sekcji „Zamknięte (N)” na dole (kropka, gdy w środku jest świeża odpowiedź; stan zwinięcia w telefonie). Pomoc „?”. Sprawdzone na S10+: `docs/images/bledy/B-045-po.png`, `B-045-po-rozwiniete.png`.
 - **Co się dzieje:** zgłoszenia „Naprawione w 0.7.10” stoją na liście razem z otwartymi i nie ma jak ich schować.
 - **Analiza:** `features/reports/ReportScreens.kt` — lista pokazuje wszystkie zgłoszenia użytkownika od najnowszego; nie ma ani usuwania, ani archiwum. Dopuszczone było tylko usuwanie zrzutów przed wysłaniem.
 - **Propozycja naprawy (do akceptacji):** zamknięte (Naprawione/Odrzucone) przechodzą do zwiniętej sekcji „Zamknięte (N)” na dole listy (bez usuwania z serwera — zostaje historia). Alternatywa: [[Ukryj]] na zgłoszeniu zamkniętym (ukrycie tylko na telefonie).
 
 ## B-046 · Przypomnienia: tylko gotowe czasy, nie da się wpisać własnego (np. 7 min, 2 tyg.)
-- **Stan:** w naprawie 0.8.1
+- **Stan:** naprawiony 0.8.1
 - **Zgłoszenie (oryginał):** „dodaj błąd, że w przypomnieniach (kalendarz) brakuje opcji wpisywania liczby i wyboru jednostek (min, godz, tydz). Tak żeby każdy mógł ustawić np (7 min przed, 2 tyg przed, 12 min przed etc...).” (Michał, 10.12, w czacie).
 - **Zgłoszony:** 10.12.2026 (PROD 0.8.0)
-- **Status:** w TEST 0.7.171 (10.12.2026) · plansza 4b zaakceptowana 10.12 (siatka 2 × 4: „1 dzień”, „Inne”; liczba + min / godz. / dni / tyg.; do 30 dni): `ReminderDialog` (ExtraForm.kt) + `ReminderTime.kt` (jednostki, odmiana), `Reminder.MAX_MINUTES` = 30 dni także w Planie lekcji (serwer), teksty powiadomień zajęć jak w Kalendarzu, pomoc „?”. Sprawdzone na S10+ jak S24 (gęstość 510, czcionka 1,3): siatka w 2 liniach, błąd „Najwyżej 30 dni/4 tyg. wcześniej.” (`docs/images/bledy/B-046-blad.png`), podgląd (`B-046-po.png`), lista „2 tygodnie przed” (`B-046-lista.png`), ponowne otwarcie wraca do „Inne” 2 tyg.
+- **Status:** naprawiony w 0.8.1 (PROD 10.12.2026) · wcześniej: w TEST 0.7.171 (10.12.2026) · plansza 4b zaakceptowana 10.12 (siatka 2 × 4: „1 dzień”, „Inne”; liczba + min / godz. / dni / tyg.; do 30 dni): `ReminderDialog` (ExtraForm.kt) + `ReminderTime.kt` (jednostki, odmiana), `Reminder.MAX_MINUTES` = 30 dni także w Planie lekcji (serwer), teksty powiadomień zajęć jak w Kalendarzu, pomoc „?”. Sprawdzone na S10+ jak S24 (gęstość 510, czcionka 1,3): siatka w 2 liniach, błąd „Najwyżej 30 dni/4 tyg. wcześniej.” (`docs/images/bledy/B-046-blad.png`), podgląd (`B-046-po.png`), lista „2 tygodnie przed” (`B-046-lista.png`), ponowne otwarcie wraca do „Inne” 2 tyg.
 - **Co się dzieje:** w oknie **Przypomnienie** (sekcja ##KIEDY##) są tylko chipy 5 / 15 / 30 / 45 min, 1 / 2 godz., „dzień wcześniej”. Nie da się ustawić 7 min, 12 min, 3 godz., 2 dni ani 2 tygodni.
 - **Przyczyna:** `features/timetable/ExtraForm.kt`, `ReminderDialog` (ok. l. 637): stała lista `listOf(5, 15, 30, 45, 60, 120, 1440)`, brak pola liczby. To samo okno jest użyte w Kalendarzu (`CalendarForm.kt`) i w zajęciach dodatkowych Planu lekcji. Dane (`Reminder.minutesBefore`) już przyjmują dowolną liczbę minut — ograniczenie jest tylko w wyglądzie.
 - **Ograniczenia do uwzględnienia:** serwer Kalendarza przyjmuje do 30 dni (`CalendarService.MAX_REMINDER_MINUTES`), serwer Planu lekcji tylko do 7 dni (`TimetableService` l. 744) — „2 tyg.” w zajęciach dodatkowych zostałoby odrzucone. `beforeLabel` (ExtraForm.kt l. 325) i `inMinutes` (ReminderScheduler.kt l. 74) nie znają tygodni ani odmiany („1 tydzień / 2 tygodnie / 5 tygodni”, „1 godzinę / 2 godziny”). Stara aplikacja pokaże 2 tygodnie jako „14 dni” — bez błędu.
 - **Propozycja naprawy (do akceptacji, najpierw plansza):** zostają chipy najczęstszych czasów + chip [[Inny…]] → pole liczby (klawiatura numeryczna) i wybór jednostki „min / godz. / dni / tydz.”, podgląd zdania „Kalendarz: Wywiadówka za 2 tygodnie”. Walidacja wg standardu formularzy (puste / 0 / ponad 30 dni → czerwona ramka + komunikat pod polem). Ujednolicić limit Planu lekcji do 30 dni (serwer). Etykiety z odmianą w jednym miejscu (`beforeLabel` + powiadomienie). Aktualizacja pomocy „?” okna przypomnienia.
 
 ## B-047 · Kalendarz: przypomnienia wydarzeń w ogóle się nie odzywają
-- **Stan:** w naprawie 0.8.1
+- **Stan:** naprawiony 0.8.1
 - **Zgłoszenie (oryginał):** znalezione przez Claude przy analizie B-046 (10.12) — w kodzie; do potwierdzenia testem na S10+.
 - **Zgłoszony:** 10.12.2026 (PROD 0.8.0)
-- **Status:** w TEST 0.7.169 (10.12.2026): `features/calendar/data/CalendarReminders.kt` planuje przypomnienia moje na 31 dni naprzód przy każdym zapisie kopii Kalendarza (zmiana, synchronizacja, także w tle co ~15 min), osobny slot na krąg, po restarcie telefonu wracają; wydarzenia czekające na zatwierdzenie — bez przypomnień; pomoc „?” uzupełniona. Sprawdzone na S10+: powiadomienie o czasie, zrzut `docs/images/bledy/B-047-po.png` · **Decyzja Michała (10.12):** wydarzenia całodniowe — „X przed” liczone od 8:00 w dniu wydarzenia.
+- **Status:** naprawiony w 0.8.1 (PROD 10.12.2026) · wcześniej: w TEST 0.7.169 (10.12.2026): `features/calendar/data/CalendarReminders.kt` planuje przypomnienia moje na 31 dni naprzód przy każdym zapisie kopii Kalendarza (zmiana, synchronizacja, także w tle co ~15 min), osobny slot na krąg, po restarcie telefonu wracają; wydarzenia czekające na zatwierdzenie — bez przypomnień; pomoc „?” uzupełniona. Sprawdzone na S10+: powiadomienie o czasie, zrzut `docs/images/bledy/B-047-po.png` · **Decyzja Michała (10.12):** wydarzenia całodniowe — „X przed” liczone od 8:00 w dniu wydarzenia.
 - **Co się dzieje:** przypomnienie ustawione przy wydarzeniu Kalendarza zapisuje się i widać je w szczegółach („powiadomienie 15 min przed”), ale telefon go nie planuje — ani powiadomienie, ani budzik nie przychodzą.
 - **Przyczyna:** `modules/timetable/ReminderScheduler.kt`, `refresh()` (l. 48) pobiera tylko tygodnie Planu lekcji (`api.timetable`) i planuje przypomnienia zajęć dodatkowych (osobno `ListReminders` dla List). Wydarzeń Kalendarza nikt nie czyta — serwer nie wysyła też przypomnień przez FCM. Przypomnienia Kalendarza (Premium) są więc dziś tylko zapisem.
 - **Propozycja naprawy:** w `refresh()` dodatkowo wydarzenia Kalendarza z najbliższych 31 dni (z `CalendarRepository`, z powtórzeniami) → przypomnienia z `memberId == ja` w osobnym slocie (jak `SLOT_LISTS`); odświeżanie po zapisaniu/zmianie wydarzenia i przy synchronizacji. Do decyzji Michała: wydarzenia całodniowe — „X przed” liczone od północy czy od ustalonej godziny (np. 9:00 dnia wydarzenia / dnia wcześniej)? Test na S10+: powiadomienie i budzik, wydarzenie powtarzalne, zmiana godziny wydarzenia.
 
 ## B-048 · Plan lekcji, widok Tydzień: „teraz” przekreślone ramką bieżącej lekcji
-- **Stan:** w naprawie 0.8.1
+- **Stan:** naprawiony 0.8.1
 - **Zgłoszenie (oryginał):** „zobacz screen z s10 - napis teraz jest przekreslony obramowaniem.” (Michał, 10.12, w czacie; S10+, TEST 0.7.174, czcionka 1,1). Zrzut: `docs/images/bledy/B-048.png`.
 - **Zgłoszony:** 10.12.2026 (to samo na PROD 0.8.0)
-- **Status:** w TEST 0.7.177 (10.12.2026): w `WeekCell` i w kafelkach dni (`DayPicker`, ten sam problem: data przecięta krawędzią przy czcionce 1,3) wysokość linii = rozmiar pisma, bez odstępu fontu, `TextAutoSize` do 70 %. Sprawdzone na S10+ przy czcionce 1,1 (`docs/images/bledy/B-048-po.png`) i jak S24 (gęstość 510, czcionka 1,3).
+- **Status:** naprawiony w 0.8.1 (PROD 10.12.2026) · wcześniej: w TEST 0.7.177 (10.12.2026): w `WeekCell` i w kafelkach dni (`DayPicker`, ten sam problem: data przecięta krawędzią przy czcionce 1,3) wysokość linii = rozmiar pisma, bez odstępu fontu, `TextAutoSize` do 70 %. Sprawdzone na S10+ przy czcionce 1,1 (`docs/images/bledy/B-048-po.png`) i jak S24 (gęstość 510, czcionka 1,3).
 - **Co się dzieje:** w siatce tygodnia komórka trwającej lekcji ma złotą ramkę; drugi napis („teraz”, a w innych komórkach sala / „zast.”) schodzi na dolną krawędź — przy bieżącej lekcji ramka przecina „teraz”.
 - **Przyczyna:** `TimetableScreen.kt`, `WeekCell`: komórka ma stałe 44 dp, a oba `Text` dziedziczą wysokość linii stylu domyślnego (24 sp). Dwie linie po 24 sp × czcionka 1,1 ≈ 52 dp > 44 dp, więc druga linia wychodzi poza środek i dotyka ramki.
 - **Naprawa:** wysokość linii równa rozmiarowi pisma (bez dodatkowego odstępu fontu) i automatyczne zmniejszanie przy dużej czcionce; obie linie mieszczą się w 44 dp także przy czcionce 1,3.
 
 ## B-049 · Tytuł ekranu łamie się w środku słowa („Pla / n / lek / cji”) przy powiększonym ekranie
-- **Stan:** w naprawie 0.8.1
+- **Stan:** naprawiony 0.8.1
 - **Zgłoszenie (oryginał):** znalezione przez Claude przy sprawdzaniu B-048 (10.12, S10+ ustawiony jak S24 Michała: `wm density 510`, czcionka 1,3). Zrzut: `docs/images/bledy/B-049.png`.
 - **Zgłoszony:** 10.12.2026 (to samo na PROD 0.8.0)
-- **Status:** w TEST 0.7.184 (10.12.2026): `ScreenTitle` w 1 linii bez łamania słów; Plan lekcji — przełącznik Dzień / Tydzień w osobnym wierszu pod tytułem (plansza 4c, Michał 10.12). Sprawdzone na S10+ jak S24: `docs/images/bledy/B-049-po.png`.
+- **Status:** naprawiony w 0.8.1 (PROD 10.12.2026) · wcześniej: w TEST 0.7.184 (10.12.2026): `ScreenTitle` w 1 linii bez łamania słów; Plan lekcji — przełącznik Dzień / Tydzień w osobnym wierszu pod tytułem (plansza 4c, Michał 10.12). Sprawdzone na S10+ jak S24: `docs/images/bledy/B-049-po.png`.
 - **Co się dzieje:** w Planie lekcji tytuł „Plan lekcji” stoi obok [?], przełącznika Dzień / Tydzień i trybika; zostaje mu tak mało miejsca, że łamie się co 3 litery na 4 linie.
 - **Przyczyna:** `ScreenTitle` (features/account/CommunityModulesScreen.kt) — tytuł `headlineSmall` bez ograniczenia linii; gdy słowo nie mieści się w szerokości, Compose tnie je w środku. Dotyczy wszystkich 22 ekranów z `ScreenTitle` i przyciskami obok tytułu.
 - **Naprawa:** jak B-036: tytuł w jednej linii, `TextAutoSize` (od rozmiaru nagłówka w dół do 14 sp), na końcu „…” gdy i to nie wystarczy.
 
 ## B-050 · Widget Lekcje (½ szerokości): „KONIEC DZIŚ” łamie się w środku słowa
-- **Stan:** w naprawie 0.8.1
+- **Stan:** naprawiony 0.8.1
 - **Zgłoszenie (oryginał):** znalezione przez Claude przy sprawdzaniu B-042 (10.12, S10+ jak S24: `wm density 510`, czcionka 1,3). Zrzut (góra ekranu): `docs/images/bledy/B-050.png`.
 - **Zgłoszony:** 10.12.2026 (to samo na PROD 0.8.0)
-- **Status:** w TEST 0.7.184 (10.12.2026): cały widget Lekcje przy pół szerokości i dużej czcionce: godziny, „+ N kolejne” i stopka zmniejszają się w 1 linii; „KONIEC DZIŚ” przechodzi do 2. linii całymi słowami; na wąskim widgecie (< 220 dp) skróty przedmiotów jak w siatce tygodnia (MAT, POL), zmiana lekcji kolorem przedmiotu zamiast napisu „zastępstwo”, bez „dodatkowe” (linia przerywana już to mówi). Przy okazji poprawione: „zastępst / wo”, „dodatko / we”, „+ 2 kolejn / e”. Sprawdzone na S10+ jak S24: `docs/images/bledy/B-050-po.png`.
+- **Status:** naprawiony w 0.8.1 (PROD 10.12.2026) · wcześniej: w TEST 0.7.184 (10.12.2026): cały widget Lekcje przy pół szerokości i dużej czcionce: godziny, „+ N kolejne” i stopka zmniejszają się w 1 linii; „KONIEC DZIŚ” przechodzi do 2. linii całymi słowami; na wąskim widgecie (< 220 dp) skróty przedmiotów jak w siatce tygodnia (MAT, POL), zmiana lekcji kolorem przedmiotu zamiast napisu „zastępstwo”, bez „dodatkowe” (linia przerywana już to mówi). Przy okazji poprawione: „zastępst / wo”, „dodatko / we”, „+ 2 kolejn / e”. Sprawdzone na S10+ jak S24: `docs/images/bledy/B-050-po.png`.
 - **Co się dzieje:** w stopce widgetu Lekcje na pół szerokości napis „KONIEC DZIŚ” obok godziny „13:25” łamie się na „KONIE / C DZIŚ”.
 - **Przyczyna:** `LessonsWidget.kt` — `footerLabel` bez ograniczenia linii; przy dużym piśmie słowo nie mieści się obok godziny i Compose tnie je w środku (jak B-036, B-049).
 - **Naprawa:** 1 linia, `TextAutoSize` 10,5 → 7 sp.

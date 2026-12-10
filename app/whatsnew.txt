@@ -1,4 +1,4 @@
-Nowy moduł Kalendarz — wspólny dla całego kręgu
-Widgety Kalendarz i Nadchodzące wydarzenia
-„Czeka na Ciebie” — wszystko do zatwierdzenia w jednym miejscu
-Jednorazowa cisza telefonu i inne
+Przypomnienia w Kalendarzu już przychodzą — też dla wydarzeń na cały dzień
+Własny czas przypomnienia, np. 7 min albo 2 tygodnie wcześniej
+Zajęcia dodatkowe zmienisz prosto z planu lekcji i z Kalendarza
+Czytelniejsze ekrany i widgety przy dużej czcionce i inne
