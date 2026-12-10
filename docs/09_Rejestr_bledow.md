@@ -519,3 +519,21 @@ zgłoszenia, kilka po przecinku). Słowa w linii „Stan”:
 - **Co się dzieje:** przypomnienie ustawione przy wydarzeniu Kalendarza zapisuje się i widać je w szczegółach („powiadomienie 15 min przed”), ale telefon go nie planuje — ani powiadomienie, ani budzik nie przychodzą.
 - **Przyczyna:** `modules/timetable/ReminderScheduler.kt`, `refresh()` (l. 48) pobiera tylko tygodnie Planu lekcji (`api.timetable`) i planuje przypomnienia zajęć dodatkowych (osobno `ListReminders` dla List). Wydarzeń Kalendarza nikt nie czyta — serwer nie wysyła też przypomnień przez FCM. Przypomnienia Kalendarza (Premium) są więc dziś tylko zapisem.
 - **Propozycja naprawy:** w `refresh()` dodatkowo wydarzenia Kalendarza z najbliższych 31 dni (z `CalendarRepository`, z powtórzeniami) → przypomnienia z `memberId == ja` w osobnym slocie (jak `SLOT_LISTS`); odświeżanie po zapisaniu/zmianie wydarzenia i przy synchronizacji. Do decyzji Michała: wydarzenia całodniowe — „X przed” liczone od północy czy od ustalonej godziny (np. 9:00 dnia wydarzenia / dnia wcześniej)? Test na S10+: powiadomienie i budzik, wydarzenie powtarzalne, zmiana godziny wydarzenia.
+
+## B-048 · Plan lekcji, widok Tydzień: „teraz” przekreślone ramką bieżącej lekcji
+- **Stan:** w naprawie 0.8.1
+- **Zgłoszenie (oryginał):** „zobacz screen z s10 - napis teraz jest przekreslony obramowaniem.” (Michał, 10.12, w czacie; S10+, TEST 0.7.174, czcionka 1,1). Zrzut: `docs/images/bledy/B-048.png`.
+- **Zgłoszony:** 10.12.2026 (to samo na PROD 0.8.0)
+- **Status:** w TEST 0.7.177 (10.12.2026): w `WeekCell` i w kafelkach dni (`DayPicker`, ten sam problem: data przecięta krawędzią przy czcionce 1,3) wysokość linii = rozmiar pisma, bez odstępu fontu, `TextAutoSize` do 70 %. Sprawdzone na S10+ przy czcionce 1,1 (`docs/images/bledy/B-048-po.png`) i jak S24 (gęstość 510, czcionka 1,3).
+- **Co się dzieje:** w siatce tygodnia komórka trwającej lekcji ma złotą ramkę; drugi napis („teraz”, a w innych komórkach sala / „zast.”) schodzi na dolną krawędź — przy bieżącej lekcji ramka przecina „teraz”.
+- **Przyczyna:** `TimetableScreen.kt`, `WeekCell`: komórka ma stałe 44 dp, a oba `Text` dziedziczą wysokość linii stylu domyślnego (24 sp). Dwie linie po 24 sp × czcionka 1,1 ≈ 52 dp > 44 dp, więc druga linia wychodzi poza środek i dotyka ramki.
+- **Naprawa:** wysokość linii równa rozmiarowi pisma (bez dodatkowego odstępu fontu) i automatyczne zmniejszanie przy dużej czcionce; obie linie mieszczą się w 44 dp także przy czcionce 1,3.
+
+## B-049 · Tytuł ekranu łamie się w środku słowa („Pla / n / lek / cji”) przy powiększonym ekranie
+- **Stan:** w naprawie 0.8.1
+- **Zgłoszenie (oryginał):** znalezione przez Claude przy sprawdzaniu B-048 (10.12, S10+ ustawiony jak S24 Michała: `wm density 510`, czcionka 1,3). Zrzut: `docs/images/bledy/B-049.png`.
+- **Zgłoszony:** 10.12.2026 (to samo na PROD 0.8.0)
+- **Status:** częściowo w TEST 0.7.177 (10.12.2026): `ScreenTitle` — 1 linia, `TextAutoSize` do 12 sp, bez łamania słów (bez „…”, bo przy nim tekst się nie zmniejsza). W Planie lekcji przy S24 + czcionka 1,3 i tak mieści się tylko „Plan le” (`docs/images/bledy/B-049-teraz.png`) — przełącznik Dzień / Tydzień zajmuje cały wiersz. Propozycja na planszy: przełącznik w osobnym wierszu pod tytułem, jak w Kalendarzu.
+- **Co się dzieje:** w Planie lekcji tytuł „Plan lekcji” stoi obok [?], przełącznika Dzień / Tydzień i trybika; zostaje mu tak mało miejsca, że łamie się co 3 litery na 4 linie.
+- **Przyczyna:** `ScreenTitle` (features/account/CommunityModulesScreen.kt) — tytuł `headlineSmall` bez ograniczenia linii; gdy słowo nie mieści się w szerokości, Compose tnie je w środku. Dotyczy wszystkich 22 ekranów z `ScreenTitle` i przyciskami obok tytułu.
+- **Naprawa:** jak B-036: tytuł w jednej linii, `TextAutoSize` (od rozmiaru nagłówka w dół do 14 sp), na końcu „…” gdy i to nie wystarczy.

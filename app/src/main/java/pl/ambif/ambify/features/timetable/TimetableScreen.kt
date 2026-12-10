@@ -489,15 +489,31 @@ private fun DayPicker(monday: LocalDate, day: LocalDate, today: LocalDate, onPic
                     )
                     .clickable { onPick(date) },
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
+                verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
             ) {
                 val color = if (on) Luxury.OnGold else Luxury.TextMuted
-                Text(DayShort[offset], fontSize = 12.sp, fontWeight = FontWeight.Bold, color = color)
-                Text(date.dayMonth(), fontSize = 12.sp, color = color)
+                // B-048: the date was cut by the tile's border at a big font.
+                Text(DayShort[offset], style = line(12f), autoSize = fit(12f), maxLines = 1, softWrap = false, fontWeight = FontWeight.Bold, color = color)
+                Text(date.dayMonth(), style = line(12f), autoSize = fit(12f), maxLines = 1, softWrap = false, color = color)
             }
         }
     }
 }
+
+/**
+ * B-048: a line in a small fixed box (week cells, day tiles): line height = font size, no font padding — the
+ * default 24 sp line height pushed a second line onto the border at a bigger font.
+ */
+private fun line(max: Float) = androidx.compose.ui.text.TextStyle(
+    lineHeight = max.sp,
+    platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+    lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
+        androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center, androidx.compose.ui.text.style.LineHeightStyle.Trim.Both,
+    ),
+)
+
+/** ...and the text shrinks (down to 70 %) at a big font instead of leaving the box. */
+private fun fit(max: Float) = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = (max * 0.7f).sp, maxFontSize = max.sp, stepSize = 0.5.sp)
 
 /** Activities of [student] on [date], in order of their start. */
 internal fun TimetableWeek.extrasOn(student: Student, date: LocalDate): List<ExtraActivity> {
@@ -720,6 +736,7 @@ private fun WeekGrid(week: TimetableWeek, student: Student, today: LocalDate, on
 @Composable
 private fun WeekCell(lesson: Lesson, running: Boolean, past: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(9.dp)
+    // B-048: the cell is 44 dp; the default 24 sp line height pushed the second line onto the border ("teraz").
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -728,11 +745,11 @@ private fun WeekCell(lesson: Lesson, running: Boolean, past: Boolean, onClick: (
             .then(if (running) Modifier.border(1.5.dp, Luxury.GoldBase, shape) else Modifier)
             .clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+        verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
     ) {
         Text(
             abbreviation(lesson.subject),
-            fontSize = 12.sp,
+            style = line(12f), autoSize = fit(12f), maxLines = 1, softWrap = false,
             fontWeight = FontWeight.Medium,
             color = when {
                 running -> Luxury.GoldLight
@@ -743,9 +760,9 @@ private fun WeekCell(lesson: Lesson, running: Boolean, past: Boolean, onClick: (
         )
         val change = lesson.change
         when {
-            running -> Text("teraz", fontSize = 9.sp, color = Luxury.GoldText)
-            change != null -> Text(changeShort(change.kind), fontSize = 9.sp, color = changeColor(change.kind), maxLines = 1)
-            else -> Text(lesson.room, fontSize = 9.sp, color = Luxury.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            running -> Text("teraz", style = line(9f), autoSize = fit(9f), maxLines = 1, softWrap = false, color = Luxury.GoldText)
+            change != null -> Text(changeShort(change.kind), style = line(9f), autoSize = fit(9f), maxLines = 1, softWrap = false, color = changeColor(change.kind))
+            else -> Text(lesson.room, style = line(9f), autoSize = fit(9f), maxLines = 1, softWrap = false, color = Luxury.TextMuted)
         }
     }
 }

@@ -163,7 +163,15 @@ internal fun ScreenTitle(
         if (onBack != null) IconButton(onClick = onBack) { Icon(AppIcons.Back, contentDescription = "Wróć") }
         else Spacer(Modifier.width(4.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+            // B-049: one line, shrinking when buttons leave little room — never cut in the middle of a word (like B-036).
+            Text(
+                title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold,
+                // No "…": with an ellipsis the text counts as fitting and does not shrink.
+                maxLines = 1, softWrap = false,
+                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(
+                    minFontSize = 12.sp, maxFontSize = MaterialTheme.typography.headlineSmall.fontSize, stepSize = 0.5.sp,
+                ),
+            )
             if (subtitle.isNotEmpty()) {
                 Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
