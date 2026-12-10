@@ -32,10 +32,10 @@ object Users : Table("users") {
     val photoId = text("photo_id").nullable()
     val theme = text("theme").nullable()
     val accountPremium = bool("account_premium").default(false)
-    /** 0.8.2 (B-023): GroupWords.encode, null = "Społeczność". */
+    /** 0.8.2 (B-023): only the old word of TEST 0.7.186; since V026 the word is in [Memberships.groupWord]. */
     val groupWord = text("group_word").nullable()
-    /** GroupWordAsk name, null = do not ask. New accounts: NEW. */
-    val groupWordAsk = text("group_word_ask").nullable().default("NEW")
+    /** GroupWordAsk name: LEGACY = dialogue 1b; null = do not ask (every new account). */
+    val groupWordAsk = text("group_word_ask").nullable().default(null)
     override val primaryKey = PrimaryKey(id)
 }
 
@@ -51,6 +51,8 @@ object Memberships : Table("memberships") {
     val photoHiddenBy = text("photo_hidden_by").nullable()
     val photoHiddenAt = long("photo_hidden_at").nullable()
     val theme = text("theme").nullable()
+    /** 0.8.2 (board 13b): how this person calls this community, GroupWords.encode; null = "grupa". */
+    val groupWord = text("group_word").nullable()
     override val primaryKey = PrimaryKey(userId, organizationId)
 }
 

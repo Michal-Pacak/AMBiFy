@@ -23,8 +23,6 @@ sealed class AppDestination(val route: String) {
     data object SettingsCommunities : AppDestination("settings/communities")
     data object SettingsApp : AppDestination("settings/app")
     /** 0.8.2 (B-023, board 13): screen 1 right after signing in, and Ustawienia → Aplikacja → „Nazwa grupy”. */
-    data object GroupWordFirst : AppDestination("group-word/first")
-    data object SettingsGroupWord : AppDestination("settings/group-word")
     /** Screens of one community, opened from its popup in Ustawienia → Społeczności. */
     data object CommunityModules : AppDestination("community/{id}/modules") {
         fun of(communityId: String) = "community/$communityId/modules"
@@ -74,7 +72,7 @@ val SignedOutRoutes = setOf(
 )
 
 /** No module bar there. */
-val NoBarRoutes = SignedOutRoutes + AppDestination.Start.route + AppDestination.GroupWordFirst.route
+val NoBarRoutes = SignedOutRoutes + AppDestination.Start.route
 
 /** 0.7.9: someone without a circle may report a bug and see their reports too (no module bar for them there). */
-val NoCircleRoutes = setOf(AppDestination.Start.route, AppDestination.GroupWordFirst.route, AppDestination.ReportBug.route, AppDestination.MyReports.route, AppDestination.MyReport.route)
+val NoCircleRoutes = setOf(AppDestination.Start.route, AppDestination.ReportBug.route, AppDestination.MyReports.route, AppDestination.MyReport.route)

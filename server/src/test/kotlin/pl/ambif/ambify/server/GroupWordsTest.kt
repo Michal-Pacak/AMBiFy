@@ -21,6 +21,8 @@ import kotlinx.serialization.json.Json
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import pl.ambif.ambify.shared.AccountPaths
 import pl.ambif.ambify.shared.AuthPaths
+import pl.ambif.ambify.shared.CommunitySummary
+import pl.ambif.ambify.shared.CreateCommunityRequest
 import pl.ambif.ambify.shared.GroupWordAsk
 import pl.ambif.ambify.shared.GroupWordChoice
 import pl.ambif.ambify.shared.GroupWords
@@ -29,7 +31,7 @@ import pl.ambif.ambify.shared.SetupRequest
 import pl.ambif.ambify.shared.Tokens
 import pl.ambif.ambify.shared.WordGender
 
-/** 0.8.2 (B-023, canvas Standardy, board 13): my word for a community. */
+/** 0.8.2 (B-023, canvas Standardy, boards 13 and 13b): my word for each community. */
 class GroupWordsTest {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private lateinit var database: org.jetbrains.exposed.v1.jdbc.Database
@@ -57,25 +59,51 @@ class GroupWordsTest {
     }
 
     @Test
-    fun newAccountIsAskedOnceAndSkipMeansSpolecznosc() = app {
+    fun newAccountIsNotAskedAndSaysGrupa() = app {
         val michal = client.michal()
         val fresh = client.me(michal)
-        assertEquals(GroupWordAsk.NEW, fresh.groupWordAsk)
-        assertNull(fresh.groupWord)
-        val skipped: Me = json.decodeFromString(client.choose(michal, GroupWordChoice(word = null, done = true)).bodyAsText())
-        assertNull(skipped.groupWordAsk)
-        assertNull(skipped.groupWord, "skipped = Społeczność")
+        assertNull(fresh.groupWordAsk, "board 13b: no question after signing in")
+        assertNull(fresh.groupWord, "null = grupa")
+        // Saving "grupa" keeps null, so it follows the default.
+        val grupa: Me = json.decodeFromString(client.choose(michal, GroupWordChoice(GroupWords.GRUPA)).bodyAsText())
+        assertNull(grupa.groupWord)
     }
 
     @Test
     fun legacyAccountKeepsKragUntilItChooses() = app {
         val michal = client.michal()
-        transaction(database) { exec("UPDATE users SET group_word = 'krag', group_word_ask = 'LEGACY'") }
-        assertEquals(GroupWords.KRAG, client.me(michal).groupWord)
+        // As V025 + V026 leave an account from before 0.8.2.
+        transaction(database) {
+            exec("UPDATE users SET group_word = 'krag', group_word_ask = 'LEGACY'")
+            exec("UPDATE memberships SET group_word = 'krag'")
+        }
+        val before = client.me(michal)
+        assertEquals(GroupWords.KRAG, before.groupWord)
+        assertEquals(GroupWordAsk.LEGACY, before.groupWordAsk)
         // [Nie, zostaw] without "Nie pytaj więcej": the app does not call the server at all; with it: done.
         val kept: Me = json.decodeFromString(client.choose(michal, GroupWordChoice(word = null, done = true)).bodyAsText())
         assertEquals(GroupWords.KRAG, kept.groupWord)
         assertNull(kept.groupWordAsk)
+    }
+
+    @Test
+    fun eachCommunityHasItsOwnWord() = app {
+        val michal = client.michal()
+        val pacakowie = client.me(michal).communityId!!
+        val druzyna: CommunitySummary = json.decodeFromString(
+            client.post(AccountPaths.COMMUNITIES) {
+                bearerAuth(michal.accessToken)
+                contentType(ContentType.Application.Json)
+                setBody(json.encodeToString(CreateCommunityRequest("Orły Ursynów", GroupWords.DRUZYNA)))
+            }.bodyAsText(),
+        )
+        assertEquals(GroupWords.DRUZYNA, druzyna.groupWord, "the word chosen while founding (screen 2)")
+        val rodzina: Me = json.decodeFromString(client.choose(michal, GroupWordChoice(GroupWords.RODZINA, communityId = pacakowie)).bodyAsText())
+        val words = rodzina.communities.associate { it.id to it.groupWord }
+        assertEquals(GroupWords.RODZINA, words[pacakowie])
+        assertEquals(GroupWords.DRUZYNA, words[druzyna.id])
+        assertEquals(GroupWords.RODZINA, rodzina.groupWord, "Me carries the current community's word")
+        assertEquals(HttpStatusCode.NotFound, client.choose(michal, GroupWordChoice(GroupWords.EKIPA, communityId = "nie-ma")).status)
     }
 
     @Test
@@ -84,11 +112,10 @@ class GroupWordsTest {
         val own = GroupWords.guess("zbiór ciołków")
         val saved: Me = json.decodeFromString(client.choose(michal, GroupWordChoice(own, done = false)).bodyAsText())
         assertEquals(own, saved.groupWord)
-        assertNull(saved.groupWordAsk, "a chosen word stops the question")
         assertEquals(HttpStatusCode.BadRequest, client.choose(michal, GroupWordChoice(own.copy(gen = " "))).status)
         assertEquals(HttpStatusCode.BadRequest, client.choose(michal, GroupWordChoice(GroupWords.EKIPA.copy(gen = "ekipu"))).status)
-        val ekipa: Me = json.decodeFromString(client.choose(michal, GroupWordChoice(GroupWords.EKIPA)).bodyAsText())
-        assertEquals(GroupWords.EKIPA, ekipa.groupWord)
+        val klasa: Me = json.decodeFromString(client.choose(michal, GroupWordChoice(GroupWords.KLASA)).bodyAsText())
+        assertEquals(GroupWords.KLASA, klasa.groupWord)
     }
 
     @Test

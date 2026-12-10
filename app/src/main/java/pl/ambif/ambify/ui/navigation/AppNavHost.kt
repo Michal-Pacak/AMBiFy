@@ -90,8 +90,6 @@ fun AppNavHost(
         val me = (session.state.value as? SessionState.SignedIn)?.me
         val hasCommunity = me?.communityId != null
         val next = when {
-            // 0.8.2 (B-023, board 13): a new account picks its word first, before "Załóż / Mam kod".
-            me?.groupWordAsk == pl.ambif.ambify.shared.GroupWordAsk.NEW -> AppDestination.GroupWordFirst.route
             hasCommunity -> AppDestination.Home.route
             else -> AppDestination.Start.route
         }
@@ -109,10 +107,6 @@ fun AppNavHost(
         val next = when (val state = sessionState) {
             SessionState.SignedOut -> AppDestination.Login.takeIf { route !in SignedOutRoutes }
             is SessionState.SignedIn -> when {
-                state.me.groupWordAsk == pl.ambif.ambify.shared.GroupWordAsk.NEW ->
-                    AppDestination.GroupWordFirst.takeIf { route != it.route && route !in SignedOutRoutes }
-                route == AppDestination.GroupWordFirst.route ->
-                    if (state.me.communityId == null) AppDestination.Start else AppDestination.Home
                 state.me.communityId == null -> AppDestination.Start.takeIf { route !in NoBarRoutes && route !in pl.ambif.ambify.core.navigation.NoCircleRoutes }
                 else -> AppDestination.Home.takeIf { route == AppDestination.Start.route }
             }
@@ -140,18 +134,18 @@ fun AppNavHost(
     val pastSplash = currentDestination != null && currentDestination.route != AppDestination.Splash.route
     // 0.7.10: on the student's phone, the request to allow "Do not disturb" for the school silence.
     if (pastSplash && sessionState is SessionState.SignedIn) pl.ambif.ambify.features.timetable.SilenceAccessHost()
-    // 0.8.2 (B-023, board 13, dialogue 1b): accounts from before 0.8.2, once per run until answered for good.
-    val legacyAsk = (sessionState as? SessionState.SignedIn)?.me?.groupWordAsk == pl.ambif.ambify.shared.GroupWordAsk.LEGACY
-    if (pastSplash && legacyAsk && !pl.ambif.ambify.features.settings.GroupWordAskedThisRun.value && !(updatePopup && update.hasNews()) &&
-        currentDestination?.route !in NoBarRoutes && currentDestination?.route != AppDestination.SettingsGroupWord.route
+    // 0.8.2 (B-023, board 13b): first the welcome after joining with a code (screen 4, D7: after every joining),
+    // otherwise dialogue 1b for accounts from before 0.8.2 (screen 7), once per run until answered for good.
+    val signedInMe = (sessionState as? SessionState.SignedIn)?.me
+    val wordDialogs = pastSplash && signedInMe != null && !(updatePopup && update.hasNews()) && currentDestination?.route !in NoBarRoutes
+    val welcome = pl.ambif.ambify.features.settings.GroupWelcome.communityId?.let { id -> signedInMe?.communities?.firstOrNull { it.id == id } }
+    val currentCommunity = signedInMe?.communities?.firstOrNull { it.id == signedInMe.communityId }
+    if (wordDialogs && welcome != null) {
+        pl.ambif.ambify.features.settings.GroupWelcomeDialog(welcome, onClose = { pl.ambif.ambify.features.settings.GroupWelcome.communityId = null })
+    } else if (wordDialogs && currentCommunity != null && signedInMe.groupWordAsk == pl.ambif.ambify.shared.GroupWordAsk.LEGACY &&
+        !pl.ambif.ambify.features.settings.GroupWordAskedThisRun.value
     ) {
-        pl.ambif.ambify.features.settings.GroupWordLegacyDialog(
-            onClose = { pl.ambif.ambify.features.settings.GroupWordAskedThisRun.value = true },
-            onChange = {
-                pl.ambif.ambify.features.settings.GroupWordAskedThisRun.value = true
-                navController.navigate(AppDestination.SettingsGroupWord.route)
-            },
-        )
+        pl.ambif.ambify.features.settings.GroupWordLegacyHost(currentCommunity, onClose = { pl.ambif.ambify.features.settings.GroupWordAskedThisRun.value = true })
     }
     if (pastSplash && updatePopup && update.hasNews()) {
         UpdatePopup(update, remember(updater) {
@@ -371,43 +365,31 @@ fun AppNavHost(
                 arguments = listOf(navArgument("id") { type = NavType.StringType }),
             ) { entry ->
                 val id = entry.arguments?.getString("id").orEmpty()
-                pl.ambif.ambify.features.settings.CommunityThemeScreen(
-                    communityId = id,
-                    onBack = { navController.popBackStack() },
-                    onEdit = { themeId -> navController.navigate(AppDestination.ThemeEditor.of(id, themeId)) },
-                )
+                CommunityWord(id) {
+                    pl.ambif.ambify.features.settings.CommunityThemeScreen(
+                        communityId = id,
+                        onBack = { navController.popBackStack() },
+                        onEdit = { themeId -> navController.navigate(AppDestination.ThemeEditor.of(id, themeId)) },
+                    )
+                }
             }
 
             composable(
                 AppDestination.ThemeEditor.route,
                 arguments = listOf(navArgument("community") { type = NavType.StringType }, navArgument("id") { type = NavType.StringType }),
             ) { entry ->
-                pl.ambif.ambify.features.settings.ThemeEditorScreen(
-                    communityId = entry.arguments?.getString("community")?.takeIf { it != "-" },
-                    themeId = entry.arguments?.getString("id")?.takeIf { it != "new" },
-                    onExit = { navController.popBackStack() },
-                )
-            }
-
-            composable(AppDestination.GroupWordFirst.route) {
-                pl.ambif.ambify.features.settings.GroupWordScreen(first = true, onDone = { openAfterSignIn() }, onCancel = {})
-            }
-
-            composable(AppDestination.SettingsGroupWord.route) {
-                pl.ambif.ambify.features.settings.GroupWordScreen(
-                    first = false,
-                    onDone = { word ->
-                        word?.let { appBubbles.show(pl.ambif.ambify.ui.components.MessageKind.SUCCESS, "Zapisano: ${it.nom.replaceFirstChar { c -> c.uppercaseChar() }}") }
-                        navController.popBackStack()
-                    },
-                    onCancel = { navController.popBackStack() },
-                )
+                CommunityWord(entry.arguments?.getString("community")) {
+                    pl.ambif.ambify.features.settings.ThemeEditorScreen(
+                        communityId = entry.arguments?.getString("community")?.takeIf { it != "-" },
+                        themeId = entry.arguments?.getString("id")?.takeIf { it != "new" },
+                        onExit = { navController.popBackStack() },
+                    )
+                }
             }
 
             composable(AppDestination.SettingsApp.route) {
                 AppSettingsScreen(
                     onBack = { navController.popBackStack() },
-                    onOpenGroupWord = { navController.navigate(AppDestination.SettingsGroupWord.route) },
                     onOpenLook = { navController.navigate(AppDestination.SettingsLook.route) },
                     onReportBug = {
                         pl.ambif.ambify.features.reports.ReportDraft.set(null, null)
@@ -438,7 +420,7 @@ fun AppNavHost(
                 AppDestination.CommunityModules.route,
                 arguments = listOf(navArgument("id") { type = NavType.StringType }),
             ) { entry ->
-                CommunityModulesScreen(communityId = entry.arguments?.getString("id").orEmpty(), onBack = { navController.popBackStack() })
+                CommunityWord(entry.arguments?.getString("id")) { CommunityModulesScreen(communityId = entry.arguments?.getString("id").orEmpty(), onBack = { navController.popBackStack() }) }
             }
 
             composable(
@@ -447,25 +429,27 @@ fun AppNavHost(
             ) { entry ->
                 val section = runCatching { CommunitySection.valueOf(entry.arguments?.getString("section").orEmpty()) }
                     .getOrDefault(CommunitySection.MEMBERS)
-                CommunityPeopleScreen(
-                    communityId = entry.arguments?.getString("id").orEmpty(),
-                    section = section,
-                    onBack = { navController.popBackStack() },
-                )
+                CommunityWord(entry.arguments?.getString("id")) {
+                    CommunityPeopleScreen(
+                        communityId = entry.arguments?.getString("id").orEmpty(),
+                        section = section,
+                        onBack = { navController.popBackStack() },
+                    )
+                }
             }
 
             composable(
                 AppDestination.CommunityPermissions.route,
                 arguments = listOf(navArgument("id") { type = NavType.StringType }),
             ) { entry ->
-                PermissionsScreen(communityId = entry.arguments?.getString("id").orEmpty(), onBack = { navController.popBackStack() })
+                CommunityWord(entry.arguments?.getString("id")) { PermissionsScreen(communityId = entry.arguments?.getString("id").orEmpty(), onBack = { navController.popBackStack() }) }
             }
 
             composable(
                 AppDestination.CommunityRequests.route,
                 arguments = listOf(navArgument("id") { type = NavType.StringType }),
             ) { entry ->
-                RequestsScreen(communityId = entry.arguments?.getString("id").orEmpty(), onBack = { navController.popBackStack() })
+                CommunityWord(entry.arguments?.getString("id")) { RequestsScreen(communityId = entry.arguments?.getString("id").orEmpty(), onBack = { navController.popBackStack() }) }
             }
 
             composable(
@@ -529,4 +513,11 @@ private fun NavHostController.navigateToBottomDestination(route: String) {
         popUpTo(AppDestination.Home.route)
         launchSingleTop = true
     }
+}
+
+/** 0.8.2 (board 13b): a screen of one community (maybe not the current one) says that community's word. */
+@Composable
+private fun CommunityWord(communityId: String?, content: @Composable () -> Unit) {
+    val me = (LocalAppSession.current.state.collectAsState().value as? SessionState.SignedIn)?.me
+    pl.ambif.ambify.core.words.GroupWordScope(me?.communities?.firstOrNull { it.id == communityId }?.groupWord ?: me?.groupWord, content)
 }

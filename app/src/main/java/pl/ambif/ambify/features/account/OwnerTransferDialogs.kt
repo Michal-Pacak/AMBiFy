@@ -276,6 +276,8 @@ fun PendingTransfer(transfer: OwnerTransfer, outcome: Outcome) {
 @Composable
 fun TransferRequestCard(transfer: OwnerTransfer, outcome: Outcome) {
     val session = LocalAppSession.current
+    // That community's own word (board 13b): the request may be about another one than the current.
+    val w = G.of((session.state.value as? pl.ambif.ambify.core.session.SessionState.SignedIn)?.me?.communities?.firstOrNull { it.id == transfer.communityId }?.groupWord)
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     fun answer(accept: Boolean) {
@@ -284,7 +286,7 @@ fun TransferRequestCard(transfer: OwnerTransfer, outcome: Outcome) {
             answerOwnerTransfer(transfer.communityId, accept)
             if (accept) {
                 switchCommunity(transfer.communityId)
-                outcome(MessageKind.SUCCESS, "Jesteś Ownerem", "${G.Nom} „${transfer.communityName}” jest teraz ${G.adj("Twój", "Twoja", "Twoje")}.")
+                outcome(MessageKind.SUCCESS, "Jesteś Ownerem", "${w.Nom} „${transfer.communityName}” jest teraz ${w.adj("Twój", "Twoja", "Twoje")}.")
             } else {
                 outcome(MessageKind.INFO, "Odrzucono prośbę", "${transfer.fromName.substringBefore(' ')} wybierze kogoś innego.")
             }
@@ -293,12 +295,12 @@ fun TransferRequestCard(transfer: OwnerTransfer, outcome: Outcome) {
     LuxuryCard(contentPadding = PaddingValues(16.dp)) {
         LuxurySectionTitle("Prośba")
         Text(
-            "${transfer.fromName.substringBefore(' ')} chce przekazać Ci rolę Ownera ${G.gen} „${transfer.communityName}”" +
+            "${transfer.fromName.substringBefore(' ')} chce przekazać Ci rolę Ownera ${w.gen} „${transfer.communityName}”" +
                 if (transfer.leave) " i ją opuścić." else ".",
             fontSize = 16.sp, lineHeight = 22.sp,
         )
         Text(
-            "Owner zarządza ludźmi, rolami, modułami i premium." + if (transfer.leave) " ${transfer.fromName.substringBefore(' ')} straci dostęp do ${G.adj("tego", "tej", "tego")} ${G.gen}." else "",
+            "Owner zarządza ludźmi, rolami, modułami i premium." + if (transfer.leave) " ${transfer.fromName.substringBefore(' ')} straci dostęp do ${w.adj("tego", "tej", "tego")} ${w.gen}." else "",
             fontSize = 13.sp, color = Luxury.TextMuted,
         )
         GoldButton("Przejmij", enabled = !busy) { answer(true) }

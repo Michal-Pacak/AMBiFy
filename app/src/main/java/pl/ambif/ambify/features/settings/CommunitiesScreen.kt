@@ -85,6 +85,10 @@ fun CommunitiesScreen(onBack: () -> Unit, onOpen: (communityId: String, Communit
     // Board 16: the Owner hands the community over (true: and leaves it).
     var handOver by remember { mutableStateOf<Pair<CommunitySummary, Boolean>?>(null) }
     var avatarFor by remember { mutableStateOf<String?>(null) }
+    // Board 13b: the panel "Jak ją nazywam" for one community, and the word picked for a new one (screen 2).
+    var wordFor by remember { mutableStateOf<String?>(null) }
+    var newWord by remember { mutableStateOf(pl.ambif.ambify.shared.GroupWords.GRUPA) }
+    var newWordOpen by remember { mutableStateOf(false) }
 
     fun act(done: String?, block: suspend () -> Unit) {
         scope.launch {
@@ -97,7 +101,7 @@ fun CommunitiesScreen(onBack: () -> Unit, onOpen: (communityId: String, Communit
         }
     }
 
-    SettingsLayout(title = G.NomPl, onBack = onBack, notice = notice, help = pl.ambif.ambify.ui.help.Help.CIRCLES) {
+    SettingsLayout(title = G.ALL.NomPl, onBack = onBack, notice = notice, help = pl.ambif.ambify.ui.help.Help.CIRCLES) {
         // Each community is its own card: it only floats, the gold button opens its actions.
         me.communities.forEach { community ->
             LuxuryCard(contentPadding = PaddingValues(18.dp)) {
@@ -108,6 +112,12 @@ fun CommunitiesScreen(onBack: () -> Unit, onOpen: (communityId: String, Communit
                         // The badge sits next to the role: next to a long name it had no room and broke into letters.
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(community.role.label(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            // Board 13b, screen 6: how I call this one.
+                            Text(
+                                "· ${G.of(community.groupWord).nom}", style = MaterialTheme.typography.bodyMedium,
+                                color = Luxury.GoldText, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+                                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+                            )
                             if (community.id == me.communityId) CurrentBadge()
                         }
                     }
@@ -119,33 +129,41 @@ fun CommunitiesScreen(onBack: () -> Unit, onOpen: (communityId: String, Communit
             }
         }
         if (me.communities.isEmpty()) {
-            Text("Nie należysz do ${G.adj("żadnego", "żadnej", "żadnego")} ${G.gen}.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Nie należysz do żadnej grupy.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Column {
             ButtonsRow {
                 AppButton("+ Załóż nową", ButtonRole.NORMAL, onClick = {
+                    newWord = pl.ambif.ambify.shared.GroupWords.GRUPA
                     dialog = AccountDialog.Input(
-                        title = "${G.adj("Nowy", "Nowa", "Nowe")} ${G.nom}",
-                        label = "Nazwa ${G.gen}",
-                        info = "Zostaniesz ${G.adj("jego", "jej", "jego")} Ownerem. ${G.adj("Pierwszy własny", "Pierwsza własna", "Pierwsze własne")} ${G.nom} jest za darmo, ${G.adj("każdy kolejny", "każda kolejna", "każde kolejne")} wymaga jednorazowej opłaty.",
+                        title = "Nowa grupa",
+                        label = "Nazwa grupy",
+                        info = "Zostaniesz jej Ownerem. Pierwsza własna grupa jest za darmo, każda kolejna wymaga jednorazowej opłaty.",
                         action = "Załóż",
                         code = false,
+                        below = {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                GroupWordRow(newWord) { newWordOpen = true }
+                                Text("Słowo widzisz tylko Ty — inni w tej grupie wybierają swoje.", fontSize = 13.sp, lineHeight = 18.sp, color = Luxury.TextMuted)
+                            }
+                        },
                     ) { name ->
-                        session.createCommunity(name)
-                        notice = "Założono ${G.acc} $name."
+                        session.createCommunity(name, newWord.takeIf { it != pl.ambif.ambify.shared.GroupWords.GRUPA })
+                        notice = "Założono ${G.of(newWord).acc} $name."
                         dialog = null
                     }
                 })
                 AppButton("+ Dołącz z kodem", ButtonRole.NORMAL, onClick = {
                     dialog = AccountDialog.Input(
-                        title = "Dołącz do ${G.gen}",
+                        title = "Dołącz do grupy",
                         label = "Kod zaproszenia",
-                        info = "Kod dostajesz od Ownera lub Admina ${G.gen}.",
+                        info = "Kod dostajesz od Ownera lub Admina grupy.",
                         action = "Dołącz",
                         code = true,
                     ) { code ->
                         session.joinCommunity(code)
-                        notice = "Dołączono do ${G.gen} ${(session.state.value as? SessionState.SignedIn)?.me?.familyName ?: ""}."
+                        // D7: the welcome with "Jak ją nazywasz?" after every joining.
+                        GroupWelcome.communityId = (session.state.value as? SessionState.SignedIn)?.me?.communityId
                         dialog = null
                     }
                 })
@@ -166,7 +184,8 @@ fun CommunitiesScreen(onBack: () -> Unit, onOpen: (communityId: String, Communit
     }
 
     selected?.let { community ->
-        CommunityPopup(
+        val w = G.of(community.groupWord)
+        pl.ambif.ambify.core.words.GroupWordScope(community.groupWord) { CommunityPopup(
             me = me,
             community = community,
             permissions = popupMe?.permissions.orEmpty(),
@@ -176,11 +195,15 @@ fun CommunitiesScreen(onBack: () -> Unit, onOpen: (communityId: String, Communit
             },
             onGoogle = {
                 selectedId = null
-                notice = "Łączenie kalendarza Google z ${G.ins} będzie dostępne wkrótce."
+                notice = "Łączenie kalendarza Google z ${w.ins} będzie dostępne wkrótce."
+            },
+            onWord = {
+                selectedId = null
+                wordFor = community.id
             },
             onMakeCurrent = {
                 selectedId = null
-                act("${G.adj("Bieżący", "Bieżąca", "Bieżące")} ${G.nom}: ${community.name}.") { session.switchCommunity(community.id) }
+                act("${w.adj("Bieżący", "Bieżąca", "Bieżące")} ${w.nom}: ${community.name}.") { session.switchCommunity(community.id) }
             },
             onHandOver = {
                 selectedId = null
@@ -196,19 +219,29 @@ fun CommunitiesScreen(onBack: () -> Unit, onOpen: (communityId: String, Communit
                     handOver = community to true
                     return@CommunityPopup
                 }
-                dialog = AccountDialog.Confirm("Opuścić ${G.acc} ${community.name}?", "Opuść") {
-                    act("Nie należysz już do ${G.gen} ${community.name}.") { session.leaveCommunity(community.id) }
+                dialog = AccountDialog.Confirm("Opuścić ${w.acc} ${community.name}?", "Opuść") {
+                    act("Nie należysz już do ${w.gen} ${community.name}.") { session.leaveCommunity(community.id) }
                 }
             },
-        )
+        ) }
     }
+
+    wordFor?.let { id ->
+        val community = me.communities.firstOrNull { it.id == id }
+        if (community != null) GroupWordSheet(community.name, community.groupWord ?: pl.ambif.ambify.shared.GroupWords.GRUPA, onDismiss = { wordFor = null }) { word ->
+            session.setGroupWord(pl.ambif.ambify.shared.GroupWordChoice(word = word, done = false, communityId = community.id))
+            notice = "Zapisano: ${community.name} to u Ciebie ${word.nom}."
+        }
+    }
+    if (newWordOpen) GroupWordSheet(null, newWord, onDismiss = { newWordOpen = false }) { word -> newWord = word }
 
     avatarFor?.let { id ->
         val community = me.communities.firstOrNull { it.id == id }
-        if (community != null) CircleAvatarDialog(community, session, onNotice = { notice = it }, onRename = {
+        val w = G.of(community?.groupWord)
+        if (community != null) pl.ambif.ambify.core.words.GroupWordScope(community.groupWord) { CircleAvatarDialog(community, session, onNotice = { notice = it }, onRename = {
             avatarFor = null
             dialog = AccountDialog.Input(
-                title = "Zmień nazwę ${G.gen}",
+                title = "Zmień nazwę ${w.gen}",
                 label = "Nowa nazwa",
                 info = null,
                 action = "Zapisz",
@@ -219,10 +252,12 @@ fun CommunitiesScreen(onBack: () -> Unit, onOpen: (communityId: String, Communit
                 notice = "Nowa nazwa: $name."
                 dialog = null
             }
-        }) { avatarFor = null }
+        }) { avatarFor = null } }
     }
     handOver?.let { (community, leave) ->
-        HandOverDialog(community, leave, onDismiss = { handOver = null }, outcome = { _, title, text -> notice = listOf(title, text).filter { it.isNotBlank() }.joinToString(". ") })
+        pl.ambif.ambify.core.words.GroupWordScope(community.groupWord) {
+            HandOverDialog(community, leave, onDismiss = { handOver = null }, outcome = { _, title, text -> notice = listOf(title, text).filter { it.isNotBlank() }.joinToString(". ") })
+        }
     }
 
     when (val current = dialog) {
@@ -242,6 +277,7 @@ private fun CommunityPopup(
     onDismiss: () -> Unit,
     onOpen: (CommunitySection) -> Unit,
     onGoogle: () -> Unit,
+    onWord: () -> Unit,
     onMakeCurrent: () -> Unit,
     onAvatar: () -> Unit,
     onHandOver: () -> Unit,
@@ -293,6 +329,9 @@ private fun CommunityPopup(
             }
 
             LuxurySectionTitle("Tylko u mnie", modifier = Modifier.padding(top = 14.dp, bottom = 2.dp))
+            // Board 13b, screen 5: not "Nazwa i awatar" (the real name, for everyone) — my own word for it.
+            PopupAction("Jak ją nazywam", detail = "„${G.nom}” — widzisz to słowo tylko Ty", onClick = onWord)
+            LuxuryDivider()
             PopupAction("Kalendarz Google", detail = "który Twój kalendarz łączyć z ${G.adj("tym", "tą", "tym")} ${G.ins}", trailing = "wkrótce", onClick = onGoogle)
             if (community.id != me.communityId) {
                 LuxuryDivider()

@@ -239,22 +239,37 @@ class AccountService(
             permissions = permissions,
             transfers = transfers(session.userId),
             photo = user[Users.photoId]?.let { AccountPaths.photo(session.userId, it) },
-            groupWord = GroupWords.decode(user[Users.groupWord]),
-            groupWordAsk = user[Users.groupWordAsk]?.let { ask -> GroupWordAsk.entries.firstOrNull { it.name == ask } },
+            groupWord = current?.groupWord,
+            // Dialogue 1b only about a community the person is in; NEW (TEST 0.7.186) is never asked any more.
+            groupWordAsk = if (current == null) null else user[Users.groupWordAsk]?.let { ask -> GroupWordAsk.entries.firstOrNull { it.name == ask } }
+                ?.takeIf { it == GroupWordAsk.LEGACY },
         )
     }
 
-    /** 0.8.2 (B-023, board 13): saves my word for a community and/or stops the question. */
+    /** 0.8.2 (B-023, board 13b): saves my word for one community and/or stops dialogue 1b. */
     fun setGroupWord(session: UserSession, choice: GroupWordChoice): Me {
-        choice.word?.let { if (!GroupWords.valid(it)) throw ApiException(HttpStatusCode.BadRequest, "invalid_group_word", "Nazwa grupy jest nieprawidłowa.") }
+        choice.word?.let(::checkGroupWord)
         transaction(database) {
-            Users.update({ Users.id eq session.userId }) {
-                choice.word?.let { word -> it[groupWord] = GroupWords.encode(word) }
-                if (choice.done || choice.word != null) it[groupWordAsk] = null
+            choice.word?.let { word ->
+                val organizationId = choice.communityId
+                    ?: communities(session.userId).let { all -> (all.firstOrNull { it.id == session.communityId } ?: all.firstOrNull())?.id }
+                    ?: throw ApiException(HttpStatusCode.NotFound, "no_community", "Najpierw załóż grupę albo dołącz do niej z kodem.")
+                val changed = Memberships.update({ (Memberships.userId eq session.userId) and (Memberships.organizationId eq organizationId) }) {
+                    it[groupWord] = encodeGroupWord(word)
+                }
+                if (changed == 0) throw ApiException(HttpStatusCode.NotFound, "not_member", "Nie należysz do tej grupy.")
             }
+            if (choice.done || choice.word != null) Users.update({ Users.id eq session.userId }) { it[groupWordAsk] = null }
         }
         return me(session)
     }
+
+    private fun checkGroupWord(word: GroupWord) {
+        if (!GroupWords.valid(word)) throw ApiException(HttpStatusCode.BadRequest, "invalid_group_word", "Nazwa grupy jest nieprawidłowa.")
+    }
+
+    /** "grupa" is kept as null: the default, so a later change of the default reaches it too. */
+    private fun encodeGroupWord(word: GroupWord): String? = if (word == GroupWords.GRUPA) null else GroupWords.encode(word)
 
     fun communities(userId: String): List<CommunitySummary> = transaction(database) {
         val name = user(userId)[Users.name]
@@ -272,6 +287,7 @@ class AccountService(
                 organizationId, row[Organizations.name], role(row[Memberships.role]), avatar,
                 photosBlocked = row[Organizations.photosBlocked], myPhotoHidden = row[Memberships.photoHiddenBy] != null,
                 circle = circleAvatar(row),
+                groupWord = GroupWords.decode(row[Memberships.groupWord]),
             )
         }
     }
@@ -454,8 +470,9 @@ class AccountService(
      * Founding a community: the first one where the person is the Owner is free; every next one needs
      * a payment (not available yet), a founding credit from the Platform Admin, or being the Platform Admin.
      */
-    fun createCommunity(session: UserSession, name: String): CommunitySummary {
+    fun createCommunity(session: UserSession, name: String, groupWord: GroupWord? = null): CommunitySummary {
         val communityName = Validate.name(name, "Nazwa grupy")
+        groupWord?.let(::checkGroupWord)
         return transaction(database) {
             val user = user(session.userId)
             val owned = Memberships.join(CommunityRoles, JoinType.INNER, Memberships.role, CommunityRoles.id).selectAll()
@@ -473,7 +490,11 @@ class AccountService(
                 )
             }
             val organizationId = insertCommunity(session.userId, communityName, paid)
-            CommunitySummary(organizationId, communityName, rolesOf(organizationId).first { it.owner })
+            val word = groupWord?.let(::encodeGroupWord)
+            if (word != null) {
+                Memberships.update({ (Memberships.userId eq session.userId) and (Memberships.organizationId eq organizationId) }) { it[Memberships.groupWord] = word }
+            }
+            CommunitySummary(organizationId, communityName, rolesOf(organizationId).first { it.owner }, groupWord = GroupWords.decode(word))
         }
     }
 
@@ -982,6 +1003,7 @@ class AccountService(
             it[platformAdmin] = first
             it[foundingCredits] = 0
             it[createdAt] = clock()
+            it[groupWordAsk] = null
         }
         return userId
     }

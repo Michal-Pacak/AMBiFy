@@ -100,7 +100,7 @@ fun RegisterScreen(onSignedIn: () -> Unit, onBack: () -> Unit) {
 
     AuthLayout {
         AuthTopBar(onBack, pl.ambif.ambify.ui.help.Help.LOGIN)
-        AuthHeader("Załóż konto", "${G.Acc} założysz albo dołączysz do ${G.adj("niego", "niej", "niego")} z kodem w następnym kroku.")
+        AuthHeader("Załóż konto", "${G.ALL.Acc} założysz albo dołączysz do ${G.ALL.adj("niego", "niej", "niego")} z kodem w następnym kroku.")
         AuthCard {
             AuthField("Twoje imię", name, { name = it }, capitalize = true)
             AuthField("E-mail", email, { email = it }, keyboardType = KeyboardType.Email)
@@ -119,41 +119,53 @@ fun StartScreen(name: String, onReady: () -> Unit) {
     var choice by rememberSaveable { mutableStateOf<String?>(null) }
     var communityName by rememberSaveable { mutableStateOf("") }
     var code by rememberSaveable { mutableStateOf("") }
+    // Board 13b, screen 2: how I call the one I found ("grupa" unless changed).
+    var word by remember { mutableStateOf(pl.ambif.ambify.shared.GroupWords.GRUPA) }
+    var choosingWord by remember { mutableStateOf(false) }
     val found = rememberSubmit {
-        session.createCommunity(communityName)
+        session.createCommunity(communityName, word.takeIf { it != pl.ambif.ambify.shared.GroupWords.GRUPA })
         onReady()
     }
     val join = rememberSubmit {
         session.joinCommunity(code)
+        pl.ambif.ambify.features.settings.GroupWelcome.communityId = (session.state.value as? pl.ambif.ambify.core.session.SessionState.SignedIn)?.me?.communityId
         onReady()
     }
+    if (choosingWord) pl.ambif.ambify.features.settings.GroupWordSheet(communityName.trim().ifEmpty { null }, word, onDismiss = { choosingWord = false }) { word = it }
 
     // B-006 (canvas 0.7.9, board 5): the theme's background, two gold cards; the tapped one opens in place.
     val modules = ModuleId.entries.filter { it.tier == Tier.BASIC }.joinToString(", ") { it.label }
     AuthLayout {
         AuthTopBar(onBack = null, help = pl.ambif.ambify.ui.help.Help.START)
-        AuthHeader("Witaj, $name!", "${G.Nom} to Twoi bliscy: wspólne listy, plan lekcji, kalendarz, pogoda.")
+        // Board 13b, screen 1: the welcome instead of a question about the word; everyone says "grupa" at first.
+        AuthHeader(
+            "Witaj w AMBiFy, $name!",
+            "To tak, jakbyście wszyscy zebrali się w jednym pokoju: rodzina, znajomi albo cały zespół. Wspólny kalendarz, " +
+                "listy i plan dnia — każdy widzi to samo. Załóż własną grupę albo dołącz do istniejącej.",
+        )
         StartChoice(
-            title = "Załóż ${G.acc}",
-            text = if (choice == FOUND) "Moduły na start: $modules." else "Zostaniesz ${G.adj("jego", "jej", "jego")} Ownerem i zaprosisz bliskich.",
-            badge = "${G.adj("PIERWSZY", "PIERWSZA", "PIERWSZE")} ZA DARMO".takeIf { choice == null },
+            title = "Załóż grupę",
+            text = if (choice == FOUND) "Moduły na start: $modules." else "Zostaniesz jej Ownerem i zaprosisz bliskich.",
+            badge = "PIERWSZA ZA DARMO".takeIf { choice == null },
             primary = true,
             folded = choice == JOIN,
             onClick = { choice = FOUND },
         ) {
-            AuthField("Nazwa ${G.gen}", communityName, { communityName = it }, capitalize = true, last = true, onDone = found.run)
-            SubmitButton("Załóż ${G.acc}", found)
+            AuthField("Nazwa grupy", communityName, { communityName = it }, capitalize = true, last = true, onDone = found.run)
+            pl.ambif.ambify.features.settings.GroupWordRow(word) { choosingWord = true }
+            Text("Słowo widzisz tylko Ty — inni w tej grupie wybierają swoje.", fontSize = 13.sp, lineHeight = 18.sp, color = AuthColors.Muted)
+            SubmitButton("Załóż ${G.of(word).acc}", found)
         }
         StartChoice(
             title = "Mam kod zaproszenia",
-            text = "Kod dostajesz od Ownera lub Admina ${G.gen}. Jest jednorazowy i ważny ${AccountRules.INVITATION_DAYS} dni.",
+            text = "Kod dostajesz od Ownera lub Admina grupy. Jest jednorazowy i ważny ${AccountRules.INVITATION_DAYS} dni.",
             badge = null,
             primary = false,
             folded = choice == FOUND,
             onClick = { choice = JOIN },
         ) {
             CodeField("Kod zaproszenia", code, { code = it })
-            SubmitButton("Dołącz do ${G.gen}", join)
+            SubmitButton("Dołącz do grupy", join)
         }
         TextButton(onClick = { scope.launch { session.logout() } }, modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp)) {
             Text("Wyloguj", color = AuthColors.Muted, fontSize = 15.sp)
@@ -230,7 +242,7 @@ fun LoginScreen(onSignedIn: () -> Unit, onCreateAccount: () -> Unit, onForgotPas
                 "AMBiFy", fontSize = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = 5.sp, fontFamily = Luxury.HeadingFont,
                 style = TextStyle(brush = Luxury.GoldFill),
             )
-            Text("${G.adj("Twój", "Twoja", "Twoje")} ${G.nom} w jednym miejscu", color = AuthColors.Muted, fontSize = 15.sp)
+            Text("${G.ALL.adj("Twój", "Twoja", "Twoje")} ${G.ALL.nom} w jednym miejscu", color = AuthColors.Muted, fontSize = 15.sp)
         }
         notice?.let { pl.ambif.ambify.ui.components.MessageBar(pl.ambif.ambify.ui.components.MessageKind.SUCCESS, it) }
         AuthCard {
@@ -245,7 +257,7 @@ fun LoginScreen(onSignedIn: () -> Unit, onCreateAccount: () -> Unit, onForgotPas
         Text("Nie masz konta?", color = AuthColors.Muted, fontSize = 15.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
         AppButton("Załóż konto", ButtonRole.NORMAL, Modifier.fillMaxWidth(), onClick = onCreateAccount)
         Text(
-            "Konto zakładasz bez kodu. ${G.Acc} wybierasz w następnym kroku.",
+            "Konto zakładasz bez kodu. ${G.ALL.Acc} wybierasz w następnym kroku.",
             color = AuthColors.Muted, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
         )
     }
@@ -262,24 +274,26 @@ fun JoinScreen(onSignedIn: () -> Unit, onBack: () -> Unit) {
     val submit = rememberSubmit {
         checkPasswords(password, repeat)
         session.signIn(session.api.register(RegisterRequest(code, name, email, password, session.deviceName)))
+        // D7: the welcome with "Jak ją nazywasz?" once on the Dashboard.
+        pl.ambif.ambify.features.settings.GroupWelcome.communityId = (session.state.value as? pl.ambif.ambify.core.session.SessionState.SignedIn)?.me?.communityId
         onSignedIn()
     }
 
     AuthLayout {
         AuthTopBar(onBack, pl.ambif.ambify.ui.help.Help.START)
-        AuthHeader("Dołącz do ${G.gen}", "Kod dostaniesz od Ownera lub Admina. Jest jednorazowy i ważny ${AccountRules.INVITATION_DAYS} dni.")
+        AuthHeader("Dołącz do grupy", "Kod dostaniesz od Ownera lub Admina. Jest jednorazowy i ważny ${AccountRules.INVITATION_DAYS} dni.")
         AuthCard {
             CodeField("Kod zaproszenia", code, { code = it })
             AuthField("Twoje imię", name, { name = it }, capitalize = true)
             AuthField("E-mail", email, { email = it }, keyboardType = KeyboardType.Email)
             PasswordField("Hasło (min. ${AccountRules.MIN_PASSWORD_LENGTH} znaków)", password, { password = it })
             PasswordField("Powtórz hasło", repeat, { repeat = it }, last = true, onDone = submit.run)
-            SubmitButton("Dołącz do ${G.gen}", submit)
+            SubmitButton("Dołącz do ${G.ALL.gen}", submit)
         }
     }
 }
 
-/** "I forgot my password": the code comes from an Owner or Admin (Konto → Społeczność → ⋮ → Resetuj hasło), an Owner's from the Platform Admin. */
+/** "I forgot my password": the code comes from an Owner or Admin (Ustawienia → Grupy → ⋮ → Resetuj hasło), an Owner's from the Platform Admin. */
 @Composable
 fun ResetPasswordScreen(onDone: () -> Unit, onBack: () -> Unit) {
     val session = LocalAppSession.current
@@ -297,7 +311,7 @@ fun ResetPasswordScreen(onDone: () -> Unit, onBack: () -> Unit) {
         AuthTopBar(onBack, pl.ambif.ambify.ui.help.Help.LOGIN)
         AuthHeader(
             "Nowe hasło",
-            "Kod resetu dostaniesz od Ownera lub Admina ${G.adj("swojego", "swojej", "swojego")} ${G.gen} (Ustawienia → ${G.NomPl} → ⋮ → Resetuj hasło). " +
+            "Kod resetu dostaniesz od Ownera lub Admina ${G.ALL.adj("swojego", "swojej", "swojego")} ${G.ALL.gen} (Ustawienia → ${G.ALL.NomPl} → ⋮ → Resetuj hasło). " +
                 "Owner dostaje kod od zespołu AMBiFy. Kod jest ważny 24 godziny.",
         )
         AuthCard {

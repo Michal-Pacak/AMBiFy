@@ -109,7 +109,7 @@ internal fun ProfilePhotoPart(me: Me, session: AppSession, onNotice: (String) ->
     }
 
     Text(
-        if (me.photo != null) "Widzą je osoby ze wszystkich Twoich ${G.genPl}." else "Dodaj zdjęcie — zobaczą je osoby ze wszystkich Twoich ${G.genPl}.",
+        if (me.photo != null) "Widzą je osoby ze wszystkich Twoich ${G.ALL.genPl}." else "Dodaj zdjęcie — zobaczą je osoby ze wszystkich Twoich ${G.ALL.genPl}.",
         fontSize = 12.sp, color = Luxury.TextMuted,
     )
     PhotoAction(AppIcons.Camera, "Zrób zdjęcie", enabled = !busy) {
@@ -136,7 +136,7 @@ internal fun ProfilePhotoPart(me: Me, session: AppSession, onNotice: (String) ->
         pl.ambif.ambify.ui.theme.LuxuryAlertDialog(
             onDismissRequest = { removing = false },
             title = { Text("Usunąć zdjęcie profilowe?") },
-            text = { Text("Zmiana będzie widoczna u wszystkich we wszystkich Twoich ${G.locPl}: zamiast zdjęcia zobaczą Twoje inicjały.") },
+            text = { Text("Zmiana będzie widoczna u wszystkich we wszystkich Twoich ${G.ALL.locPl}: zamiast zdjęcia zobaczą Twoje inicjały.") },
             confirmButton = {
                 AppButton("Usuń", ButtonRole.DANGER_CONFIRM, Modifier.fillMaxWidth()) {
                     removing = false

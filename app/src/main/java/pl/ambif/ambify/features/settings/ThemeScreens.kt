@@ -203,7 +203,7 @@ fun AccountThemeScreen(onBack: () -> Unit, onEdit: (themeId: String?) -> Unit) {
             val me = (session.state.value as? pl.ambif.ambify.core.session.SessionState.SignedIn)?.me
             val communityName = me?.familyName ?: "${G.adj("tego", "tej", "tego")} ${G.gen}"
             if (current?.locked == true) {
-                MessageBar(MessageKind.STATUS, "W „$communityName” motyw jest zablokowany", "Owner ustalił: ${themeName(state, current.theme)}. Twój motyw widać w ${G.locPl} bez blokady.")
+                MessageBar(MessageKind.STATUS, "W „$communityName” motyw jest zablokowany", "Owner ustalił: ${themeName(state, current.theme)}. Twój motyw widać w grupach bez blokady.")
             } else if (current?.myChoice != null) {
                 // A pick in the community wins over my theme: say so, and let it go with one tap (Michał, 25.11).
                 MessageBar(
@@ -232,7 +232,7 @@ fun AccountThemeScreen(onBack: () -> Unit, onEdit: (themeId: String?) -> Unit) {
                 }
                 if (state.own.size < Themes.MAX_OWN) FramedButton("+ Nowy motyw", modifier = Modifier.fillMaxWidth()) { onEdit(null) }
             } else {
-                Text("Kod i Gaming, edytor własnych motywów (do 3 kolorów) i tapeta. Działa w ${G.adj("każdym", "każdej", "każdym")} ${G.loc}, w ${G.adj("którym", "której", "którym")} Owner nie zablokował motywu.", fontSize = 13.sp, color = Luxury.TextMuted, lineHeight = 18.sp)
+                Text("Kod i Gaming, edytor własnych motywów (do 3 kolorów) i tapeta. Działa w każdej grupie, w której Owner nie zablokował motywu.", fontSize = 13.sp, color = Luxury.TextMuted, lineHeight = 18.sp)
                 MessageBar(MessageKind.INFO, "Premium konta", "Wkrótce będzie można je kupić.")
             }
         }

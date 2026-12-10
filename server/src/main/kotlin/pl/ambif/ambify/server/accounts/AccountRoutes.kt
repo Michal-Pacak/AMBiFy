@@ -261,7 +261,7 @@ fun Route.accountRoutes(service: AccountService, photos: ProfilePhotos) {
 
         get(AccountPaths.COMMUNITIES) { call.respond(service.communities(call.session().userId)) }
         post(AccountPaths.COMMUNITIES) {
-            call.respond(service.createCommunity(call.session(), call.receive<CreateCommunityRequest>().name))
+            call.respond(call.receive<CreateCommunityRequest>().let { service.createCommunity(call.session(), it.name, it.groupWord) })
         }
         post(AccountPaths.JOIN) { call.respond(service.join(call.session(), call.receive<JoinRequest>().code)) }
 

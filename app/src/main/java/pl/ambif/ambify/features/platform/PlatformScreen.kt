@@ -113,21 +113,21 @@ fun PlatformScreen(resetKey: Int = 0, onOpenReports: () -> Unit = {}) {
         ) {
             val selected = communities.firstOrNull { it.id == selectedId }
             if (selected == null) {
-                ScreenTitle("Platform Admin", "Wszystkie ${G.nomPl} na serwerze", onBack = null, help = pl.ambif.ambify.ui.help.Help.PLATFORM)
+                ScreenTitle("Platform Admin", "Wszystkie ${G.ALL.nomPl} na serwerze", onBack = null, help = pl.ambif.ambify.ui.help.Help.PLATFORM)
                 notice?.let { pl.ambif.ambify.ui.components.MessageBar(pl.ambif.ambify.ui.components.MessageKind.INFO, it) }
                 // 0.7.9: bug reports first (board 4).
                 PlatformReportsCard(onOpen = onOpenReports)
                 OutlinedTextField(
                     value = search,
                     onValueChange = { search = it },
-                    label = { Text("Szukaj ${G.gen} lub Ownera") },
+                    label = { Text("Szukaj ${G.ALL.gen} lub Ownera") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 val shown = communities.filter {
                     search.isBlank() || it.name.contains(search, true) || it.ownerName.orEmpty().contains(search, true)
                 }
-                LuxurySectionTitle("${G.NomPl} (${shown.size})", modifier = Modifier.padding(start = 4.dp))
+                LuxurySectionTitle("${G.ALL.NomPl} (${shown.size})", modifier = Modifier.padding(start = 4.dp))
                 shown.forEach { community -> CommunityRow(community) { selectedId = community.id } }
                 suspend fun reload() {
                     communities = api.platformCommunities()
@@ -137,7 +137,7 @@ fun PlatformScreen(resetKey: Int = 0, onOpenReports: () -> Unit = {}) {
                 EmailAction(
                     accounts = accounts,
                     title = "Premium konta (motywy)",
-                    info = "Kod i Gaming, edytor motywów i tapeta dla tej osoby, w ${G.adj("każdym", "każdej", "każdym")} ${G.loc} bez blokady motywu.",
+                    info = "Kod i Gaming, edytor motywów i tapeta dla tej osoby, w ${G.ALL.adj("każdym", "każdej", "każdym")} ${G.ALL.loc} bez blokady motywu.",
                     badge = { if (it.accountPremium) "MA PREMIUM" to true else "BEZ PREMIUM" to false },
                     ops = { picked ->
                         if (picked?.accountPremium == true) listOf(EmailOp("Odbierz Premium", danger = true) { email ->
@@ -152,14 +152,14 @@ fun PlatformScreen(resetKey: Int = 0, onOpenReports: () -> Unit = {}) {
                 )
                 EmailAction(
                     accounts = accounts,
-                    title = "${G.adj("Darmowy kolejny", "Darmowa kolejna", "Darmowe kolejne")} ${G.nom}",
-                    info = "Ta osoba może bez opłaty założyć ${G.adj("jeden kolejny", "jedną kolejną", "jedno kolejne")} ${G.acc}.",
+                    title = "${G.ALL.adj("Darmowy kolejny", "Darmowa kolejna", "Darmowe kolejne")} ${G.ALL.nom}",
+                    info = "Ta osoba może bez opłaty założyć ${G.ALL.adj("jeden kolejny", "jedną kolejną", "jedno kolejne")} ${G.ALL.acc}.",
                     badge = { if (it.foundingCredits > 0) "DARMOWE: ${it.foundingCredits}" to true else null },
                     ops = { picked ->
                         listOfNotNull(
-                            EmailOp("Nadaj") { email -> api.addFoundingCredit(email); "${picked?.name ?: email} może założyć ${G.adj("kolejny", "kolejną", "kolejne")} ${G.acc} za darmo." },
+                            EmailOp("Nadaj") { email -> api.addFoundingCredit(email); "${picked?.name ?: email} może założyć ${G.ALL.adj("kolejny", "kolejną", "kolejne")} ${G.ALL.acc} za darmo." },
                             if ((picked?.foundingCredits ?: 0) > 0) EmailOp("Odbierz", danger = true) { email ->
-                                api.removeFoundingCredit(email); "Odebrano ${G.adj("jeden darmowy", "jedną darmową", "jedno darmowe")} ${G.acc}: ${picked?.name ?: email}."
+                                api.removeFoundingCredit(email); "Odebrano ${G.ALL.adj("jeden darmowy", "jedną darmową", "jedno darmowe")} ${G.ALL.acc}: ${picked?.name ?: email}."
                             } else null,
                         )
                     },
@@ -168,7 +168,7 @@ fun PlatformScreen(resetKey: Int = 0, onOpenReports: () -> Unit = {}) {
                 EmailAction(
                     accounts = accounts,
                     title = "Kod resetu hasła dla Ownera",
-                    info = "Gdy Owner zapomni hasła, nikt w jego ${G.loc} nie może mu dać kodu.",
+                    info = "Gdy Owner zapomni hasła, nikt w jego ${G.ALL.loc} nie może mu dać kodu.",
                     ops = {
                         listOf(EmailOp("Utwórz kod") { email ->
                             val reset = api.platformResetCode(email)
@@ -219,8 +219,8 @@ fun PlatformScreen(resetKey: Int = 0, onOpenReports: () -> Unit = {}) {
                 }
                 AccountCard("Wygląd") {
                     SwitchRow(
-                        "Premium ${G.gen}: motywy", pl.ambif.ambify.shared.Themes.COMMUNITY_GRANT in selected.grants, enabled = true,
-                        below = { Text("Kod, Gaming, motywy ${G.gen} i tapeta", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                        "Premium ${G.ALL.gen}: motywy", pl.ambif.ambify.shared.Themes.COMMUNITY_GRANT in selected.grants, enabled = true,
+                        below = { Text("Kod, Gaming, motywy ${G.ALL.gen} i tapeta", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) },
                     ) { act { grant(selected.id, pl.ambif.ambify.shared.Themes.COMMUNITY_GRANT, it) } }
                 }
             }

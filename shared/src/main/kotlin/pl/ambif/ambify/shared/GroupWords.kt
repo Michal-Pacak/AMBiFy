@@ -51,15 +51,18 @@ data class GroupWord(
 /** Where the person stands with the question (board 13): screen 1 once, or the 1b dialogue on every start. */
 @Serializable
 enum class GroupWordAsk {
-    /** A new account: screen 1 once, right after signing in. */
+    /** Only TEST 0.7.186 (screen 1 after signing in); since board 13b the server never sends it. */
     NEW,
     /** An account from before 0.8.2: dialogue 1b on every cold start until set or "Nie pytaj więcej". */
     LEGACY,
 }
 
-/** PUT [AccountPaths.GROUP_WORD]: [word] saves it (null keeps the current one); either way the question stops when [done]. */
+/**
+ * PUT [AccountPaths.GROUP_WORD]: [word] saves it for [communityId] (null = the current community; a null word keeps
+ * the one there is); either way dialogue 1b stops when [done].
+ */
 @Serializable
-data class GroupWordChoice(val word: GroupWord? = null, val done: Boolean = true)
+data class GroupWordChoice(val word: GroupWord? = null, val done: Boolean = true, val communityId: String? = null)
 
 object GroupWords {
     val KRAG = GroupWord("krąg", "kręgu", "krąg", "kręgiem", "kręgu", "kręgi", "kręgów", "kręgami", "kręgach", WordGender.M, "krag")
@@ -67,18 +70,27 @@ object GroupWords {
     val EKIPA = GroupWord("ekipa", "ekipy", "ekipę", "ekipą", "ekipie", "ekipy", "ekip", "ekipami", "ekipach", WordGender.F, "ekipa")
     val GRONO = GroupWord("grono", "grona", "grono", "gronem", "gronie", "grona", "gron", "gronami", "gronach", WordGender.N, "grono")
 
-    /** The word of someone who skipped the question (B-023, 27.11). */
+    val KLASA = GroupWord("klasa", "klasy", "klasę", "klasą", "klasie", "klasy", "klas", "klasami", "klasach", WordGender.F, "klasa")
+    val DRUZYNA = GroupWord("drużyna", "drużyny", "drużynę", "drużyną", "drużynie", "drużyny", "drużyn", "drużynami", "drużynach", WordGender.F, "druzyna")
+
+    /**
+     * The word of everyone by default (board 13b, 10.12): before the first community, in a community nobody named,
+     * in texts about all communities at once, and in texts from the server (D4).
+     */
+    val GRUPA = GroupWord("grupa", "grupy", "grupę", "grupą", "grupie", "grupy", "grup", "grupami", "grupach", WordGender.F, "grupa")
+
+    /** Only TEST 0.7.186 used it (the word after [Pomiń]); kept so a stored one still decodes. */
     val SPOLECZNOSC = GroupWord(
         "społeczność", "społeczności", "społeczność", "społecznością", "społeczności",
         "społeczności", "społeczności", "społecznościami", "społecznościach", WordGender.F, "spolecznosc",
     )
 
-    /** The tiles of the choice, in order (D1: Krąg too). */
-    val CHOICES = listOf(RODZINA, EKIPA, GRONO, KRAG)
+    /** The tiles of the choice, in order (D1: Krąg too; D6: Klasa, Drużyna). */
+    val CHOICES = listOf(GRUPA, RODZINA, EKIPA, GRONO, KLASA, DRUZYNA, KRAG)
     val PRESETS = (CHOICES + SPOLECZNOSC).associateBy { it.key!! }
 
     /** The word texts from the server use (D4): pages, e-mails, "Co nowego", answers to reports, server pushes. */
-    val SERVER = GroupWord("grupa", "grupy", "grupę", "grupą", "grupie", "grupy", "grup", "grupami", "grupach", WordGender.F, "grupa")
+    val SERVER = GRUPA
 
     const val MAX_LENGTH = 30
 
@@ -104,7 +116,7 @@ object GroupWords {
      */
     fun guess(typed: String): GroupWord {
         val text = typed.trim().replace(Regex("\\s+"), " ")
-        if (text.isEmpty()) return SPOLECZNOSC.copy(key = null)
+        if (text.isEmpty()) return GRUPA.copy(key = null)
         val first = text.substringBefore(' ')
         val rest = text.substringAfter(' ', "").let { if (it.isEmpty()) "" else " $it" }
         val head = first.replaceFirstChar { it.lowercaseChar() }

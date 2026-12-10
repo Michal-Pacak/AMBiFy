@@ -115,7 +115,7 @@ internal fun HomeHeader(userName: String, communityName: String, circle: CircleA
             var shown by remember(fitted) { mutableStateOf(fitted.first) }
             Row(
                 modifier = Modifier.clip(RoundedCornerShape(8.dp))
-                    .clickable(role = Role.Button, onClickLabel = if (switchable) "Zmień ${G.acc}" else G.NomPl, onClick = onCommunity)
+                    .clickable(role = Role.Button, onClickLabel = if (switchable) "Zmień ${G.ALL.acc}" else G.ALL.NomPl, onClick = onCommunity)
                     .heightIn(min = 44.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -155,11 +155,11 @@ internal fun CommunitySwitcher(
     val searching = all.size > SEARCH_FROM
     val shown = if (query.isBlank()) all else all.filter { it.name.contains(query.trim(), ignoreCase = true) }
     LuxuryPopup(onDismiss = onDismiss) {
-        Text(if (searching) "Twoje ${G.nomPl} · ${all.size}" else "Twoje ${G.nomPl}", fontSize = 20.sp, fontFamily = pl.ambif.ambify.ui.theme.Luxury.HeadingFont, fontWeight = FontWeight.Medium)
+        Text(if (searching) "Twoje ${G.ALL.nomPl} · ${all.size}" else "Twoje ${G.ALL.nomPl}", fontSize = 20.sp, fontFamily = pl.ambif.ambify.ui.theme.Luxury.HeadingFont, fontWeight = FontWeight.Medium)
         if (searching) {
             OutlinedTextField(
                 value = query, onValueChange = { query = it }, singleLine = true,
-                label = { Text("Szukaj ${G.gen}") },
+                label = { Text("Szukaj ${G.ALL.gen}") },
                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Luxury.GoldBase, unfocusedBorderColor = Luxury.Outline),
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -197,7 +197,7 @@ internal fun CommunitySwitcher(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Zarządzaj ${G.insPl}", fontSize = 16.sp)
+                    Text("Zarządzaj ${G.ALL.insPl}", fontSize = 16.sp)
                     Text("załóż nową, dołącz z kodem, przekaż rolę Ownera", fontSize = 12.sp, color = Luxury.TextMuted)
                 }
                 LuxuryOpenMark(size = 32.dp)

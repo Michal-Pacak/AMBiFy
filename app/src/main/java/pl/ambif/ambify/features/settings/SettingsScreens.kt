@@ -109,8 +109,8 @@ fun SettingsScreen(onOpenAccount: () -> Unit, onOpenCommunities: () -> Unit, onO
                 }
             }
         }
-        HubCard(onClick = onOpenCommunities, title = G.NomPl) {
-            Text(me.familyName ?: "Brak ${G.gen}", style = MaterialTheme.typography.titleMedium)
+        HubCard(onClick = onOpenCommunities, title = G.ALL.NomPl) {
+            Text(me.familyName ?: "Brak grupy", style = MaterialTheme.typography.titleMedium)
             if (me.communities.size > 1) Text(
                 "i ${me.communities.size - 1} ${others(me.communities.size - 1)}",
                 style = MaterialTheme.typography.bodyMedium,
@@ -166,7 +166,7 @@ fun AccountSettingsScreen(onBack: () -> Unit) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text("Google", style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        "kalendarze do synchronizacji z ${G.insPl}",
+                        "kalendarze do synchronizacji z grupami",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -204,7 +204,7 @@ fun AccountSettingsScreen(onBack: () -> Unit) {
 
 /** Aplikacja: settings of this phone — the server connection and the card animations. */
 @Composable
-fun AppSettingsScreen(onBack: () -> Unit, onOpenGroupWord: () -> Unit, onOpenLook: () -> Unit, onReportBug: () -> Unit = {}, onMyReports: () -> Unit = {}) {
+fun AppSettingsScreen(onBack: () -> Unit, onOpenLook: () -> Unit, onReportBug: () -> Unit = {}, onMyReports: () -> Unit = {}) {
     val session = LocalAppSession.current
     val api = session.api
     val scope = rememberCoroutineScope()
@@ -237,10 +237,6 @@ fun AppSettingsScreen(onBack: () -> Unit, onOpenGroupWord: () -> Unit, onOpenLoo
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
-        // 0.8.2 (B-023, board 13, screen 4): my word for a community.
-        AccountCard("Słowa") {
-            SettingsRow("Nazwa grupy", "${pl.ambif.ambify.core.words.G.Nom}  ›", onOpenGroupWord)
         }
         // 0.7.9 (board 1): reporting a bug without "?" and my reports with their answers.
         // D1 (0.7.10): bugs and ideas in one place.

@@ -1,38 +1,20 @@
 package pl.ambif.ambify.core.words
 
 import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import pl.ambif.ambify.shared.GroupWord
 import pl.ambif.ambify.shared.GroupWords
 import pl.ambif.ambify.shared.Me
 
-/**
- * 0.8.2 (B-023, canvas Standardy, board 13): the word this person uses for a community, in every form.
- * Every text that used to say "krąg" asks here: `"Nazwa ${G.gen}"`, `"${G.Nom} usunięty"`. A Compose state, so screens
- * follow a change at once. Kept on the phone too: right after the update from 0.8.1 (an old copy of the profile,
- * no word in it yet) the app keeps saying "krąg" until the server answers — never "społeczność" for a moment.
- */
-object G {
-    var word: GroupWord by mutableStateOf(GroupWords.KRAG)
-        private set
-
-    private const val PREFS = "group_word"
-    private const val KEY = "word"
-
-    /** [signedIn]: a phone signed in before 0.8.2 (no word kept yet) still says "krąg"; a fresh install "społeczność". */
-    fun init(context: Context, signedIn: Boolean) {
-        val stored = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
-        word = GroupWords.decode(stored) ?: if (signedIn) GroupWords.KRAG else GroupWords.SPOLECZNOSC
-    }
-
-    /** From a profile the server has just sent (it always carries the word since 0.8.2). */
-    fun update(context: Context, me: Me) {
-        val next = me.groupWord ?: GroupWords.SPOLECZNOSC
-        if (next != word) word = next
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, GroupWords.encode(next)).apply()
-    }
+/** Every form of one word for a community, for texts: `"Nazwa ${w.gen}"`, `"${w.Nom} usunięty"`. */
+abstract class GroupForms {
+    abstract val word: GroupWord
 
     val nom get() = word.nom
     val gen get() = word.gen
@@ -78,4 +60,61 @@ object G {
         t = t.replace("Krąg", Nom).replace("krąg", nom)
         return t
     }
+}
+
+/** One fixed word: [G.ALL], [G.of]. */
+class FixedForms(override val word: GroupWord) : GroupForms()
+
+/**
+ * 0.8.2 (B-023, canvas Standardy, boards 13 and 13b): how this person calls the community the screen is about.
+ * Each community has its own word (null on the server = "grupa"); [G] is the current community's, or — inside
+ * [GroupWordScope] — the one a screen of another community set. Texts about all communities at once use [ALL].
+ * A Compose state, so screens follow a change at once. Kept on the phone too: right after the update from 0.8.1
+ * (an old copy of the profile) the app keeps saying "krąg" until the server answers.
+ */
+object G : GroupForms() {
+    private var current: GroupWord by mutableStateOf(GroupWords.GRUPA)
+    private val scoped = mutableStateListOf<Pair<Any, GroupWord>>()
+
+    override val word: GroupWord get() = scoped.lastOrNull()?.second ?: current
+
+    /** "grupa" — the word for all communities at once, and before the first one (board 13b, screen 8). */
+    val ALL = FixedForms(GroupWords.GRUPA)
+
+    /** The forms of a community's word as [pl.ambif.ambify.shared.CommunitySummary.groupWord] gives it. */
+    fun of(word: GroupWord?) = FixedForms(word ?: GroupWords.GRUPA)
+
+    private const val PREFS = "group_word"
+    private const val KEY = "word"
+
+    /** [signedIn]: a phone signed in before 0.8.2 (no word kept yet) still says "krąg"; a fresh install "grupa". */
+    fun init(context: Context, signedIn: Boolean) {
+        val stored = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
+        current = GroupWords.decode(stored) ?: if (signedIn) GroupWords.KRAG else GroupWords.GRUPA
+    }
+
+    /** From a profile the server has just sent: the current community's word. */
+    fun update(context: Context, me: Me) {
+        val next = me.groupWord ?: GroupWords.GRUPA
+        if (next != current) current = next
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, GroupWords.encode(next)).apply()
+    }
+
+    internal fun enter(token: Any, word: GroupWord) {
+        val i = scoped.indexOfFirst { it.first === token }
+        if (i < 0) scoped.add(token to word) else if (scoped[i].second != word) scoped[i] = token to word
+    }
+
+    internal fun leave(token: Any) {
+        scoped.removeAll { it.first === token }
+    }
+}
+
+/** A screen of one community (maybe not the current one, e.g. opened from Grupy → ⋮): [G] says its word inside. */
+@Composable
+fun GroupWordScope(word: GroupWord?, content: @Composable () -> Unit) {
+    val token = remember { Any() }
+    G.enter(token, word ?: GroupWords.GRUPA)
+    DisposableEffect(token) { onDispose { G.leave(token) } }
+    content()
 }

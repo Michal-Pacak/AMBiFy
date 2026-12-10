@@ -200,7 +200,9 @@ class AppSession(context: Context) {
         refreshCommunity()
     }
 
-    suspend fun createCommunity(name: String) = switchCommunity(api.createCommunity(name).id)
+    /** [groupWord]: how the founder calls it (board 13b, screen 2); null = "grupa". */
+    suspend fun createCommunity(name: String, groupWord: pl.ambif.ambify.shared.GroupWord? = null) =
+        switchCommunity(api.createCommunity(name, groupWord).id)
 
     /** 0.7.8: the current circle's photo ([jpeg]: the cropped square) or none, or its color — the Owner only. */
     suspend fun setCirclePhoto(circleId: String, jpeg: java.io.File?) {
@@ -222,7 +224,7 @@ class AppSession(context: Context) {
         pl.ambif.ambify.core.words.G.update(appContext, me)
     }
 
-    /** 0.8.2 (B-023, board 13): my word for a community and/or no more questions about it. */
+    /** 0.8.2 (B-023, board 13b): my word for one community and/or no more dialogue 1b. */
     suspend fun setGroupWord(choice: pl.ambif.ambify.shared.GroupWordChoice) {
         val me = api.setGroupWord(choice)
         preferences.edit { putString(KEY_ME, json.encodeToString(me)) }

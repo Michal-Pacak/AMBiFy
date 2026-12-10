@@ -153,7 +153,7 @@ private fun AvatarZoomDialog(name: String, avatar: Avatar?, photo: String?, onDi
                     }
                 }
                 Text(
-                    "Tutaj ta osoba będzie na inicjałach; w innych ${G.locPl} zdjęcie zostaje. Przywrócisz je w ustawieniach ${G.gen}.",
+                    "Tutaj ta osoba będzie na inicjałach; w innych ${G.ALL.locPl} zdjęcie zostaje. Przywrócisz je w ustawieniach ${G.gen}.",
                     fontSize = 12.sp, color = Luxury.TextMuted, textAlign = TextAlign.Center,
                 )
             }

@@ -35,6 +35,7 @@ object Migrations {
         "V023__partial_approval.sql",
         "V024__one_time_silence.sql",
         "V025__group_word.sql",
+        "V026__group_word_per_community.sql",
     )
 
     /** First line of a file that rebuilds a table: it runs with foreign keys off, checked before commit. */

@@ -187,7 +187,7 @@ fun PermissionsScreen(communityId: String, onBack: () -> Unit) {
                 }
             }
             // Plansza 5.3: what comes after 0.8.0 is in the table, greyed, "wkrótce".
-            if (moduleId == ModuleId.CALENDAR) listOf("Pokazywanie w innych ${G.locPl}", Action.CALENDAR_GOOGLE.label).forEach { label ->
+            if (moduleId == ModuleId.CALENDAR) listOf("Pokazywanie w innych ${G.ALL.locPl}", Action.CALENDAR_GOOGLE.label).forEach { label ->
                 LuxuryDivider()
                 Column(modifier = Modifier.padding(vertical = 6.dp).alpha(0.55f)) {
                     Text(label, style = MaterialTheme.typography.bodyLarge)

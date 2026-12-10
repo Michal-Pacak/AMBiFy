@@ -90,6 +90,8 @@ internal sealed interface AccountDialog {
         val info: String?,
         val action: String,
         val code: Boolean,
+        /** Under the field, before [info] (board 13b, screen 2: "Jak ją nazywasz?"). */
+        val below: (@Composable () -> Unit)? = null,
         val onSave: suspend (String) -> Unit,
     ) : AccountDialog
 }
@@ -315,7 +317,7 @@ internal fun InputDialog(dialog: AccountDialog.Input, onDismiss: () -> Unit) {
         title = { Text(dialog.title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                dialog.info?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                if (dialog.below == null) dialog.info?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                 OutlinedTextField(
                     value = value,
                     onValueChange = { value = if (dialog.code) it.uppercase().filter(Char::isLetterOrDigit).take(8) else it },
@@ -328,6 +330,10 @@ internal fun InputDialog(dialog: AccountDialog.Input, onDismiss: () -> Unit) {
                     ),
                 )
                 submit.error?.let { pl.ambif.ambify.ui.components.FieldError(it) }
+                dialog.below?.let { below ->
+                    below()
+                    dialog.info?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                }
             }
         },
         confirmButton = { AppButton(dialog.action, ButtonRole.MAIN, Modifier.fillMaxWidth(), onClick = submit.run, enabled = !submit.busy) },

@@ -155,9 +155,9 @@ data class Me(
     val transfers: List<OwnerTransfer> = emptyList(),
     /** My profile photo's path (0.7.6), null without one. */
     val photo: String? = null,
-    /** 0.8.2 (B-023): my word for a community; null = [GroupWords.SPOLECZNOSC]. */
+    /** 0.8.2 (board 13b): my word for the current community; null = [GroupWords.GRUPA]. */
     val groupWord: GroupWord? = null,
-    /** 0.8.2: which question to show me ([GroupWordAsk]), null = none. */
+    /** 0.8.2: dialogue 1b for accounts from before 0.8.2 ([GroupWordAsk.LEGACY]), null = none. */
     val groupWordAsk: GroupWordAsk? = null,
 )
 
@@ -200,6 +200,8 @@ data class CommunitySummary(
     val myPhotoHidden: Boolean = false,
     /** The circle's own icon (0.7.8): a rounded square, bigger than people's. */
     val circle: CircleAvatar? = null,
+    /** 0.8.2 (board 13b): how I call this community, only for me; null = "grupa". */
+    val groupWord: GroupWord? = null,
 )
 
 /** A circle's icon: [initials] on [color] (null = gold), or its [photo] (path, [AccountPaths.circlePhoto]). */
@@ -215,7 +217,11 @@ data class CircleColor(val color: String? = null)
 data class ProfileUpdate(val name: String, val email: String? = null, val currentPassword: String? = null)
 
 @Serializable
-data class CreateCommunityRequest(val name: String)
+data class CreateCommunityRequest(
+    val name: String,
+    /** 0.8.2 (board 13b, screen 2): how the founder calls it; null = "grupa". Ignored by a rename. */
+    val groupWord: GroupWord? = null,
+)
 
 @Serializable
 data class JoinRequest(val code: String)

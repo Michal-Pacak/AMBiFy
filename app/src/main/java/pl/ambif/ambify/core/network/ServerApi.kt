@@ -200,7 +200,8 @@ class ServerApi(
     suspend fun setRole(memberId: String, roleId: String) = send("PUT", "${AccountPaths.MEMBERS}/$memberId/role", json.encodeToString(RoleRequest(roleId)), auth = true)
     suspend fun signOutMember(memberId: String) = send("POST", "${AccountPaths.MEMBERS}/$memberId/sign-out", null, auth = true)
 
-    suspend fun createCommunity(name: String): CommunitySummary = post(AccountPaths.COMMUNITIES, CreateCommunityRequest(name))
+    suspend fun createCommunity(name: String, groupWord: pl.ambif.ambify.shared.GroupWord? = null): CommunitySummary =
+        post(AccountPaths.COMMUNITIES, CreateCommunityRequest(name, groupWord))
     suspend fun joinCommunity(code: String): CommunitySummary = post(AccountPaths.JOIN, JoinRequest(code))
     suspend fun modules(): CommunityModules = get(ModulePaths.MODULES)
     suspend fun setModule(module: ModuleId, enabled: Boolean): CommunityModules =

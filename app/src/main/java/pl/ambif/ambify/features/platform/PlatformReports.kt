@@ -222,7 +222,7 @@ fun PlatformReportScreen(reportId: String, onBack: () -> Unit) {
             }
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Data("Kto", item.reporterName)
-                Data(G.Nom, item.circle ?: "—")
+                Data(G.ALL.Nom, item.circle ?: "—")
                 Data("Ekran", report.screen ?: "z Ustawień")
                 Data("Wersja", "${item.appVersion} (${item.appCode})")
                 Data("Telefon", "${item.phone} · Android ${item.android}")

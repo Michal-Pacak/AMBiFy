@@ -31,7 +31,7 @@ class CalendarRejectTest {
         assertEquals(1, told.size)
         assertEquals(CalendarNotice.Kind.REJECTED, told[0].kind)
         assertEquals("ula", told[0].by)
-        assertEquals("„Urodziny Janka” nie trafi do kalendarza kręgu.", told[0].text)
+        assertEquals("„Urodziny Janka” nie trafi do kalendarza grupy.", told[0].text)
     }
 
     @Test
