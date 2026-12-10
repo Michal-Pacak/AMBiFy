@@ -32,6 +32,10 @@ object Users : Table("users") {
     val photoId = text("photo_id").nullable()
     val theme = text("theme").nullable()
     val accountPremium = bool("account_premium").default(false)
+    /** 0.8.2 (B-023): GroupWords.encode, null = "Społeczność". */
+    val groupWord = text("group_word").nullable()
+    /** GroupWordAsk name, null = do not ask. New accounts: NEW. */
+    val groupWordAsk = text("group_word_ask").nullable().default("NEW")
     override val primaryKey = PrimaryKey(id)
 }
 

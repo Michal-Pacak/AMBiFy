@@ -352,7 +352,7 @@ class TimetableService(
             throw ApiException(HttpStatusCode.NotFound, "not_found", "Nie znaleziono.")
         }
         if (memberId != null && accounts.membersOf(membership.organizationId).none { it[Users.id] == memberId }) {
-            throw ApiException(HttpStatusCode.BadRequest, "not_member", "Ta osoba nie należy do kręgu.")
+            throw ApiException(HttpStatusCode.BadRequest, "not_member", "Ta osoba nie należy do grupy.")
         }
         val before = Students.selectAll().where { Students.id eq studentId }.single()[Students.memberId]
         Students.update({ Students.id eq studentId }) {

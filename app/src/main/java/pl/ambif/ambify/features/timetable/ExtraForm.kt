@@ -1,5 +1,6 @@
 package pl.ambif.ambify.features.timetable
 
+import pl.ambif.ambify.core.words.G
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.background
@@ -267,12 +268,12 @@ internal fun ExtraFormScreen(
                 if (addToCalendar) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         val on = COMMUNITY_CALENDAR in calendars
-                        Chip("${me.familyName ?: "Krąg"} (AMBiFy)", on) {
+                        Chip("${me.familyName ?: G.Nom} (AMBiFy)", on) {
                             calendars = if (on) calendars - COMMUNITY_CALENDAR else calendars + COMMUNITY_CALENDAR
                         }
                         Chip("Google — wkrótce", false, enabled = false) {}
                     }
-                    if (COMMUNITY_CALENDAR in calendars) Text("Zajęcia pokażą się w Kalendarzu kręgu.", fontSize = 11.sp, color = Luxury.TextMuted)
+                    if (COMMUNITY_CALENDAR in calendars) Text("Zajęcia pokażą się w Kalendarzu ${G.gen}.", fontSize = 11.sp, color = Luxury.TextMuted)
                 }
             }
 

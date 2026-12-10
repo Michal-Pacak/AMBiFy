@@ -1,5 +1,6 @@
 package pl.ambif.ambify.features.settings
 
+import pl.ambif.ambify.core.words.G
 import pl.ambif.ambify.ui.components.AppButton
 import pl.ambif.ambify.ui.components.ButtonRole
 import android.content.Context
@@ -108,7 +109,7 @@ internal fun ProfilePhotoPart(me: Me, session: AppSession, onNotice: (String) ->
     }
 
     Text(
-        if (me.photo != null) "Widzą je osoby ze wszystkich Twoich kręgów." else "Dodaj zdjęcie — zobaczą je osoby ze wszystkich Twoich kręgów.",
+        if (me.photo != null) "Widzą je osoby ze wszystkich Twoich ${G.genPl}." else "Dodaj zdjęcie — zobaczą je osoby ze wszystkich Twoich ${G.genPl}.",
         fontSize = 12.sp, color = Luxury.TextMuted,
     )
     PhotoAction(AppIcons.Camera, "Zrób zdjęcie", enabled = !busy) {
@@ -124,10 +125,10 @@ internal fun ProfilePhotoPart(me: Me, session: AppSession, onNotice: (String) ->
         // B-026: red, and it asks first — the photo goes from all my circles.
         AppButton("Usuń zdjęcie", ButtonRole.DANGER, Modifier.fillMaxWidth(), enabled = !busy) { removing = true }
         me.communities.filter { it.photosBlocked }.forEach {
-            MessageBar(MessageKind.STATUS, "W kręgu „${it.name}” zdjęcia są wyłączone — tam widać Twoje inicjały.")
+            MessageBar(MessageKind.STATUS, "W ${G.loc} „${it.name}” zdjęcia są wyłączone — tam widać Twoje inicjały.")
         }
         me.communities.filter { !it.photosBlocked && it.myPhotoHidden }.forEach {
-            MessageBar(MessageKind.STATUS, "W kręgu „${it.name}” Twoje zdjęcie jest ukryte.")
+            MessageBar(MessageKind.STATUS, "W ${G.loc} „${it.name}” Twoje zdjęcie jest ukryte.")
         }
     }
 
@@ -135,7 +136,7 @@ internal fun ProfilePhotoPart(me: Me, session: AppSession, onNotice: (String) ->
         pl.ambif.ambify.ui.theme.LuxuryAlertDialog(
             onDismissRequest = { removing = false },
             title = { Text("Usunąć zdjęcie profilowe?") },
-            text = { Text("Zmiana będzie widoczna u wszystkich we wszystkich Twoich kręgach: zamiast zdjęcia zobaczą Twoje inicjały.") },
+            text = { Text("Zmiana będzie widoczna u wszystkich we wszystkich Twoich ${G.locPl}: zamiast zdjęcia zobaczą Twoje inicjały.") },
             confirmButton = {
                 AppButton("Usuń", ButtonRole.DANGER_CONFIRM, Modifier.fillMaxWidth()) {
                     removing = false

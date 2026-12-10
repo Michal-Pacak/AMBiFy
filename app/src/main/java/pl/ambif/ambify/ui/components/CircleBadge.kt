@@ -1,5 +1,6 @@
 package pl.ambif.ambify.ui.components
 
+import pl.ambif.ambify.core.words.G
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -40,7 +41,7 @@ fun CircleBadge(name: String, circle: CircleAvatar?, size: Dp = 60.dp, modifier:
             .padding(3.dp)
             .clip(shape)
             .then(if (color != null) Modifier.background(color) else Modifier.background(Luxury.GoldFill))
-            .semantics { contentDescription = "Krąg $name" },
+            .semantics { contentDescription = "${G.Nom} $name" },
         contentAlignment = Alignment.Center,
     ) {
         if (image != null) {

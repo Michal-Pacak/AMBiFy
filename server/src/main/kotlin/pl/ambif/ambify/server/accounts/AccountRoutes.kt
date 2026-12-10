@@ -9,6 +9,7 @@ import io.ktor.server.response.header
 import io.ktor.utils.io.jvm.javaio.toInputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import pl.ambif.ambify.shared.GroupWordChoice
 import pl.ambif.ambify.shared.PhotoHidden
 import pl.ambif.ambify.shared.PhotoRules
 import pl.ambif.ambify.shared.PhotosSetting
@@ -107,6 +108,7 @@ fun Route.accountRoutes(service: AccountService, photos: ProfilePhotos) {
             service.changePassword(call.session(), call.receive<ChangePasswordRequest>())
             call.respond(HttpStatusCode.NoContent)
         }
+        put(AccountPaths.GROUP_WORD) { call.respond(service.setGroupWord(call.session(), call.receive<GroupWordChoice>()).forLevel(call.apiLevel())) }
         get(AccountPaths.SESSIONS) { call.respond(service.devices(call.session())) }
         delete("${AccountPaths.SESSIONS}/{id}") {
             service.signOutDevice(call.session(), call.parameters["id"]!!)

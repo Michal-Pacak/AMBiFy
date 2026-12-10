@@ -1,5 +1,6 @@
 package pl.ambif.ambify.features.settings
 
+import pl.ambif.ambify.core.words.G
 import pl.ambif.ambify.ui.components.AppButton
 import pl.ambif.ambify.ui.components.ButtonRole
 import androidx.compose.foundation.BorderStroke
@@ -141,7 +142,7 @@ fun PermissionsScreen(communityId: String, onBack: () -> Unit) {
         }
 
         AccountCard("Co może każda rola") {
-            val tabs = listOf<Pair<String?, String>>(null to "Krąg") + ModuleId.entries
+            val tabs = listOf<Pair<String?, String>>(null to G.Nom) + ModuleId.entries
                 .filter { m -> Action.of(m).isNotEmpty() }
                 .map { it.name to it.label }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -159,12 +160,12 @@ fun PermissionsScreen(communityId: String, onBack: () -> Unit) {
                 LuxuryDivider()
                 Column(modifier = Modifier.padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(action.label, style = MaterialTheme.typography.bodyLarge)
+                        Text(pl.ambif.ambify.core.words.G.swap(action.label), style = MaterialTheme.typography.bodyLarge)
                         // Plansza 5.3: a Premium action says so.
                         if (action == Action.CALENDAR_REMIND_OTHERS) Text("PREMIUM", fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp, color = Luxury.GoldLight,
                             modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Luxury.GoldBase.copy(alpha = 0.15f)).padding(horizontal = 5.dp, vertical = 1.dp))
                     }
-                    if (action.scope.isNotBlank()) Text(action.scope, style = MaterialTheme.typography.bodySmall, color = Luxury.TextMuted)
+                    if (action.scope.isNotBlank()) Text(pl.ambif.ambify.core.words.G.swap(action.scope), style = MaterialTheme.typography.bodySmall, color = Luxury.TextMuted)
                     roles.forEach { role ->
                         val cell = current.cells.first { it.roleId == role.id && it.action == action }
                         ModeRow(
@@ -186,7 +187,7 @@ fun PermissionsScreen(communityId: String, onBack: () -> Unit) {
                 }
             }
             // Plansza 5.3: what comes after 0.8.0 is in the table, greyed, "wkrótce".
-            if (moduleId == ModuleId.CALENDAR) listOf("Pokazywanie w innych kręgach", Action.CALENDAR_GOOGLE.label).forEach { label ->
+            if (moduleId == ModuleId.CALENDAR) listOf("Pokazywanie w innych ${G.locPl}", Action.CALENDAR_GOOGLE.label).forEach { label ->
                 LuxuryDivider()
                 Column(modifier = Modifier.padding(vertical = 6.dp).alpha(0.55f)) {
                     Text(label, style = MaterialTheme.typography.bodyLarge)
@@ -289,7 +290,7 @@ fun RequestsScreen(communityId: String, onBack: () -> Unit) {
             Text("Nic nie czeka na zatwierdzenie.", style = MaterialTheme.typography.bodyMedium, color = Luxury.TextMuted)
         }
         current.forEach { request ->
-            AccountCard(request.action.label + (if (request.action.scope.isNotBlank()) " · " + request.action.scope else "")) {
+            AccountCard(pl.ambif.ambify.core.words.G.swap(request.action.label + (if (request.action.scope.isNotBlank()) " · " + request.action.scope else ""))) {
                 Text(request.summary, style = MaterialTheme.typography.bodyLarge)
                 Text("prosi: ${request.requesterName}", style = MaterialTheme.typography.bodySmall, color = Luxury.TextMuted)
                 ButtonsRow {

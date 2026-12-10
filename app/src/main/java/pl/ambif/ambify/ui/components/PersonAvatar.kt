@@ -1,5 +1,6 @@
 package pl.ambif.ambify.ui.components
 
+import pl.ambif.ambify.core.words.G
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -136,11 +137,11 @@ private fun AvatarZoomDialog(name: String, avatar: Avatar?, photo: String?, onDi
                 Initials(name, avatar, 200.dp, Modifier)
             }
             Text(name, fontSize = 22.sp, fontFamily = pl.ambif.ambify.ui.theme.Luxury.HeadingFont, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
-            if (photo == null && avatar?.photo != null) Text("zdjęcie ukryte w tym kręgu", fontSize = 12.sp, color = Luxury.TextMuted)
+            if (photo == null && avatar?.photo != null) Text("zdjęcie ukryte w ${G.adj("tym", "tej", "tym")} ${G.loc}", fontSize = 12.sp, color = Luxury.TextMuted)
             problem?.let { Text(it, fontSize = 13.sp, color = Luxury.Danger, textAlign = TextAlign.Center) }
             PopupButton("Zamknij", ButtonRole.NORMAL, onDismiss)
             if (mayHide) {
-                PopupButton("Ukryj zdjęcie w tym kręgu", ButtonRole.DANGER) {
+                PopupButton("Ukryj zdjęcie w ${G.adj("tym", "tej", "tym")} ${G.loc}", ButtonRole.DANGER) {
                     scope.launch {
                         try {
                             session.api.setPhotoHidden(owner!!, true)
@@ -152,7 +153,7 @@ private fun AvatarZoomDialog(name: String, avatar: Avatar?, photo: String?, onDi
                     }
                 }
                 Text(
-                    "Tutaj ta osoba będzie na inicjałach; w innych kręgach zdjęcie zostaje. Przywrócisz je w ustawieniach kręgu.",
+                    "Tutaj ta osoba będzie na inicjałach; w innych ${G.locPl} zdjęcie zostaje. Przywrócisz je w ustawieniach ${G.gen}.",
                     fontSize = 12.sp, color = Luxury.TextMuted, textAlign = TextAlign.Center,
                 )
             }

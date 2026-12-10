@@ -1,5 +1,6 @@
 package pl.ambif.ambify.features.settings
 
+import pl.ambif.ambify.core.words.G
 import pl.ambif.ambify.ui.components.AppButton
 import pl.ambif.ambify.ui.components.ButtonRole
 import androidx.compose.ui.focus.focusRequester
@@ -188,7 +189,7 @@ fun AccountThemeScreen(onBack: () -> Unit, onEdit: (themeId: String?) -> Unit) {
                     checked = followCircle, onCheckedChange = null,
                     colors = CheckboxDefaults.colors(checkedColor = Luxury.GoldButton, checkmarkColor = Luxury.OnGold, uncheckedColor = Luxury.Outline),
                 )
-                Text("Używaj motywu kręgu", fontSize = 15.sp)
+                Text("Używaj motywu ${G.gen}", fontSize = 15.sp)
             }
             val items = (Themes.BASIC + Themes.PREMIUM).map { key ->
                 TileItem(key, ReadyNames.getValue(key), Palettes.of(key)!!, locked = !Themes.allowedForMe(state, null, key))
@@ -200,14 +201,14 @@ fun AccountThemeScreen(onBack: () -> Unit, onEdit: (themeId: String?) -> Unit) {
                 }
             }
             val me = (session.state.value as? pl.ambif.ambify.core.session.SessionState.SignedIn)?.me
-            val communityName = me?.familyName ?: "tego kręgu"
+            val communityName = me?.familyName ?: "${G.adj("tego", "tej", "tego")} ${G.gen}"
             if (current?.locked == true) {
-                MessageBar(MessageKind.STATUS, "W „$communityName” motyw jest zablokowany", "Owner ustalił: ${themeName(state, current.theme)}. Twój motyw widać w kręgach bez blokady.")
+                MessageBar(MessageKind.STATUS, "W „$communityName” motyw jest zablokowany", "Owner ustalił: ${themeName(state, current.theme)}. Twój motyw widać w ${G.locPl} bez blokady.")
             } else if (current?.myChoice != null) {
                 // A pick in the community wins over my theme: say so, and let it go with one tap (Michał, 25.11).
                 MessageBar(
                     MessageKind.INFO, "W „$communityName” masz osobno: ${themeName(state, current.myChoice!!)}",
-                    "Wybór w kręgu ma pierwszeństwo przed Twoim motywem.",
+                    "Wybór w ${G.loc} ma pierwszeństwo przed Twoim motywem.",
                 )
                 FramedButton("Używaj tam mojego motywu", modifier = Modifier.fillMaxWidth()) {
                     scope.launch { try { session.setMemberTheme(current.communityId, null) } catch (e: ServerError) { notice = e.message } }
@@ -231,7 +232,7 @@ fun AccountThemeScreen(onBack: () -> Unit, onEdit: (themeId: String?) -> Unit) {
                 }
                 if (state.own.size < Themes.MAX_OWN) FramedButton("+ Nowy motyw", modifier = Modifier.fillMaxWidth()) { onEdit(null) }
             } else {
-                Text("Kod i Gaming, edytor własnych motywów (do 3 kolorów) i tapeta. Działa w każdym kręgu, w którym Owner nie zablokował motywu.", fontSize = 13.sp, color = Luxury.TextMuted, lineHeight = 18.sp)
+                Text("Kod i Gaming, edytor własnych motywów (do 3 kolorów) i tapeta. Działa w ${G.adj("każdym", "każdej", "każdym")} ${G.loc}, w ${G.adj("którym", "której", "którym")} Owner nie zablokował motywu.", fontSize = 13.sp, color = Luxury.TextMuted, lineHeight = 18.sp)
                 MessageBar(MessageKind.INFO, "Premium konta", "Wkrótce będzie można je kupić.")
             }
         }
@@ -270,7 +271,7 @@ fun CommunityThemeScreen(communityId: String, onBack: () -> Unit, onEdit: (theme
                 if (community.myChoice != null) "Twój wybór („${themeName(state, community.myChoice!!)}”) wróci, gdy motyw zostanie odblokowany." else "Wszyscy tutaj widzą ten sam motyw.",
             )
         } else {
-            MessageBar(MessageKind.INFO, "Motyw kręgu: $shared", "Możesz mieć tu inny — widzisz go tylko Ty.")
+            MessageBar(MessageKind.INFO, "Motyw ${G.gen}: $shared", "Możesz mieć tu inny — widzisz go tylko Ty.")
         }
         MyPick(state, community, enabled = !community.locked) { key -> act { session.setMemberTheme(communityId, key) } }
         if (community.canSet) CommunityPick(state, community, onPick = { key, locked -> act { session.setCommunityTheme(communityId, key, locked) } }, onEdit = onEdit)
@@ -280,10 +281,10 @@ fun CommunityThemeScreen(communityId: String, onBack: () -> Unit, onEdit: (theme
 @Composable
 private fun MyPick(state: ThemeState, community: CommunityTheme, enabled: Boolean, onPick: (String?) -> Unit) {
     LuxuryCard(modifier = if (enabled) Modifier else Modifier.graphicsLayer { alpha = 0.45f }) {
-        LuxurySectionTitle("Mój motyw w tym kręgu")
+        LuxurySectionTitle("Mój motyw w ${G.adj("tym", "tej", "tym")} ${G.loc}")
         val options = buildList {
             add(null to (state.accountTheme?.takeIf { Themes.allowedForMe(state, community, it) }?.let { "Jak mój motyw (${themeName(state, it)})" }
-                ?: "Motyw kręgu (${themeName(state, community.theme)})"))
+                ?: "Motyw ${G.gen} (${themeName(state, community.theme)})"))
             (Themes.BASIC + Themes.PREMIUM).forEach { add(it to ReadyNames.getValue(it)) }
             state.own.forEach { add(Themes.custom(it.id) to it.name) }
         }
@@ -323,7 +324,7 @@ private fun session(state: ThemeState, key: String): Palette? =
 private fun CommunityPick(state: ThemeState, community: CommunityTheme, onPick: (String, Boolean) -> Unit, onEdit: (String?) -> Unit) {
     LuxuryCard {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            LuxurySectionTitle("Motyw kręgu")
+            LuxurySectionTitle("Motyw ${G.gen}")
             if (community.premium) PremiumBadge("PREMIUM")
         }
         Text("Dla wszystkich, którzy nie wybrali u siebie innego.", fontSize = 13.sp, color = Luxury.TextMuted)
@@ -341,16 +342,16 @@ private fun CommunityPick(state: ThemeState, community: CommunityTheme, onPick: 
                     Text("Edytuj", color = Luxury.GoldText, fontSize = 14.sp)
                 }
             }
-            if (community.own.size < Themes.MAX_OWN) FramedButton("+ Nowy motyw kręgu", modifier = Modifier.fillMaxWidth()) { onEdit(null) }
+            if (community.own.size < Themes.MAX_OWN) FramedButton("+ Nowy motyw ${G.gen}", modifier = Modifier.fillMaxWidth()) { onEdit(null) }
         }
         SwitchRow(
             label = "Zablokuj motyw",
             checked = community.locked,
             enabled = true,
-            below = { Text("wszyscy widzą motyw kręgu, także osoby z Premium konta", fontSize = 12.sp, color = Luxury.TextMuted) },
+            below = { Text("wszyscy widzą motyw ${G.gen}, także osoby z Premium konta", fontSize = 12.sp, color = Luxury.TextMuted) },
         ) { onPick(community.theme, it) }
         if (!community.premium) {
-            Text("Krąg bez Premium: Luxury, Perła i Neon. Kod, Gaming, własne motywy i tapeta — z Premium kręgu.", fontSize = 12.sp, color = Luxury.TextMuted, lineHeight = 17.sp)
+            Text("${G.Nom} bez Premium: Luxury, Perła i Neon. Kod, Gaming, własne motywy i tapeta — z Premium ${G.gen}.", fontSize = 12.sp, color = Luxury.TextMuted, lineHeight = 17.sp)
         }
     }
 }
@@ -433,7 +434,7 @@ fun ThemeEditorScreen(communityId: String?, themeId: String?, onExit: () -> Unit
         }
     }
 
-    SettingsLayout(title = if (existing == null) "Nowy motyw" else "Edytuj motyw", onBack = onBack, subtitle = if (communityId != null) "motyw kręgu" else "", notice = notice, help = pl.ambif.ambify.ui.help.Help.THEME_EDITOR,
+    SettingsLayout(title = if (existing == null) "Nowy motyw" else "Edytuj motyw", onBack = onBack, subtitle = if (communityId != null) "motyw ${G.gen}" else "", notice = notice, help = pl.ambif.ambify.ui.help.Help.THEME_EDITOR,
         footer = {
             // B-026: pinned under the form (above the keyboard): "Anuluj" on the left, the main action on the right.
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -583,7 +584,7 @@ fun ThemeEditorScreen(communityId: String?, themeId: String?, onExit: () -> Unit
             LuxuryCard {
                 LuxurySectionTitle("Usuwanie")
                 Text(
-                    if (communityId != null) "Usunięty motyw zniknie u wszystkich w kręgu." else "Usuniętego motywu nie da się przywrócić.",
+                    if (communityId != null) "Usunięty motyw zniknie u wszystkich w ${G.loc}." else "Usuniętego motywu nie da się przywrócić.",
                     fontSize = 13.sp, color = Luxury.TextMuted,
                 )
                 AppButton("Usuń motyw", ButtonRole.DANGER, Modifier.fillMaxWidth()) { deleting = true }
@@ -594,7 +595,7 @@ fun ThemeEditorScreen(communityId: String?, themeId: String?, onExit: () -> Unit
         pl.ambif.ambify.ui.theme.LuxuryAlertDialog(
             onDismissRequest = { deleting = false },
             title = { Text("Usunąć motyw „${existing.name}”?") },
-            text = { Text(if (communityId != null) "Zniknie u wszystkich w kręgu. Tego nie da się cofnąć." else "Tego nie da się cofnąć.") },
+            text = { Text(if (communityId != null) "Zniknie u wszystkich w ${G.loc}. Tego nie da się cofnąć." else "Tego nie da się cofnąć.") },
             confirmButton = {
                 AppButton("Usuń", ButtonRole.DANGER_CONFIRM, Modifier.fillMaxWidth()) {
                     deleting = false

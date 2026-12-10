@@ -1,5 +1,6 @@
 package pl.ambif.ambify.features.settings
 
+import pl.ambif.ambify.core.words.G
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Box
 import pl.ambif.ambify.ui.theme.LuxuryPopup
@@ -96,7 +97,7 @@ fun CommunitiesScreen(onBack: () -> Unit, onOpen: (communityId: String, Communit
         }
     }
 
-    SettingsLayout(title = "Kręgi", onBack = onBack, notice = notice, help = pl.ambif.ambify.ui.help.Help.CIRCLES) {
+    SettingsLayout(title = G.NomPl, onBack = onBack, notice = notice, help = pl.ambif.ambify.ui.help.Help.CIRCLES) {
         // Each community is its own card: it only floats, the gold button opens its actions.
         me.communities.forEach { community ->
             LuxuryCard(contentPadding = PaddingValues(18.dp)) {
@@ -118,33 +119,33 @@ fun CommunitiesScreen(onBack: () -> Unit, onOpen: (communityId: String, Communit
             }
         }
         if (me.communities.isEmpty()) {
-            Text("Nie należysz do żadnego kręgu.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Nie należysz do ${G.adj("żadnego", "żadnej", "żadnego")} ${G.gen}.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Column {
             ButtonsRow {
                 AppButton("+ Załóż nową", ButtonRole.NORMAL, onClick = {
                     dialog = AccountDialog.Input(
-                        title = "Nowy krąg",
-                        label = "Nazwa kręgu",
-                        info = "Zostaniesz jego Ownerem. Pierwszy własny krąg jest za darmo, każdy kolejny wymaga jednorazowej opłaty.",
+                        title = "${G.adj("Nowy", "Nowa", "Nowe")} ${G.nom}",
+                        label = "Nazwa ${G.gen}",
+                        info = "Zostaniesz ${G.adj("jego", "jej", "jego")} Ownerem. ${G.adj("Pierwszy własny", "Pierwsza własna", "Pierwsze własne")} ${G.nom} jest za darmo, ${G.adj("każdy kolejny", "każda kolejna", "każde kolejne")} wymaga jednorazowej opłaty.",
                         action = "Załóż",
                         code = false,
                     ) { name ->
                         session.createCommunity(name)
-                        notice = "Założono krąg $name."
+                        notice = "Założono ${G.acc} $name."
                         dialog = null
                     }
                 })
                 AppButton("+ Dołącz z kodem", ButtonRole.NORMAL, onClick = {
                     dialog = AccountDialog.Input(
-                        title = "Dołącz do kręgu",
+                        title = "Dołącz do ${G.gen}",
                         label = "Kod zaproszenia",
-                        info = "Kod dostajesz od Ownera lub Admina kręgu.",
+                        info = "Kod dostajesz od Ownera lub Admina ${G.gen}.",
                         action = "Dołącz",
                         code = true,
                     ) { code ->
                         session.joinCommunity(code)
-                        notice = "Dołączono do kręgu ${(session.state.value as? SessionState.SignedIn)?.me?.familyName ?: ""}."
+                        notice = "Dołączono do ${G.gen} ${(session.state.value as? SessionState.SignedIn)?.me?.familyName ?: ""}."
                         dialog = null
                     }
                 })
@@ -175,11 +176,11 @@ fun CommunitiesScreen(onBack: () -> Unit, onOpen: (communityId: String, Communit
             },
             onGoogle = {
                 selectedId = null
-                notice = "Łączenie kalendarza Google z kręgiem będzie dostępne wkrótce."
+                notice = "Łączenie kalendarza Google z ${G.ins} będzie dostępne wkrótce."
             },
             onMakeCurrent = {
                 selectedId = null
-                act("Bieżący krąg: ${community.name}.") { session.switchCommunity(community.id) }
+                act("${G.adj("Bieżący", "Bieżąca", "Bieżące")} ${G.nom}: ${community.name}.") { session.switchCommunity(community.id) }
             },
             onHandOver = {
                 selectedId = null
@@ -195,8 +196,8 @@ fun CommunitiesScreen(onBack: () -> Unit, onOpen: (communityId: String, Communit
                     handOver = community to true
                     return@CommunityPopup
                 }
-                dialog = AccountDialog.Confirm("Opuścić krąg ${community.name}?", "Opuść") {
-                    act("Nie należysz już do kręgu ${community.name}.") { session.leaveCommunity(community.id) }
+                dialog = AccountDialog.Confirm("Opuścić ${G.acc} ${community.name}?", "Opuść") {
+                    act("Nie należysz już do ${G.gen} ${community.name}.") { session.leaveCommunity(community.id) }
                 }
             },
         )
@@ -207,7 +208,7 @@ fun CommunitiesScreen(onBack: () -> Unit, onOpen: (communityId: String, Communit
         if (community != null) CircleAvatarDialog(community, session, onNotice = { notice = it }, onRename = {
             avatarFor = null
             dialog = AccountDialog.Input(
-                title = "Zmień nazwę kręgu",
+                title = "Zmień nazwę ${G.gen}",
                 label = "Nowa nazwa",
                 info = null,
                 action = "Zapisz",
@@ -276,23 +277,23 @@ private fun CommunityPopup(
                 PopupAction("Prośby do zatwierdzenia", count = requests) { onOpen(CommunitySection.REQUESTS) }
             }
 
-            LuxurySectionTitle("Krąg", modifier = Modifier.padding(top = 14.dp, bottom = 2.dp))
+            LuxurySectionTitle(G.Nom, modifier = Modifier.padding(top = 14.dp, bottom = 2.dp))
             PopupAction("Moduły", detail = if (can(Action.SWITCH_MODULES)) null else "podgląd") { onOpen(CommunitySection.MODULES) }
             LuxuryDivider()
             PopupAction(if (owner) "Role i uprawnienia" else "Uprawnienia ról", detail = if (owner) null else "podgląd") { onOpen(CommunitySection.PERMISSIONS) }
             LuxuryDivider()
-            PopupAction("Wygląd", detail = "motyw kręgu i Twój wybór") { onOpen(CommunitySection.LOOK) }
+            PopupAction("Wygląd", detail = "motyw ${G.gen} i Twój wybór") { onOpen(CommunitySection.LOOK) }
             if (can(Action.PHOTOS_MODERATE)) {
                 LuxuryDivider()
                 PopupAction("Zdjęcia profilowe", detail = if (community.photosBlocked) "wyłączone — wszyscy na inicjałach" else "włączone") { onOpen(CommunitySection.PHOTOS) }
             }
             if (can(Action.RENAME_COMMUNITY)) {
                 LuxuryDivider()
-                PopupAction("Nazwa i awatar kręgu", onClick = onAvatar)
+                PopupAction("Nazwa i awatar ${G.gen}", onClick = onAvatar)
             }
 
             LuxurySectionTitle("Tylko u mnie", modifier = Modifier.padding(top = 14.dp, bottom = 2.dp))
-            PopupAction("Kalendarz Google", detail = "który Twój kalendarz łączyć z tym kręgiem", trailing = "wkrótce", onClick = onGoogle)
+            PopupAction("Kalendarz Google", detail = "który Twój kalendarz łączyć z ${G.adj("tym", "tą", "tym")} ${G.ins}", trailing = "wkrótce", onClick = onGoogle)
             if (community.id != me.communityId) {
                 LuxuryDivider()
                 PopupAction("Ustaw jako bieżącą", color = Luxury.GoldText, arrow = false, onClick = onMakeCurrent)
@@ -301,10 +302,10 @@ private fun CommunityPopup(
             // For good: at the end, set apart. The Owner first picks who takes the community over (board 16).
             Box(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 4.dp).height(2.dp).background(Luxury.GoldBase.copy(alpha = 0.35f)))
             if (owner) {
-                PopupAction("Przekaż rolę Ownera", detail = "ktoś inny przejmie krąg, Ty zostaniesz", onClick = onHandOver)
+                PopupAction("Przekaż rolę Ownera", detail = "ktoś inny przejmie ${G.acc}, Ty zostaniesz", onClick = onHandOver)
                 LuxuryDivider()
             }
-            PopupAction("Opuść krąg", color = Luxury.Error, arrow = false, onClick = onLeave)
+            PopupAction("Opuść ${G.acc}", color = Luxury.Error, arrow = false, onClick = onLeave)
         }
     }
 }

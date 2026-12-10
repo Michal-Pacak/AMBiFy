@@ -1,5 +1,6 @@
 package pl.ambif.ambify.features.calendar
 
+import pl.ambif.ambify.core.words.G
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -386,7 +387,7 @@ fun CalendarScreen(resetKey: Int = 0, onOpenAttention: () -> Unit = {}, onOpenAc
                 onLocal = { block -> update(block) },
                 onPersonColor = { userId, color ->
                     run(CalendarChangeKind.SET_PERSON_COLOR) { copy(color = pl.ambif.ambify.shared.PersonColor(userId, color)) }
-                    bubbles.show(MessageKind.SUCCESS, "Zapisano kolor", "Kolor widzi cały krąg.")
+                    bubbles.show(MessageKind.SUCCESS, "Zapisano kolor", "Kolor widzi ${G.adj("cały", "cała", "całe")} ${G.nom}.")
                 },
                 onSaveCategory = { c ->
                     run(CalendarChangeKind.SAVE_CATEGORY) { copy(category = c) }
@@ -412,7 +413,7 @@ fun CalendarScreen(resetKey: Int = 0, onOpenAttention: () -> Unit = {}, onOpenAc
                 me = me, members = people.members, roles = roles, ui = ui, reminders = remindersOn,
                 initial = editing?.values, date = date,
                 onBack = { formKey = null },
-                onPremium = { bubbles.show(MessageKind.INFO, "Przypomnienia są w Premium", "Premium kręgu włącza Owner w ustawieniach kręgu.") },
+                onPremium = { bubbles.show(MessageKind.INFO, "Przypomnienia są w Premium", "Premium ${G.gen} włącza Owner w ustawieniach ${G.gen}.") },
             ) { values ->
                 if (editing == null) {
                     run(CalendarChangeKind.CREATE_EVENT) { copy(values = values) }

@@ -1,5 +1,6 @@
 package pl.ambif.ambify.features.calendar
 
+import pl.ambif.ambify.core.words.G
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -177,15 +178,15 @@ internal fun CalendarSettingsScreen(
             LuxuryDivider()
             LinkRow("Tydzień zaczyna się w", if (s.weekStart == 7) "niedzielę" else "poniedziałek") { picker = "week" }
         }
-        if (!canEditShared) MessageBar(MessageKind.INFO, "Nie możesz zmieniać kolorów ani kategorii.", "Skontaktuj się z Ownerem kręgu.")
-        LuxurySectionTitle("KOLORY OSÓB · WSPÓLNE DLA KRĘGU")
+        if (!canEditShared) MessageBar(MessageKind.INFO, "Nie możesz zmieniać kolorów ani kategorii.", "Skontaktuj się z Ownerem ${G.gen}.")
+        LuxurySectionTitle("KOLORY OSÓB · WSPÓLNE DLA ${G.GEN}")
         LuxuryCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 2.dp), spacing = 0.dp) {
             ui.members.forEachIndexed { i, m ->
                 if (i > 0) LuxuryDivider()
                 ColorRow(ui.memberColor(m.id), if (m.id == ui.viewer.userId) "${m.name} (Ty)" else m.name, canEditShared) { personFor = m }
             }
         }
-        LuxurySectionTitle("KATEGORIE KRĘGU")
+        LuxurySectionTitle("KATEGORIE ${G.GEN}")
         LuxuryCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 2.dp), spacing = 0.dp) {
             ui.data.categories.forEachIndexed { i, c ->
                 if (i > 0) LuxuryDivider()
@@ -329,7 +330,7 @@ private fun PersonColorPopup(name: String, current: Int, taken: Set<Int>, onDism
         },
     ) {
         Palette(chosen, taken) { chosen = it }
-        if (taken.isNotEmpty()) Text("Przekreślone kolory mają już inne osoby w kręgu.", fontSize = 12.sp, color = Luxury.TextMuted)
+        if (taken.isNotEmpty()) Text("Przekreślone kolory mają już inne osoby w ${G.loc}.", fontSize = 12.sp, color = Luxury.TextMuted)
     }
 }
 

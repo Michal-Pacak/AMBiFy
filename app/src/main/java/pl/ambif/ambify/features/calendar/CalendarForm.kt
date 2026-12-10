@@ -1,5 +1,6 @@
 package pl.ambif.ambify.features.calendar
 
+import pl.ambif.ambify.core.words.G
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -207,7 +208,7 @@ internal fun EventForm(
                 LinkRow("Kategoria", ui.data.category(categoryId)?.name ?: "bez kategorii") { picker = "category" }
                 LuxuryDivider()
                 // "Kto widzi" at the end and smaller (A2).
-                PeopleRow("Kto widzi", viewers.ifEmpty { null }, members, roles, ui, me.id, whole = "Cały krąg", small = true) { picker = "viewers" }
+                PeopleRow("Kto widzi", viewers.ifEmpty { null }, members, roles, ui, me.id, whole = "${G.adj("Cały", "Cała", "Całe")} ${G.nom}", small = true) { picker = "viewers" }
             }
             ReminderCard(reminders, reminderList, members, remindMode, onPremium, onEdit = { editingReminder = it })
         }
@@ -239,7 +240,7 @@ internal fun EventForm(
             forAll = all
             forWho = chosen.ifEmpty { listOf(EventTarget(userId = me.id)) }
         }
-        "viewers" -> TargetPicker("Kto widzi", members, roles, me.id, viewers.ifEmpty { null }, whole = "Cały krąg", onDismiss = { picker = null }) { all, chosen ->
+        "viewers" -> TargetPicker("Kto widzi", members, roles, me.id, viewers.ifEmpty { null }, whole = "${G.adj("Cały", "Cała", "Całe")} ${G.nom}", onDismiss = { picker = null }) { all, chosen ->
             viewers = if (all) emptyList() else chosen
         }
         "category" -> CategoryPicker(ui, categoryId, onDismiss = { picker = null }) { categoryId = it }

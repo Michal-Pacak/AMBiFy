@@ -1,5 +1,6 @@
 package pl.ambif.ambify.features.account
 
+import pl.ambif.ambify.core.words.G
 import androidx.compose.foundation.BorderStroke
 import pl.ambif.ambify.ui.components.AppButton
 import pl.ambif.ambify.ui.components.ButtonRole
@@ -103,7 +104,7 @@ internal fun formatDay(millis: Long): String = dayFormat.format(Date(millis))
 internal val downloadLink = BuildConfig.SERVER_URL + AppPaths.DOWNLOAD
 
 internal fun invitationText(communityName: String, code: String, expiresAt: Long) =
-    "Dołącz do kręgu $communityName w AMBiFy. Kod zaproszenia: $code (ważny do ${formatDay(expiresAt)}). " +
+    "Dołącz do ${G.gen} $communityName w AMBiFy. Kod zaproszenia: $code (ważny do ${formatDay(expiresAt)}). " +
         "Aplikację pobierzesz tutaj (w domowym Wi‑Fi): $downloadLink"
 
 internal fun Role.label() = name
@@ -131,7 +132,7 @@ internal fun MembersCard(
                     if (can(Action.REMOVE_MEMBERS)) {
                         add("Wyloguj urządzenia" to { onSignOutMember(member) })
                         add("Resetuj hasło" to { onResetPassword(member) })
-                        add("Usuń z kręgu" to { onRemoveMember(member) })
+                        add("Usuń z ${G.gen}" to { onRemoveMember(member) })
                     }
                 }
             } else {

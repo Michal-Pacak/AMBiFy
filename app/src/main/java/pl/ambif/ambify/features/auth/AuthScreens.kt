@@ -1,5 +1,6 @@
 package pl.ambif.ambify.features.auth
 
+import pl.ambif.ambify.core.words.G
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -99,7 +100,7 @@ fun RegisterScreen(onSignedIn: () -> Unit, onBack: () -> Unit) {
 
     AuthLayout {
         AuthTopBar(onBack, pl.ambif.ambify.ui.help.Help.LOGIN)
-        AuthHeader("Załóż konto", "Krąg założysz albo dołączysz do niego z kodem w następnym kroku.")
+        AuthHeader("Załóż konto", "${G.Acc} założysz albo dołączysz do ${G.adj("niego", "niej", "niego")} z kodem w następnym kroku.")
         AuthCard {
             AuthField("Twoje imię", name, { name = it }, capitalize = true)
             AuthField("E-mail", email, { email = it }, keyboardType = KeyboardType.Email)
@@ -131,28 +132,28 @@ fun StartScreen(name: String, onReady: () -> Unit) {
     val modules = ModuleId.entries.filter { it.tier == Tier.BASIC }.joinToString(", ") { it.label }
     AuthLayout {
         AuthTopBar(onBack = null, help = pl.ambif.ambify.ui.help.Help.START)
-        AuthHeader("Witaj, $name!", "Krąg to Twoja rodzina albo paczka bliskich: wspólne listy, plan lekcji, pogoda.")
+        AuthHeader("Witaj, $name!", "${G.Nom} to Twoi bliscy: wspólne listy, plan lekcji, kalendarz, pogoda.")
         StartChoice(
-            title = "Załóż krąg",
-            text = if (choice == FOUND) "Moduły na start: $modules." else "Zostaniesz jego Ownerem i zaprosisz bliskich.",
-            badge = "PIERWSZY ZA DARMO".takeIf { choice == null },
+            title = "Załóż ${G.acc}",
+            text = if (choice == FOUND) "Moduły na start: $modules." else "Zostaniesz ${G.adj("jego", "jej", "jego")} Ownerem i zaprosisz bliskich.",
+            badge = "${G.adj("PIERWSZY", "PIERWSZA", "PIERWSZE")} ZA DARMO".takeIf { choice == null },
             primary = true,
             folded = choice == JOIN,
             onClick = { choice = FOUND },
         ) {
-            AuthField("Nazwa kręgu", communityName, { communityName = it }, capitalize = true, last = true, onDone = found.run)
-            SubmitButton("Załóż krąg", found)
+            AuthField("Nazwa ${G.gen}", communityName, { communityName = it }, capitalize = true, last = true, onDone = found.run)
+            SubmitButton("Załóż ${G.acc}", found)
         }
         StartChoice(
             title = "Mam kod zaproszenia",
-            text = "Kod dostajesz od Ownera lub Admina kręgu. Jest jednorazowy i ważny ${AccountRules.INVITATION_DAYS} dni.",
+            text = "Kod dostajesz od Ownera lub Admina ${G.gen}. Jest jednorazowy i ważny ${AccountRules.INVITATION_DAYS} dni.",
             badge = null,
             primary = false,
             folded = choice == FOUND,
             onClick = { choice = JOIN },
         ) {
             CodeField("Kod zaproszenia", code, { code = it })
-            SubmitButton("Dołącz do kręgu", join)
+            SubmitButton("Dołącz do ${G.gen}", join)
         }
         TextButton(onClick = { scope.launch { session.logout() } }, modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp)) {
             Text("Wyloguj", color = AuthColors.Muted, fontSize = 15.sp)
@@ -229,7 +230,7 @@ fun LoginScreen(onSignedIn: () -> Unit, onCreateAccount: () -> Unit, onForgotPas
                 "AMBiFy", fontSize = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = 5.sp, fontFamily = Luxury.HeadingFont,
                 style = TextStyle(brush = Luxury.GoldFill),
             )
-            Text("Twój krąg w jednym miejscu", color = AuthColors.Muted, fontSize = 15.sp)
+            Text("${G.adj("Twój", "Twoja", "Twoje")} ${G.nom} w jednym miejscu", color = AuthColors.Muted, fontSize = 15.sp)
         }
         notice?.let { pl.ambif.ambify.ui.components.MessageBar(pl.ambif.ambify.ui.components.MessageKind.SUCCESS, it) }
         AuthCard {
@@ -244,7 +245,7 @@ fun LoginScreen(onSignedIn: () -> Unit, onCreateAccount: () -> Unit, onForgotPas
         Text("Nie masz konta?", color = AuthColors.Muted, fontSize = 15.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
         AppButton("Załóż konto", ButtonRole.NORMAL, Modifier.fillMaxWidth(), onClick = onCreateAccount)
         Text(
-            "Konto zakładasz bez kodu. Krąg wybierasz w następnym kroku.",
+            "Konto zakładasz bez kodu. ${G.Acc} wybierasz w następnym kroku.",
             color = AuthColors.Muted, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
         )
     }
@@ -266,14 +267,14 @@ fun JoinScreen(onSignedIn: () -> Unit, onBack: () -> Unit) {
 
     AuthLayout {
         AuthTopBar(onBack, pl.ambif.ambify.ui.help.Help.START)
-        AuthHeader("Dołącz do kręgu", "Kod dostaniesz od Ownera lub Admina. Jest jednorazowy i ważny ${AccountRules.INVITATION_DAYS} dni.")
+        AuthHeader("Dołącz do ${G.gen}", "Kod dostaniesz od Ownera lub Admina. Jest jednorazowy i ważny ${AccountRules.INVITATION_DAYS} dni.")
         AuthCard {
             CodeField("Kod zaproszenia", code, { code = it })
             AuthField("Twoje imię", name, { name = it }, capitalize = true)
             AuthField("E-mail", email, { email = it }, keyboardType = KeyboardType.Email)
             PasswordField("Hasło (min. ${AccountRules.MIN_PASSWORD_LENGTH} znaków)", password, { password = it })
             PasswordField("Powtórz hasło", repeat, { repeat = it }, last = true, onDone = submit.run)
-            SubmitButton("Dołącz do kręgu", submit)
+            SubmitButton("Dołącz do ${G.gen}", submit)
         }
     }
 }
@@ -296,7 +297,7 @@ fun ResetPasswordScreen(onDone: () -> Unit, onBack: () -> Unit) {
         AuthTopBar(onBack, pl.ambif.ambify.ui.help.Help.LOGIN)
         AuthHeader(
             "Nowe hasło",
-            "Kod resetu dostaniesz od Ownera lub Admina swojego kręgu (Konto → Krąg → ⋮ → Resetuj hasło). " +
+            "Kod resetu dostaniesz od Ownera lub Admina ${G.adj("swojego", "swojej", "swojego")} ${G.gen} (Ustawienia → ${G.NomPl} → ⋮ → Resetuj hasło). " +
                 "Owner dostaje kod od zespołu AMBiFy. Kod jest ważny 24 godziny.",
         )
         AuthCard {

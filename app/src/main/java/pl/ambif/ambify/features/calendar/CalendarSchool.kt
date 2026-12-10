@@ -1,5 +1,6 @@
 package pl.ambif.ambify.features.calendar
 
+import pl.ambif.ambify.core.words.G
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -77,7 +78,7 @@ private fun dates(from: LocalDate, to: LocalDate): String {
 /** Plansza 6b.1: the SCHOOL section of the Calendar settings (shared by the circle). */
 @Composable
 internal fun SchoolSection(region: Region?, daysOff: Int, today: LocalDate, canEdit: Boolean, onRegion: () -> Unit, onDaysOff: () -> Unit) {
-    LuxurySectionTitle("SZKOŁA · WSPÓLNE DLA KRĘGU")
+    LuxurySectionTitle("SZKOŁA · WSPÓLNE DLA ${G.GEN}")
     LuxuryCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 2.dp), spacing = 0.dp) {
         SchoolRow(
             "Województwo",
@@ -159,7 +160,7 @@ internal fun DaysOffScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         ScreenTitle("Dni wolne w szkole", "", onBack = onBack, help = pl.ambif.ambify.ui.help.Help.CALENDAR)
-        if (!canEdit) MessageBar(MessageKind.INFO, "Nie możesz zmieniać dni wolnych.", "Skontaktuj się z Ownerem kręgu.")
+        if (!canEdit) MessageBar(MessageKind.INFO, "Nie możesz zmieniać dni wolnych.", "Skontaktuj się z Ownerem ${G.gen}.")
         LuxuryCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 2.dp), spacing = 0.dp) {
             if (list.isEmpty()) Text("Nie ma jeszcze żadnego dnia wolnego.", fontSize = 14.sp, color = Luxury.Quiet, modifier = Modifier.padding(vertical = 14.dp))
             list.forEachIndexed { i, e ->
@@ -225,7 +226,7 @@ internal fun DayOffPopup(event: CalendarEvent?, today: LocalDate, onDismiss: () 
         if (tried && nameError != null) FieldError(nameError)
         DateRow("Od", from) { picker = "from" }
         DateRow("Do", to) { picker = "to" }
-        MessageBar(MessageKind.INFO, "Cały dzień, dla całego kręgu", "Zajęcia z „Pomijaj dni wolne” tego dnia się nie pokażą.")
+        MessageBar(MessageKind.INFO, "Cały dzień, dla ${G.adj("całego", "całej", "całego")} ${G.gen}", "Zajęcia z „Pomijaj dni wolne” tego dnia się nie pokażą.")
     }
     when (picker) {
         // "Do" follows "Od" forward, and cannot be before it.
@@ -236,7 +237,7 @@ internal fun DayOffPopup(event: CalendarEvent?, today: LocalDate, onDismiss: () 
         LuxuryAlertDialog(
             onDismissRequest = { asking = false },
             title = { Text("Usunąć „${event.values.title}”?") },
-            text = { Text("Dzień wolny zniknie z kalendarza całego kręgu.") },
+            text = { Text("Dzień wolny zniknie z kalendarza ${G.adj("całego", "całej", "całego")} ${G.gen}.") },
             dismissButton = { AppButton("Anuluj", ButtonRole.NORMAL) { asking = false } },
             confirmButton = { AppButton("Usuń", ButtonRole.DANGER_CONFIRM) { onDelete(); asking = false; onDismiss() } },
         )
@@ -285,7 +286,7 @@ internal fun DayLinesDetails(
                 fontSize = 15.sp, color = Luxury.TextMuted,
             )
             Text(
-                if (line.dayOff != null) "Dzień wolny ustalony przez szkołę, wpisany w kręgu." else "Według kalendarza roku szkolnego MEN.",
+                if (line.dayOff != null) "Dzień wolny ustalony przez szkołę, wpisany w ${G.loc}." else "Według kalendarza roku szkolnego MEN.",
                 fontSize = 12.sp, color = Luxury.Quiet,
             )
             line.dayOff?.let { off -> if (canEdit) AppButton("Edytuj", ButtonRole.NORMAL, Modifier.fillMaxWidth()) { onEdit(off) } }

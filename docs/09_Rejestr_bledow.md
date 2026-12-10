@@ -290,12 +290,12 @@ zgłoszenia, kilka po przecinku). Słowa w linii „Stan”:
 - **Proponowana naprawa:** domyślnie uczeń powiązany z moim kontem (`memberId == ja`); jeśli brak — ostatnio wybrany, zapamiętany w telefonie na stałe (per krąg), a dopiero potem pierwszy. Ta sama zasada dla widgetu „Lekcje” przy nowym dodaniu. Sprawdzić u Filipa, czy uczeń „Filip” ma ustawione powiązanie z jego kontem.
 
 ## B-023 · Sugestia: „społeczność” zamiast „krąg”
-- **Stan:** przyjęty
+- **Stan:** w naprawie 0.8.2
 - **Aplikacja:** PROD 8a4ca242
 - **Zgłoszenie (oryginał):** z aplikacji PROD (Filip, Realme RMX3493, Android 13, wersja kids 0.7.9, ekran „Kręgi”, 27.11, zrzut `docs/images/bledy/B-023.jpg`, zgłoszenie 8a4ca242):
   > nazwa społeczności nazywa się kręgiem (moim zdaniem społeczność lepiej brzmi)
 - **Zgłoszony:** 27.11.2026 (PROD 0.7.9)
-- **Status:** otwarty · plan: wydanie po 0.8.0 (nazwa grupy wybierana przez użytkownika)
+- **Status:** w TEST 0.7.186 (10.12.2026) · plan: wydanie 0.8.2
 - **27.11.2026 (Michał):** na razie nierozwiązane — powrót do „społeczności” mu się nie podoba, ale „krąg” podoba mu się coraz mniej. Szuka nowej nazwy (prompt do innych AI przygotowany w czacie). Nie wchodzi do 0.8.0, dopóki nazwa nie jest wybrana.
 - **Decyzja (Michał, 27.11.2026):** każdy użytkownik sam wybiera, jak nazywa grupę u siebie (ustawienie aplikacji, nie grupy):
   > JA myslalem raczej w kontekscie decyzji usera na poziomie aplikacji. My miedzy soba to nazywamy kręgiem, filip ma ekipe, żona rodzinę a bartek zbiór ciołków
@@ -307,6 +307,8 @@ zgłoszenia, kilka po przecinku). Słowa w linii „Stan”:
 - **Co się dzieje:** w aplikacji grupa nazywa się „krąg”, a Filip woli „społeczność” (tak nazywała się wcześniej).
 - **Przyczyna:** świadoma decyzja o nazewnictwie, nie błąd w kodzie.
 - **Proponowana naprawa:** jeśli Michał zmieni zdanie — zamiana słowa w całej aplikacji, pomocy i opisach (z odmianą: kręgu/kręgiem → społeczności/społecznością) w jednym wydaniu; jeśli nie — odpowiedź w panelu „To nie błąd” z wyjaśnieniem.
+- **Decyzje Michała 10.12.2026 (kanwa Standardy, plansza 13):** D1 „Krąg” na liście (Rodzina, Ekipa, Grono, Krąg + Własne…); D2 obecni użytkownicy — okno po aktualizacji z tekstem Michała, informacją, gdzie to zmienić, i polem „Nie pytaj więcej” (bez ✓ wraca przy każdym uruchomieniu, [Nie, zostaw] = zostaje „Krąg”); D3 słowo zapisane na koncie; D4 teksty serwera — „grupa”; D5 słowo należy do osoby, Owner nie narzuca.
+- **Naprawa (TEST 0.7.186):** `GroupWords` (wspólny moduł: gotowe słowa, zgadywanie odmiany, 9 form + rodzaj), migracja V025 (`users.group_word`, `group_word_ask`; konta sprzed 0.8.2 = „krąg” + pytanie 1b), `PUT /me/group-word`; w aplikacji obiekt `G` (wszystkie teksty i pomoc „?” biorą z niego formy), ekran wyboru (1–3), okno 1b, Ustawienia → Aplikacja → karta SŁOWA. Sprawdzone na S10+: okno 1b, własne słowo „banda kumpli”, nowe konto → ekran 1 → „Załóż ekipę”, „Nie pytaj więcej”. Zrzuty: `docs/images/bledy/B-023-po-1b.png`, `B-023-po-wlasne.png`, `B-023-po-start.png`.
 
 ## B-024 · Start aplikacji: przez chwilę widać tapetę Premium zamiast czarnego ekranu
 - **Stan:** naprawiony 0.7.10
@@ -546,3 +548,13 @@ zgłoszenia, kilka po przecinku). Słowa w linii „Stan”:
 - **Co się dzieje:** w stopce widgetu Lekcje na pół szerokości napis „KONIEC DZIŚ” obok godziny „13:25” łamie się na „KONIE / C DZIŚ”.
 - **Przyczyna:** `LessonsWidget.kt` — `footerLabel` bez ograniczenia linii; przy dużym piśmie słowo nie mieści się obok godziny i Compose tnie je w środku (jak B-036, B-049).
 - **Naprawa:** 1 linia, `TextAutoSize` 10,5 → 7 sp.
+
+## B-051 · Start i zmiana ekranu: widać, jak elementy rysują się po kolei
+- **Stan:** przyjęty
+- **Zgłoszenie (oryginał):** Michał w czacie, 10.12.2026:
+  > Dodatkowo zauważyłem, że czasami przy starcie bądź zmianie ekranu widać na tel jak po kolei rysują się poszczególne elemanty. Do następnego wydania dopisz pomysł efektu (efektów) przechodzenia przez ekrany żeby ukryć ten proces. (może zależne od morywu?)
+- **Zgłoszony:** 10.12.2026 (PROD 0.8.1)
+- **Status:** przyjęty · plan: wydanie po 0.8.2 (pomysł efektów przejścia, najpierw plansza)
+- **Co się dzieje:** przy starcie aplikacji i przy przejściu na inny ekran przez chwilę widać, jak karty i elementy pojawiają się jeden po drugim.
+- **Przyczyna (do sprawdzenia):** ekran pokazuje się od razu, a dane (kopia w telefonie, zdjęcia, widgety) dochodzą kolejno; nawigacja nie ma przejścia, które zakryłoby pierwsze klatki.
+- **Proponowana naprawa:** efekty przejścia między ekranami zależne od motywu (np. Luxury — złote przenikanie, Neon — błysk, Kod — „przewinięcie” linii), ekran pokazuje się dopiero, gdy ma pierwsze dane; wybór na planszy przed kodem.

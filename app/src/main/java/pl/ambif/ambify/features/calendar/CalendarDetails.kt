@@ -1,5 +1,6 @@
 package pl.ambif.ambify.features.calendar
 
+import pl.ambif.ambify.core.words.G
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -144,14 +145,14 @@ internal fun EventDetails(
             // Bottom right, small: who added it and when, who sees it (plansza 3.1).
             val added = o.event.createdAt.takeIf { it > 0 }?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()) }
             val author = members.firstOrNull { it.id == o.event.createdBy }?.name ?: o.event.createdByName.ifEmpty { "Ty" }
-            val seen = if (v.viewers.isEmpty()) "cały krąg" else v.viewers.joinToString(", ") { t ->
+            val seen = if (v.viewers.isEmpty()) "${G.adj("cały", "cała", "całe")} ${G.nom}" else v.viewers.joinToString(", ") { t ->
                 t.userId?.let { id -> members.firstOrNull { it.id == id }?.name } ?: roles.firstOrNull { it.id == t.roleId }?.name ?: "?"
             }
             Text(
                 "Dodał(a) $author" + (added?.let { " · ${it.dayOfMonth}.%02d, ${it.hour}:%02d".format(it.monthValue, it.minute) } ?: "") + "\nWidzi: $seen",
                 fontSize = 12.sp, color = Luxury.Quiet, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth(),
             )
-            if (!canEdit) MessageBar(MessageKind.INFO, "Nie możesz edytować tego wydarzenia.", "Skontaktuj się z Ownerem kręgu.")
+            if (!canEdit) MessageBar(MessageKind.INFO, "Nie możesz edytować tego wydarzenia.", "Skontaktuj się z Ownerem ${G.gen}.")
         }
         if (onDecide != null && changes.isNotEmpty()) {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -195,7 +195,7 @@ class CalendarTest {
         val w = world()
         w.send(w.owner, create("e1", event("Wywiadówka")))
         val refused = w.send(w.user, change(CalendarChangeKind.EDIT_EVENT, "e1") { copy(values = event("Zmienione")) })
-        assertEquals("Nie możesz edytować tego wydarzenia. Skontaktuj się z Ownerem kręgu.", refused.results.single().message)
+        assertEquals("Nie możesz edytować tego wydarzenia. Skontaktuj się z Ownerem grupy.", refused.results.single().message)
         assertFalse(w.send(w.user, change(CalendarChangeKind.DELETE_EVENT, "e1")).results.single().ok)
         w.accounts.setPermission(w.owner, w.userRole(), Action.CALENDAR_EDIT_OTHERS, Mode.ALLOWED)
         val done = w.send(w.user, change(CalendarChangeKind.EDIT_EVENT, "e1") { copy(values = event("Zmienione")) })
@@ -274,7 +274,7 @@ class CalendarTest {
             w.send(w.owner, change(CalendarChangeKind.SAVE_CATEGORY) { copy(category = CalendarCategory("k$n", "Kategoria $n", color, 0)) }).results.single()
         }
         assertTrue(results.take(4).all { it.ok })
-        assertEquals("Krąg może mieć najwyżej 8 kategorii.", results.last().message)
+        assertEquals("Grupa może mieć najwyżej 8 kategorii.", results.last().message)
     }
 
     @Test
@@ -329,7 +329,7 @@ class CalendarTest {
         val backwards = w.send(w.owner, create("e2", event("X") { copy(endTime = "18:00") }))
         assertEquals("Koniec nie może być przed początkiem.", backwards.results.single().message)
         val stranger = w.send(w.owner, create("e3", event("X") { copy(forWho = listOf(EventTarget(userId = "nobody"))) }))
-        assertEquals("Tej osoby albo roli nie ma w kręgu.", stranger.results.single().message)
+        assertEquals("Tej osoby albo roli nie ma w grupie.", stranger.results.single().message)
     }
 
     @Test

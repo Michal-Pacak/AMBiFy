@@ -1,5 +1,6 @@
 package pl.ambif.ambify.features.home
 
+import pl.ambif.ambify.core.words.G
 import pl.ambif.ambify.ui.components.AppButton
 import pl.ambif.ambify.ui.components.ButtonRole
 import android.content.Context
@@ -331,9 +332,9 @@ fun HomeScreen(
                         session.switchCommunity(community.id)
                         bubbles.show(MessageKind.SUCCESS, "Jesteś w: ${community.name}")
                     } catch (e: ServerError) {
-                        bubbles.show(MessageKind.ERROR, "Nie udało się zmienić kręgu", e.message.orEmpty())
+                        bubbles.show(MessageKind.ERROR, "Nie udało się zmienić ${G.gen}", e.message.orEmpty())
                     } catch (e: java.io.IOException) {
-                        bubbles.show(MessageKind.ERROR, "Brak połączenia z serwerem", "Krąg zmienisz, gdy wróci internet.")
+                        bubbles.show(MessageKind.ERROR, "Brak połączenia z serwerem", "${G.Acc} zmienisz, gdy wróci internet.")
                     }
                 }
             },

@@ -87,8 +87,15 @@ fun AppNavHost(
 
     /** Dashboard, or the start screen for someone who has no community yet. */
     fun openAfterSignIn() {
-        val hasCommunity = (session.state.value as? SessionState.SignedIn)?.me?.communityId != null
-        navController.navigate(if (hasCommunity) AppDestination.Home.route else AppDestination.Start.route) {
+        val me = (session.state.value as? SessionState.SignedIn)?.me
+        val hasCommunity = me?.communityId != null
+        val next = when {
+            // 0.8.2 (B-023, board 13): a new account picks its word first, before "Załóż / Mam kod".
+            me?.groupWordAsk == pl.ambif.ambify.shared.GroupWordAsk.NEW -> AppDestination.GroupWordFirst.route
+            hasCommunity -> AppDestination.Home.route
+            else -> AppDestination.Start.route
+        }
+        navController.navigate(next) {
             popUpTo(navController.graph.id) { inclusive = true }
         }
     }
@@ -102,6 +109,10 @@ fun AppNavHost(
         val next = when (val state = sessionState) {
             SessionState.SignedOut -> AppDestination.Login.takeIf { route !in SignedOutRoutes }
             is SessionState.SignedIn -> when {
+                state.me.groupWordAsk == pl.ambif.ambify.shared.GroupWordAsk.NEW ->
+                    AppDestination.GroupWordFirst.takeIf { route != it.route && route !in SignedOutRoutes }
+                route == AppDestination.GroupWordFirst.route ->
+                    if (state.me.communityId == null) AppDestination.Start else AppDestination.Home
                 state.me.communityId == null -> AppDestination.Start.takeIf { route !in NoBarRoutes && route !in pl.ambif.ambify.core.navigation.NoCircleRoutes }
                 else -> AppDestination.Home.takeIf { route == AppDestination.Start.route }
             }
@@ -129,6 +140,19 @@ fun AppNavHost(
     val pastSplash = currentDestination != null && currentDestination.route != AppDestination.Splash.route
     // 0.7.10: on the student's phone, the request to allow "Do not disturb" for the school silence.
     if (pastSplash && sessionState is SessionState.SignedIn) pl.ambif.ambify.features.timetable.SilenceAccessHost()
+    // 0.8.2 (B-023, board 13, dialogue 1b): accounts from before 0.8.2, once per run until answered for good.
+    val legacyAsk = (sessionState as? SessionState.SignedIn)?.me?.groupWordAsk == pl.ambif.ambify.shared.GroupWordAsk.LEGACY
+    if (pastSplash && legacyAsk && !pl.ambif.ambify.features.settings.GroupWordAskedThisRun.value && !(updatePopup && update.hasNews()) &&
+        currentDestination?.route !in NoBarRoutes && currentDestination?.route != AppDestination.SettingsGroupWord.route
+    ) {
+        pl.ambif.ambify.features.settings.GroupWordLegacyDialog(
+            onClose = { pl.ambif.ambify.features.settings.GroupWordAskedThisRun.value = true },
+            onChange = {
+                pl.ambif.ambify.features.settings.GroupWordAskedThisRun.value = true
+                navController.navigate(AppDestination.SettingsGroupWord.route)
+            },
+        )
+    }
     if (pastSplash && updatePopup && update.hasNews()) {
         UpdatePopup(update, remember(updater) {
             UpdateActions(updater::installNow, updater::installAtNight, updater::closePopup, updater::cancelNight)
@@ -365,9 +389,25 @@ fun AppNavHost(
                 )
             }
 
+            composable(AppDestination.GroupWordFirst.route) {
+                pl.ambif.ambify.features.settings.GroupWordScreen(first = true, onDone = { openAfterSignIn() }, onCancel = {})
+            }
+
+            composable(AppDestination.SettingsGroupWord.route) {
+                pl.ambif.ambify.features.settings.GroupWordScreen(
+                    first = false,
+                    onDone = { word ->
+                        word?.let { appBubbles.show(pl.ambif.ambify.ui.components.MessageKind.SUCCESS, "Zapisano: ${it.nom.replaceFirstChar { c -> c.uppercaseChar() }}") }
+                        navController.popBackStack()
+                    },
+                    onCancel = { navController.popBackStack() },
+                )
+            }
+
             composable(AppDestination.SettingsApp.route) {
                 AppSettingsScreen(
                     onBack = { navController.popBackStack() },
+                    onOpenGroupWord = { navController.navigate(AppDestination.SettingsGroupWord.route) },
                     onOpenLook = { navController.navigate(AppDestination.SettingsLook.route) },
                     onReportBug = {
                         pl.ambif.ambify.features.reports.ReportDraft.set(null, null)

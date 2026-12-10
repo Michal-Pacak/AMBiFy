@@ -643,7 +643,7 @@ class ListService(
                     .where { (ListFilesTable.organizationId eq organizationId) and (ListFilesTable.deleted eq false) }
                     .sumOf { it[ListFilesTable.size] }
                 if (used + size > Lists.COMMUNITY_FILE_BYTES) {
-                    throw ApiException(HttpStatusCode.Conflict, "full", "Miejsce na zdjęcia i pliki kręgu (${Lists.sizeText(Lists.COMMUNITY_FILE_BYTES)}) jest pełne. Usuń stare zdjęcia albo pliki.")
+                    throw ApiException(HttpStatusCode.Conflict, "full", "Miejsce na zdjęcia i pliki grupy (${Lists.sizeText(Lists.COMMUNITY_FILE_BYTES)}) jest pełne. Usuń stare zdjęcia albo pliki.")
                 }
                 val now = clock()
                 files.keep(organizationId, fileId, upload)
@@ -825,7 +825,7 @@ class ListService(
         if (variant.length > Lists.MAX_VARIANT) throw ApiException(HttpStatusCode.BadRequest, "invalid_variant", "Rodzaj jest za długi.")
         val members = accounts.membersOf(membership.organizationId).map { it[Users.id] }.toSet()
         val assignee = values.assigneeId?.takeIf { type.hasAssignee }
-        if (assignee != null && assignee !in members) throw ApiException(HttpStatusCode.BadRequest, "no_member", "Tej osoby nie ma w kręgu.")
+        if (assignee != null && assignee !in members) throw ApiException(HttpStatusCode.BadRequest, "no_member", "Tej osoby nie ma w grupie.")
         val quantity = values.quantity?.takeIf { type.hasQuantity }
         if (quantity != null && (quantity <= 0 || quantity >= 100_000)) {
             throw ApiException(HttpStatusCode.BadRequest, "invalid_quantity", "Nieprawidłowa ilość.")

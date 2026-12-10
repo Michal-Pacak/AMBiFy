@@ -53,6 +53,8 @@ class AppSession(context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val moduleOrderStore = ModuleOrderStore(context)
 
+    init { pl.ambif.ambify.core.words.G.init(context, signedIn = preferences.getString("me", null) != null) }
+
     /** Settings of this phone (card animations). */
     val device = DevicePreferences(context)
 
@@ -179,6 +181,7 @@ class AppSession(context: Context) {
             putString(KEY_COMMUNITY, me.communityId)
         }
         if (isSignedIn) _state.value = SessionState.SignedIn(me)
+        pl.ambif.ambify.core.words.G.update(appContext, me)
         applyTheme()
     }
 
@@ -216,12 +219,22 @@ class AppSession(context: Context) {
         val me = if (jpeg != null) api.uploadMyPhoto(jpeg) else api.deleteMyPhoto()
         preferences.edit { putString(KEY_ME, json.encodeToString(me)) }
         _state.value = SessionState.SignedIn(me)
+        pl.ambif.ambify.core.words.G.update(appContext, me)
+    }
+
+    /** 0.8.2 (B-023, board 13): my word for a community and/or no more questions about it. */
+    suspend fun setGroupWord(choice: pl.ambif.ambify.shared.GroupWordChoice) {
+        val me = api.setGroupWord(choice)
+        preferences.edit { putString(KEY_ME, json.encodeToString(me)) }
+        _state.value = SessionState.SignedIn(me)
+        pl.ambif.ambify.core.words.G.update(appContext, me)
     }
 
     suspend fun updateProfile(update: ProfileUpdate) {
         val me = api.updateProfile(update)
         preferences.edit { putString(KEY_ME, json.encodeToString(me)) }
         _state.value = SessionState.SignedIn(me)
+        pl.ambif.ambify.core.words.G.update(appContext, me)
     }
 
     /** Leaves [communityId]; when it was the current one, the server's next answer picks another (or none). */

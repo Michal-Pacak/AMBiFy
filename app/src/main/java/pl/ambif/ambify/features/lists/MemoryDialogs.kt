@@ -1,5 +1,6 @@
 package pl.ambif.ambify.features.lists
 
+import pl.ambif.ambify.core.words.G
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -194,7 +195,7 @@ internal fun MemoryDialog(
     ) {
         if (!step2) {
             if (memory.isEmpty()) {
-                MessageBar(MessageKind.INFO, "Pamięć jest jeszcze pusta", "Zapełni się sama, gdy będziecie dodawać $what — wspólna dla całego kręgu.")
+                MessageBar(MessageKind.INFO, "Pamięć jest jeszcze pusta", "Zapełni się sama, gdy będziecie dodawać $what — wspólna dla ${G.adj("całego", "całej", "całego")} ${G.gen}.")
                 return@LuxuryPopup
             }
             Column {
@@ -226,7 +227,7 @@ internal fun MemoryDialog(
     forget?.let { entry ->
         LuxuryPopup(onDismiss = { forget = null }) {
             Text("Usunąć „${nameOf(entry.values)}” z pamięci?", fontSize = 20.sp, fontFamily = pl.ambif.ambify.ui.theme.Luxury.HeadingFont, fontWeight = FontWeight.Medium)
-            Text("Zniknie z podpowiedzi u wszystkich w kręgu. Pozycje na listach zostają; dodany ponownie wróci do pamięci.", fontSize = 13.sp, color = Muted, lineHeight = 19.sp)
+            Text("Zniknie z podpowiedzi u wszystkich w ${G.loc}. Pozycje na listach zostają; dodany ponownie wróci do pamięci.", fontSize = 13.sp, color = Muted, lineHeight = 19.sp)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FramedButton("Anuluj", modifier = Modifier.weight(1f), onClick = { forget = null })
                 Box(modifier = Modifier.weight(1f)) {

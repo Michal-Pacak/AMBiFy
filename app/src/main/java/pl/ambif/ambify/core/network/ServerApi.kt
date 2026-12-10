@@ -153,6 +153,8 @@ class ServerApi(
 
     suspend fun me(): Me = get(AccountPaths.ME)
     suspend fun updateProfile(update: ProfileUpdate): Me = json.decodeFromString(send("PUT", AccountPaths.ME, json.encodeToString(update), auth = true))
+    suspend fun setGroupWord(choice: pl.ambif.ambify.shared.GroupWordChoice): Me =
+        json.decodeFromString(send("PUT", AccountPaths.GROUP_WORD, json.encodeToString(choice), auth = true))
     suspend fun changePassword(request: ChangePasswordRequest) = send("POST", AccountPaths.PASSWORD, json.encodeToString(request), auth = true)
     suspend fun devices(): List<Device> = get(AccountPaths.SESSIONS)
     suspend fun signOutDevice(id: String) = send("DELETE", "${AccountPaths.SESSIONS}/$id", null, auth = true)

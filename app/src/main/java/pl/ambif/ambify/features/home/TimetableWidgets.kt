@@ -1,5 +1,6 @@
 package pl.ambif.ambify.features.home
 
+import pl.ambif.ambify.core.words.G
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -366,7 +367,7 @@ internal fun TimetableWidgetSettings(
     ) {
         LuxurySectionTitle(if (tomorrow) "Czyj dzień · jedna osoba" else "Czyje zajęcia · można kilka")
         if (data == null) Text("Wczytywanie…", fontSize = 13.sp, color = Luxury.TextMuted)
-        else if (students.isEmpty()) Text("Nikt w kręgu nie ma jeszcze planu lekcji.", fontSize = 13.sp, color = Luxury.TextMuted)
+        else if (students.isEmpty()) Text("Nikt w ${G.loc} nie ma jeszcze planu lekcji.", fontSize = 13.sp, color = Luxury.TextMuted)
         students.forEach { student ->
             val on = student.id in people
             val shape = RoundedCornerShape(14.dp)

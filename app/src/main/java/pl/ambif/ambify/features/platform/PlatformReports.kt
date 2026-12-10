@@ -1,5 +1,6 @@
 package pl.ambif.ambify.features.platform
 
+import pl.ambif.ambify.core.words.G
 import pl.ambif.ambify.ui.components.ButtonRole
 import pl.ambif.ambify.ui.components.AppButton
 import pl.ambif.ambify.shared.ReportKind
@@ -221,7 +222,7 @@ fun PlatformReportScreen(reportId: String, onBack: () -> Unit) {
             }
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Data("Kto", item.reporterName)
-                Data("Krąg", item.circle ?: "—")
+                Data(G.Nom, item.circle ?: "—")
                 Data("Ekran", report.screen ?: "z Ustawień")
                 Data("Wersja", "${item.appVersion} (${item.appCode})")
                 Data("Telefon", "${item.phone} · Android ${item.android}")

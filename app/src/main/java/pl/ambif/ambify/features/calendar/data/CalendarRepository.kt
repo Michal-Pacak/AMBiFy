@@ -1,5 +1,6 @@
 package pl.ambif.ambify.features.calendar.data
 
+import pl.ambif.ambify.core.words.G
 import android.content.Context
 import java.io.File
 import java.util.UUID
@@ -85,7 +86,7 @@ class CalendarRepository(
                     // Plansza 5.2: a waiting event that the server now has deleted was rejected.
                     current.base.events.filter { it.pending && !it.deleted }.forEach { before ->
                         if (merge.state.base.event(before.id) == null && sent.none { it.eventId == before.id && it.kind == CalendarChangeKind.DELETE_EVENT })
-                            told += CalendarNotice(CalendarNotice.Kind.REJECTED, "Nie zatwierdzono", "„${before.values.title}” nie trafi do kalendarza kręgu.", before.id, before.createdBy)
+                            told += CalendarNotice(CalendarNotice.Kind.REJECTED, "Nie zatwierdzono", "„${before.values.title}” nie trafi do kalendarza ${G.gen}.", before.id, before.createdBy)
                     }
                     fun title(change: CalendarChange?) = change?.values?.title ?: current.view.event(change?.eventId)?.values?.title
                     merge.refused.forEach { result ->

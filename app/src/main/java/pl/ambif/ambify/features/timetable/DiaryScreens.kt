@@ -1,5 +1,6 @@
 package pl.ambif.ambify.features.timetable
 
+import pl.ambif.ambify.core.words.G
 import android.annotation.SuppressLint
 import android.net.Uri
 import android.os.Handler
@@ -116,7 +117,7 @@ internal fun NoTimetable(week: TimetableWeek, canLink: Boolean, communityName: S
             LuxuryDivider()
             Step(1, "Logujesz się na stronie eduVulcan danymi rodzica — tymi samymi co w przeglądarce.")
             Step(2, "AMBiFy znajduje Twoje dzieci i pokazuje je do sprawdzenia.")
-            Step(3, "Plan pojawia się od razu u wszystkich w kręgu.")
+            Step(3, "Plan pojawia się od razu u wszystkich w ${G.loc}.")
             GoldButton("Połącz z eduVulcan", onClick = onConnect)
             Text(
                 "Inne dzienniki (Librus, Mobidziennik) — w przygotowaniu.",
@@ -128,7 +129,7 @@ internal fun NoTimetable(week: TimetableWeek, canLink: Boolean, communityName: S
             Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Planu jeszcze nie ma", style = MaterialTheme.typography.titleLarge)
                 Text(
-                    "Plan pojawi się tutaj, gdy Owner lub Admin połączy krąg „$communityName” z dziennikiem eduVulcan.",
+                    "Plan pojawi się tutaj, gdy Owner lub Admin połączy ${G.acc} „$communityName” z dziennikiem eduVulcan.",
                     style = MaterialTheme.typography.bodyMedium, color = Luxury.TextMuted, textAlign = TextAlign.Center,
                 )
                 if (week.diaryLinkers.isNotEmpty()) {

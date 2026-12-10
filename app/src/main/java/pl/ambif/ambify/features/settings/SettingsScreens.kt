@@ -1,5 +1,6 @@
 package pl.ambif.ambify.features.settings
 
+import pl.ambif.ambify.core.words.G
 import pl.ambif.ambify.ui.components.AppButton
 import pl.ambif.ambify.ui.components.ButtonRole
 import androidx.compose.foundation.layout.Arrangement
@@ -92,7 +93,7 @@ fun SettingsScreen(onOpenAccount: () -> Unit, onOpenCommunities: () -> Unit, onO
                 // 0.7.9: an answer to my report is waiting (board 3: the dot climbs up to here, not to the bar).
                 if (reportNews) pl.ambif.ambify.features.reports.NewsDot()
             }
-            val look = themes?.accountTheme?.let { key -> themeName(themes!!, key) } ?: "motyw kręgu"
+            val look = themes?.accountTheme?.let { key -> themeName(themes!!, key) } ?: "motyw ${G.gen}"
             Text(
                 "Wygląd: $look · animacje, aktualizacje",
                 style = MaterialTheme.typography.bodyMedium,
@@ -108,10 +109,10 @@ fun SettingsScreen(onOpenAccount: () -> Unit, onOpenCommunities: () -> Unit, onO
                 }
             }
         }
-        HubCard(onClick = onOpenCommunities, title = "Kręgi") {
-            Text(me.familyName ?: "Brak kręgu", style = MaterialTheme.typography.titleMedium)
+        HubCard(onClick = onOpenCommunities, title = G.NomPl) {
+            Text(me.familyName ?: "Brak ${G.gen}", style = MaterialTheme.typography.titleMedium)
             if (me.communities.size > 1) Text(
-                "i ${me.communities.size - 1} ${if (me.communities.size - 1 == 1) "inny" else "inne"}",
+                "i ${me.communities.size - 1} ${others(me.communities.size - 1)}",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -165,7 +166,7 @@ fun AccountSettingsScreen(onBack: () -> Unit) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text("Google", style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        "kalendarze do synchronizacji z kręgami",
+                        "kalendarze do synchronizacji z ${G.insPl}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -203,7 +204,7 @@ fun AccountSettingsScreen(onBack: () -> Unit) {
 
 /** Aplikacja: settings of this phone — the server connection and the card animations. */
 @Composable
-fun AppSettingsScreen(onBack: () -> Unit, onOpenLook: () -> Unit, onReportBug: () -> Unit = {}, onMyReports: () -> Unit = {}) {
+fun AppSettingsScreen(onBack: () -> Unit, onOpenGroupWord: () -> Unit, onOpenLook: () -> Unit, onReportBug: () -> Unit = {}, onMyReports: () -> Unit = {}) {
     val session = LocalAppSession.current
     val api = session.api
     val scope = rememberCoroutineScope()
@@ -228,7 +229,7 @@ fun AppSettingsScreen(onBack: () -> Unit, onOpenLook: () -> Unit, onReportBug: (
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text("Mój motyw", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                Text((themes?.accountTheme?.let { key -> themeName(themes!!, key) } ?: "motyw kręgu") + "  ›", color = Luxury.GoldText)
+                Text((themes?.accountTheme?.let { key -> themeName(themes!!, key) } ?: "motyw ${G.gen}") + "  ›", color = Luxury.GoldText)
             }
             SwitchRow("Animacje kart", cardAnimations, enabled = true) { session.device.setCardAnimations(it) }
             if (session.device.systemAnimationsOff()) Text(
@@ -236,6 +237,10 @@ fun AppSettingsScreen(onBack: () -> Unit, onOpenLook: () -> Unit, onReportBug: (
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+        // 0.8.2 (B-023, board 13, screen 4): my word for a community.
+        AccountCard("Słowa") {
+            SettingsRow("Nazwa grupy", "${pl.ambif.ambify.core.words.G.Nom}  ›", onOpenGroupWord)
         }
         // 0.7.9 (board 1): reporting a bug without "?" and my reports with their answers.
         // D1 (0.7.10): bugs and ideas in one place.
@@ -296,6 +301,13 @@ private fun SettingsRow(label: String, value: String, onClick: () -> Unit, dot: 
         if (dot) pl.ambif.ambify.features.reports.NewsDot()
         Text(value, color = Luxury.GoldText)
     }
+}
+
+/** "i 1 inny / inna / inne", "i 3 inne", "i 5 innych" — after the word's gender (B-023). */
+private fun others(n: Int): String = when {
+    n == 1 -> G.adj("inny", "inna", "inne")
+    n % 10 in 2..4 && n % 100 !in 12..14 -> "inne"
+    else -> "innych"
 }
 
 /** The person's own icon in the current community. */

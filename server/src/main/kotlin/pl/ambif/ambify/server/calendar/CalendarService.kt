@@ -406,7 +406,7 @@ class CalendarService(
         if (!Viewer(membership).sees(row)) throw notFound()
         val own = row[CalendarEvents.createdBy] == membership.user[Users.id]
         if (!own && accounts.can(membership, Action.CALENDAR_EDIT_OTHERS) != Mode.ALLOWED) {
-            throw ApiException(HttpStatusCode.Forbidden, "forbidden", "Nie możesz edytować tego wydarzenia. Skontaktuj się z Ownerem kręgu.")
+            throw ApiException(HttpStatusCode.Forbidden, "forbidden", "Nie możesz edytować tego wydarzenia. Skontaktuj się z Ownerem grupy.")
         }
         return row
     }
@@ -501,7 +501,7 @@ class CalendarService(
             }
         } else {
             if (alive.size >= Calendars.MAX_CATEGORIES) {
-                throw ApiException(HttpStatusCode.Conflict, "limit", "Krąg może mieć najwyżej ${Calendars.MAX_CATEGORIES} kategorii.")
+                throw ApiException(HttpStatusCode.Conflict, "limit", "Grupa może mieć najwyżej ${Calendars.MAX_CATEGORIES} kategorii.")
             }
             if (CalendarCategories.selectAll().where { CalendarCategories.id eq category.id }.any()) throw invalid()
             CalendarCategories.insert {
@@ -735,7 +735,7 @@ class CalendarService(
 
     private fun invalid() = ApiException(HttpStatusCode.BadRequest, "invalid_request", "Nieprawidłowe dane.")
 
-    private fun noMember() = ApiException(HttpStatusCode.BadRequest, "no_member", "Tej osoby albo roli nie ma w kręgu.")
+    private fun noMember() = ApiException(HttpStatusCode.BadRequest, "no_member", "Tej osoby albo roli nie ma w grupie.")
 
     private fun notFound() = ApiException(HttpStatusCode.NotFound, "not_found", "Nie znaleziono tego wydarzenia.")
 

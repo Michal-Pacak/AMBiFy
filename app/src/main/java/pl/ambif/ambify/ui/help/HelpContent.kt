@@ -1,5 +1,7 @@
 package pl.ambif.ambify.ui.help
 
+import pl.ambif.ambify.core.words.G
+
 /**
  * The help behind "?" (0.7.8, canvas board 6 — the standard): every screen has one. Title = the screen's title;
  * 1–3 sentences; topics (nouns of doing), each with steps, or with an intro and subtopics (one level deep at most);
@@ -27,36 +29,36 @@ enum class Mock { TAP, HOLD, DRAG, DROP, SWIPE, MENU, CHECK, TYPE, TOGGLE }
 private fun s(text: String, mock: Mock, label: String = "") = HelpStep(text, mock, label)
 
 object Help {
-    val LOGIN = HelpScreen(
-        "Logowanie", "Wejście do AMBiFy kontem z e-mailem i hasłem. Jedno konto działa w każdym Twoim kręgu.",
+    val LOGIN get() = HelpScreen(
+        "Logowanie", "Wejście do AMBiFy kontem z e-mailem i hasłem. Jedno konto działa w ${G.adj("każdym Twoim", "każdej Twojej", "każdym Twoim")} ${G.loc}.",
         listOf(
             HelpTopic("Logowanie", listOf(s("Wpisz e-mail i hasło.", Mock.TYPE, "ola@…"), s("Stuknij [[Zaloguj]].", Mock.TAP, "Zaloguj"))),
-            HelpTopic("Zakładanie konta", listOf(s("Stuknij [[Załóż konto]].", Mock.TAP, "Załóż konto"), s("Podaj imię, e-mail i hasło — krąg wybierzesz potem.", Mock.TYPE, "Ola"))),
+            HelpTopic("Zakładanie konta", listOf(s("Stuknij [[Załóż konto]].", Mock.TAP, "Załóż konto"), s("Podaj imię, e-mail i hasło — ${G.acc} wybierzesz potem.", Mock.TYPE, "Ola"))),
             HelpTopic("Zapomniane hasło", listOf(
                 s("Stuknij [[Nie pamiętam hasła]].", Mock.TAP, "Nie pamiętam"),
-                s("Wpisz kod od Ownera albo Admina kręgu i nowe hasło.", Mock.TYPE, "K7Q-2M"),
-            ), who = "Kod daje Owner lub Admin kręgu, jeśli należysz tylko do niego. Ownerowi i osobie z kilku kręgów — zespół AMBiFy."),
+                s("Wpisz kod od Ownera albo Admina ${G.gen} i nowe hasło.", Mock.TYPE, "K7Q-2M"),
+            ), who = "Kod daje Owner lub Admin ${G.gen}, jeśli należysz tylko do ${G.adj("niego", "niej", "niego")}. Ownerowi i osobie z kilku ${G.genPl} — zespół AMBiFy."),
         ),
     )
 
-    val START = HelpScreen(
-        "Bez kręgu", "Masz konto, ale nie należysz jeszcze do żadnego kręgu. Załóż własny albo dołącz kodem.",
+    val START get() = HelpScreen(
+        "Bez ${G.gen}", "Masz konto, ale nie należysz jeszcze do ${G.adj("żadnego", "żadnej", "żadnego")} ${G.gen}. Załóż ${G.adj("własny", "własną", "własne")} albo dołącz kodem.",
         listOf(
-            HelpTopic("Zakładanie kręgu", listOf(
-                s("Stuknij kartę ##Załóż krąg##.", Mock.TAP, "Załóż krąg"),
+            HelpTopic("Zakładanie ${G.gen}", listOf(
+                s("Stuknij kartę ##Załóż ${G.acc}##.", Mock.TAP, "Załóż ${G.acc}"),
                 s("Wpisz nazwę, np. „Pacakowie”.", Mock.TYPE, "Pacakowie"),
-                s("Stuknij złoty [[Załóż krąg]] — zostaniesz jego Ownerem.", Mock.TAP, "Załóż krąg"),
+                s("Stuknij złoty [[Załóż ${G.acc}]] — zostaniesz ${G.adj("jego", "jej", "jego")} Ownerem.", Mock.TAP, "Załóż ${G.acc}"),
             )),
             HelpTopic("Dołączanie z kodem", listOf(
                 s("Stuknij kartę ##Mam kod zaproszenia##.", Mock.TAP, "Mam kod"),
                 s("Wpisz kod od Ownera albo Admina.", Mock.TYPE, "AB12CD"),
-                s("Stuknij [[Dołącz do kręgu]].", Mock.TAP, "Dołącz"),
+                s("Stuknij [[Dołącz do ${G.gen}]].", Mock.TAP, "Dołącz"),
             )),
         ),
     )
 
-    val DASHBOARD = HelpScreen(
-        "Pulpit", "Twoje widgety w jednym miejscu — ułóż je po swojemu. Dla każdego kręgu możesz ustawić inne widgety na **Pulpicie**.",
+    val DASHBOARD get() = HelpScreen(
+        "Pulpit", "Twoje widgety w jednym miejscu — ułóż je po swojemu. Dla ${G.adj("każdego", "każdej", "każdego")} ${G.gen} możesz ustawić inne widgety na **Pulpicie**.",
         listOf(
             HelpTopic("Dodawanie widgetu", listOf(
                 s("Stuknij [[Dodaj widget]] na dole Pulpitu.", Mock.TAP, "Dodaj widget"),
@@ -88,12 +90,12 @@ object Help {
                 s("Wysokość to liczba wierszy: Mała 1, Średnia 3, Duża 5. Brakujące wiersze uzupełniają kolejne dni.", Mock.MENU, "Średnia"),
                 s("Stuknij wydarzenie, żeby otworzyć jego szczegóły w **Kalendarzu**.", Mock.TAP, "Kino"),
             )),
-            HelpTopic("Przełączanie kręgu", listOf(s("Stuknij nazwę kręgu na górze.", Mock.TAP, "Pacakowie ▾"), s("Wybierz inny krąg z listy.", Mock.MENU))),
+            HelpTopic("Przełączanie ${G.gen}", listOf(s("Stuknij nazwę ${G.gen} na górze.", Mock.TAP, "Pacakowie ▾"), s("Wybierz ${G.adj("inny", "inną", "inne")} ${G.acc} z listy.", Mock.MENU))),
         ),
     )
 
-    val WIDGETS = HelpScreen(
-        "Widgety", "Wszystkie widgety modułów włączonych w Twoim kręgu. Każdy moduł ma co najmniej jeden.",
+    val WIDGETS get() = HelpScreen(
+        "Widgety", "Wszystkie widgety modułów włączonych w ${G.adj("Twoim", "Twojej", "Twoim")} ${G.loc}. Każdy moduł ma co najmniej jeden.",
         listOf(
             HelpTopic("Wybór widgetu", listOf(s("Stuknij moduł, żeby zobaczyć jego widgety.", Mock.TAP, "Listy"), s("Stuknij widget, żeby go ustawić i dodać.", Mock.TAP, "Dodaj"))),
             HelpTopic("Podgląd i rozmiar", listOf(s("Wybierz „Pół szerokości” albo całą i wysokość.", Mock.MENU), s("Sprawdź podgląd i stuknij [[Dodaj]].", Mock.TAP, "Dodaj"))),
@@ -101,8 +103,8 @@ object Help {
     )
 
     /** Plansza 8 kanwy Kalendarza; also the event's details, the settings and the school days (the parent screen). */
-    val CALENDAR = HelpScreen(
-        "Kalendarz", "Wspólny kalendarz kręgu. Widzisz w nim wydarzenia, zajęcia dodatkowe, święta i przerwy szkolne.",
+    val CALENDAR get() = HelpScreen(
+        "Kalendarz", "Wspólny kalendarz ${G.gen}. Widzisz w nim wydarzenia, zajęcia dodatkowe, święta i przerwy szkolne.",
         listOf(
             HelpTopic("Dodawanie wydarzenia", listOf(
                 s("Stuknij złoty [[+]] w rogu ekranu.", Mock.TAP, "+"),
@@ -131,10 +133,10 @@ object Help {
                 s("Stuknij trybik — otworzą się **Ustawienia Kalendarza**.", Mock.TAP, "⚙"),
                 s("W „Koloruj według” wybierz „Osób” albo „Kategorii”.", Mock.TAP, "Kategorii"),
                 s("Stuknij osobę albo kategorię i wybierz kolor; przekreślone są już zajęte.", Mock.TAP, "Szkoła"),
-            ), who = "Kolory i kategorie zmienia Owner i role z uprawnieniem „Kategorie kręgu”. Koloruj według — każdy dla siebie."),
+            ), who = "Kolory i kategorie zmienia Owner i role z uprawnieniem „Kategorie ${G.gen}”. Koloruj według — każdy dla siebie."),
             HelpTopic(
                 "Zatwierdzanie wydarzeń",
-                intro = "Owner kręgu może ustawić, że wydarzenia dla innych osób najpierw zatwierdza Admin albo Owner.",
+                intro = "Owner ${G.gen} może ustawić, że wydarzenia dla innych osób najpierw zatwierdza Admin albo Owner.",
                 subs = listOf(
                     HelpTopic("Gdy Twoje wydarzenie czeka", listOf(
                         s("Zobaczysz je przygaszone, z napisem „czeka na zatwierdzenie”.", Mock.TAP, "czeka"),
@@ -161,17 +163,17 @@ object Help {
                 s("Innego czasu? Stuknij „Inne”, wpisz liczbę i wybierz jednostkę — do 30 dni.", Mock.TYPE, "2 tyg."),
                 // B-047 (0.8.1, Michał 10.12): all-day events count from 8:00 on their day.
                 s("Przy wydarzeniu na cały dzień czas liczy się od 8:00 tego dnia.", Mock.MENU, "dzień wcześniej"),
-            ), who = "Przypomnienia działają w kręgach z Premium.", premium = true),
+            ), who = "Przypomnienia działają w ${G.locPl} z Premium.", premium = true),
         ),
     )
 
     /** Plansza 8.4: the form is a full screen of its own. */
-    val CALENDAR_FORM = HelpScreen(
+    val CALENDAR_FORM get() = HelpScreen(
         "Nowe wydarzenie", "Wystarczy tytuł. Resztę uzupełnij, jeśli się przyda.",
         listOf(
             HelpTopic("Dla kogo i kto widzi", listOf(
                 s("Stuknij „Dla kogo” i zaznacz osoby albo role.", Mock.CHECK, "Ula"),
-                s("W „Kto widzi” zostaw cały krąg albo zawęź do wybranych.", Mock.MENU, "Cały krąg"),
+                s("W „Kto widzi” zostaw ${G.adj("cały", "całą", "całe")} ${G.acc} albo zawęź do wybranych.", Mock.MENU, "${G.adj("Cały", "Cała", "Całe")} ${G.nom}"),
                 s("Stuknij [[Gotowe]].", Mock.TAP, "Gotowe"),
             ), who = "Dodawanie dla innych zależy od roli; czasem wydarzenie czeka na zatwierdzenie."),
             HelpTopic("Powtarzanie", listOf(
@@ -184,7 +186,7 @@ object Help {
                 s("Ustaw inną datę w „Do” — wyjazd pokaże się paskiem pod dniami.", Mock.TAP, "Do"),
             )),
             HelpTopic("Kategoria", listOf(
-                s("Stuknij „Kategoria” i wybierz z listy kręgu.", Mock.MENU, "Szkoła"),
+                s("Stuknij „Kategoria” i wybierz z listy ${G.gen}.", Mock.MENU, "Szkoła"),
             )),
             HelpTopic("Przypomnienia", listOf(
                 s("Stuknij „Przypomnienia”.", Mock.TAP, "Przypomnienia"),
@@ -193,11 +195,11 @@ object Help {
                 s("Innego czasu? Stuknij „Inne”, wpisz liczbę i wybierz jednostkę — do 30 dni.", Mock.TYPE, "2 tyg."),
                 // B-047 (0.8.1, Michał 10.12): all-day events count from 8:00 on their day.
                 s("Przy wydarzeniu na cały dzień czas liczy się od 8:00 tego dnia.", Mock.MENU, "dzień wcześniej"),
-            ), who = "Przypomnienia działają w kręgach z Premium.", premium = true),
+            ), who = "Przypomnienia działają w ${G.locPl} z Premium.", premium = true),
         ),
     )
 
-    val FORECAST = HelpScreen(
+    val FORECAST get() = HelpScreen(
         "Prognoza", "Pogoda teraz, dziś co godzinę i na 16 dni dla miejsc z widgetu Pogoda.",
         listOf(
             HelpTopic("Zmiana miejsca", listOf(s("Stuknij nazwę miejsca na górze.", Mock.TAP, "Dom"))),
@@ -207,8 +209,8 @@ object Help {
         ),
     )
 
-    val LISTS = HelpScreen(
-        "Listy", "Zakupy, rzeczy do spakowania i zadania — wspólne dla całego kręgu. Każdą zmianę wszyscy widzą od razu.",
+    val LISTS get() = HelpScreen(
+        "Listy", "Zakupy, rzeczy do spakowania i zadania — wspólne dla ${G.adj("całego", "całej", "całego")} ${G.gen}. Każdą zmianę wszyscy widzą od razu.",
         listOf(
             HelpTopic("Nowa lista", listOf(s("Stuknij [[+ Nowa lista]] pod listami.", Mock.TAP, "+ Nowa lista"), s("Wybierz rodzaj i wpisz nazwę.", Mock.TYPE, "Biedronka"))),
             HelpTopic("Filtry", listOf(s("Stuknij „Wszystkie”, „Listy rzeczy”, „Zadania” albo „Terminy”.", Mock.TAP, "Zadania"))),
@@ -219,7 +221,7 @@ object Help {
         ),
     )
 
-    val LIST = HelpScreen(
+    val LIST get() = HelpScreen(
         "Lista", "Pozycje jednej listy. Odhaczone spadają na dół, a pamięć podpowiada to, co już kupowaliście.",
         listOf(
             HelpTopic("Dodawanie pozycji", listOf(
@@ -256,7 +258,7 @@ object Help {
         ),
     )
 
-    val TIMETABLE = HelpScreen(
+    val TIMETABLE get() = HelpScreen(
         "Plan lekcji", "Lekcje dzieci z dziennika eduVulcan, zastępstwa i zajęcia dodatkowe. Dziennik odświeża się codziennie o 4:00 i 18:00.",
         listOf(
             HelpTopic("Dzień i tydzień", listOf(s("Stuknij „Dzień” albo „Tydzień”.", Mock.TAP, "Tydzień"), s("Przesuń w bok, żeby przejść do innego dnia.", Mock.SWIPE))),
@@ -287,7 +289,7 @@ object Help {
         ),
     )
 
-    val EXTRAS = HelpScreen(
+    val EXTRAS get() = HelpScreen(
         "Zajęcia dodatkowe", "Basen, szachy, angielski — stałe zajęcia po szkole. Widać je w planie i na Pulpicie.",
         listOf(
             HelpTopic("Dodawanie zajęć", listOf(s("Wpisz nazwę i miejsce.", Mock.TYPE, "Basen"), s("Zaznacz dzieci, dni i godziny.", Mock.CHECK), s("Stuknij [[Zapisz]] na dole ekranu. Jeśli czegoś brakuje, ekran pokaże to pole na czerwono.", Mock.TAP, "Zapisz"))),
@@ -296,8 +298,8 @@ object Help {
         ),
     )
 
-    val DIARY = HelpScreen(
-        "Ustawienia planu", "Połączenie kręgu z dziennikiem eduVulcan i to, co plan pokazuje.",
+    val DIARY get() = HelpScreen(
+        "Ustawienia planu", "Połączenie ${G.gen} z dziennikiem eduVulcan i to, co plan pokazuje.",
         listOf(
             HelpTopic("Łączenie z dziennikiem", listOf(
                 s("Stuknij [[Połącz z eduVulcan]].", Mock.TAP, "Połącz"),
@@ -333,20 +335,44 @@ object Help {
         ),
     )
 
-    val SETTINGS = HelpScreen(
-        "Ustawienia", "Trzy części: Aplikacja (z wyglądem), Konto i Kręgi.",
+    val SETTINGS get() = HelpScreen(
+        "Ustawienia", "Trzy części: Aplikacja (z wyglądem), Konto i ${G.NomPl}.",
         listOf(
             HelpTopic("Aplikacja", listOf(s("Stuknij strzałkę przy ##Aplikacja##: motyw, animacje, aktualizacje.", Mock.TAP, "›"))),
             HelpTopic("Konto", listOf(s("Stuknij strzałkę przy ##Konto##: dane, hasło, zdjęcie, telefony.", Mock.TAP, "›"))),
-            HelpTopic("Kręgi", listOf(s("Stuknij strzałkę przy ##Kręgi##: ludzie, moduły, uprawnienia.", Mock.TAP, "›"))),
+            HelpTopic(G.NomPl, listOf(s("Stuknij strzałkę przy ##${G.NomPl}##: ludzie, moduły, uprawnienia.", Mock.TAP, "›"))),
         ),
     )
 
-    val APP = HelpScreen(
+    val GROUP_WORD get() = HelpScreen(
+        "Nazwa grupy", "Wybierz słowo, którym AMBiFy nazywa ludzi, z którymi dzielisz aplikację. Słowo jest tylko Twoje — inni widzą swoje.",
+        listOf(
+            HelpTopic("Gotowe słowo", listOf(
+                s("Stuknij kafelek, np. „Ekipa”.", Mock.TAP, "Ekipa"),
+                s("Sprawdź zdania pod spodem i stuknij [[Zapisz]].", Mock.TAP, "Zapisz"),
+            )),
+            HelpTopic("Własne słowo", listOf(
+                s("Stuknij „Własne…” i wpisz słowo, np. „zbiór ciołków”.", Mock.TYPE, "zbiór ciołków"),
+                s("Wybierz rodzaj: „Twój”, „Twoja” albo „Twoje”.", Mock.TAP, "Twój"),
+                s("Stuknij [[Zapisz]].", Mock.TAP, "Zapisz"),
+            ), intro = "Odmianę zgadujemy sami. Przy kilku wyrazach odmienia się pierwszy."),
+            HelpTopic("Poprawianie odmiany", listOf(
+                s("Stuknij „Popraw odmianę”.", Mock.TAP, "Popraw odmianę"),
+                s("Popraw formę obok pytania, np. „mówię o… kim? czym?”.", Mock.TYPE, "zbiorze ciołków"),
+                s("Stuknij [[Gotowe]], potem [[Zapisz]].", Mock.TAP, "Gotowe"),
+            ), intro = "Wielkie litery (tytuły, nagłówki) robimy sami — wpisuj małymi."),
+        ),
+    )
+
+    val APP get() = HelpScreen(
         "Aplikacja", "Ustawienia tego telefonu: wygląd, animacje, połączenie z serwerem i wersja.",
         listOf(
             HelpTopic("Motyw", listOf(s("Stuknij [[Mój motyw]].", Mock.TAP, "Mój motyw"), s("Wybierz motyw — cała aplikacja zmieni się od razu.", Mock.MENU))),
             HelpTopic("Animacje kart", listOf(s("Przełącz „Animacje kart”, żeby karty stały nieruchomo.", Mock.TOGGLE))),
+            HelpTopic("Nazwa grupy", listOf(
+                s("Stuknij „Nazwa grupy” w karcie ##Słowa##.", Mock.TAP, "Nazwa grupy"),
+                s("Wybierz słowo albo „Własne…” i stuknij [[Zapisz]].", Mock.TAP, "Zapisz"),
+            ), intro = "Słowo, którym AMBiFy nazywa Twoją grupę ludzi — tylko u Ciebie, inni wybierają swoje."),
             HelpTopic("Aktualizacja", listOf(s("Stuknij [[Sprawdź]], żeby poszukać nowej wersji.", Mock.TAP, "Sprawdź"))),
             HelpTopic("Błąd albo pomysł", listOf(
                 s("Stuknij [[Zgłoś błąd lub pomysł]] w karcie ##Błędy i pomysły##.", Mock.TAP, "Zgłoś błąd lub pomysł"),
@@ -358,7 +384,7 @@ object Help {
         ),
     )
 
-    val REPORT = HelpScreen(
+    val REPORT get() = HelpScreen(
         "Zgłoś błąd lub pomysł", "Napisz, co nie działa albo co poprawić. Zgłoszenie trafi do zespołu AMBiFy razem ze zrzutem ekranu.",
         listOf(
             HelpTopic("Opis", listOf(
@@ -378,7 +404,7 @@ object Help {
         ),
     )
 
-    val MY_REPORTS = HelpScreen(
+    val MY_REPORTS get() = HelpScreen(
         "Moje zgłoszenia", "Twoje zgłoszone błędy i pomysły i co się z nimi dzieje. Otwarte są na górze, naprawione i odrzucone same trafiają do zwiniętej sekcji ##Zamknięte## na dole.",
         listOf(
             HelpTopic("Stany", listOf(
@@ -400,7 +426,7 @@ object Help {
         ),
     )
 
-    val PLATFORM_REPORTS = HelpScreen(
+    val PLATFORM_REPORTS get() = HelpScreen(
         "Zgłoszenia", "Wszystkie błędy i pomysły zgłoszone z aplikacji, z opisem, zrzutem i danymi telefonu.",
         listOf(
             HelpTopic("Przeglądanie", listOf(
@@ -428,8 +454,8 @@ object Help {
         ),
     )
 
-    val ACCOUNT = HelpScreen(
-        "Konto", "Twoje dane, hasło i zdjęcie — wspólne dla wszystkich kręgów — oraz zalogowane telefony.",
+    val ACCOUNT get() = HelpScreen(
+        "Konto", "Twoje dane, hasło i zdjęcie — wspólne dla wszystkich ${G.genPl} — oraz zalogowane telefony.",
         listOf(
             HelpTopic("Dane i hasło", listOf(s("Stuknij [[Zmień dane]] albo [[Zmień hasło]].", Mock.TAP, "Zmień dane"))),
             HelpTopic("Zdjęcie profilowe", listOf(
@@ -440,67 +466,67 @@ object Help {
         ),
     )
 
-    val CIRCLES = HelpScreen(
-        "Kręgi", "Kręgi, do których należysz: rodzina, klasa, sąsiedzi. W każdym masz swoją rolę.",
+    val CIRCLES get() = HelpScreen(
+        G.NomPl, "${G.NomPl}, do których należysz: rodzina, klasa, sąsiedzi. W każdej z nich masz swoją rolę.",
         listOf(
-            HelpTopic("Ustawienia kręgu", listOf(s("Stuknij krąg na liście.", Mock.TAP, "Pacakowie"), s("Wybierz: członkowie, zaproszenia, moduły, uprawnienia, wygląd.", Mock.MENU))),
-            HelpTopic("Nowy krąg i dołączanie", listOf(s("Stuknij [[Nowy krąg]] albo [[Dołącz do kręgu]].", Mock.TAP, "Nowy krąg"), s("Wpisz nazwę albo kod zaproszenia.", Mock.TYPE, "AB12CD"))),
-            HelpTopic("Nazwa i awatar kręgu", listOf(s("Stuknij krąg → [[Nazwa i awatar kręgu]]. Nazwę zmienisz, stukając ją obok awatara.", Mock.MENU), s("Wybierz zdjęcie z galerii albo kolor liter.", Mock.TAP, "Z galerii"), s("Żeby wrócić do liter, stuknij „Usuń awatar” i potwierdź — zmianę zobaczą wszyscy w kręgu.", Mock.TAP, "Usuń awatar")), who = "Tylko Owner."),
-            HelpTopic("Opuszczanie kręgu", listOf(s("Stuknij krąg i przewiń okno na sam dół → [[Opuść krąg]].", Mock.MENU)), who = "Owner najpierw przekazuje rolę komuś innemu."),
+            HelpTopic("Ustawienia ${G.gen}", listOf(s("Stuknij ${G.acc} na liście.", Mock.TAP, "Pacakowie"), s("Wybierz: członkowie, zaproszenia, moduły, uprawnienia, wygląd.", Mock.MENU))),
+            HelpTopic("${G.adj("Nowy", "Nowa", "Nowe")} ${G.nom} i dołączanie", listOf(s("Stuknij [[${G.adj("Nowy", "Nowa", "Nowe")} ${G.nom}]] albo [[Dołącz do ${G.gen}]].", Mock.TAP, "${G.adj("Nowy", "Nowa", "Nowe")} ${G.nom}"), s("Wpisz nazwę albo kod zaproszenia.", Mock.TYPE, "AB12CD"))),
+            HelpTopic("Nazwa i awatar ${G.gen}", listOf(s("Stuknij ${G.acc} → [[Nazwa i awatar ${G.gen}]]. Nazwę zmienisz, stukając ją obok awatara.", Mock.MENU), s("Wybierz zdjęcie z galerii albo kolor liter.", Mock.TAP, "Z galerii"), s("Żeby wrócić do liter, stuknij „Usuń awatar” i potwierdź — zmianę zobaczą wszyscy w ${G.loc}.", Mock.TAP, "Usuń awatar")), who = "Tylko Owner."),
+            HelpTopic("Opuszczanie ${G.gen}", listOf(s("Stuknij ${G.acc} i przewiń okno na sam dół → [[Opuść ${G.acc}]].", Mock.MENU)), who = "Owner najpierw przekazuje rolę komuś innemu."),
         ),
     )
 
-    val PEOPLE = HelpScreen(
-        "Członkowie", "Osoby w kręgu i ich role. Tu też zapraszasz nowe osoby.",
+    val PEOPLE get() = HelpScreen(
+        "Członkowie", "Osoby w ${G.loc} i ich role. Tu też zapraszasz nowe osoby.",
         listOf(
             HelpTopic("Zapraszanie", listOf(s("Stuknij [[Utwórz kod]].", Mock.TAP, "Utwórz kod"), s("Wyślij kod — działa raz, przez 7 dni.", Mock.TAP, "Wyślij")), who = "Owner i role z uprawnieniem „Zapraszanie osób”."),
-            HelpTopic("Rola i usuwanie osoby", listOf(s("Stuknij ⋮ przy osobie.", Mock.TAP, "⋮"), s("Wybierz rolę, „Resetuj hasło” albo „Usuń z kręgu”.", Mock.MENU)), who = "Hasło zresetujesz tylko osobie, która nie należy do innych kręgów."),
-            HelpTopic("Zdjęcie osoby", listOf(s("Stuknij awatar, żeby go powiększyć.", Mock.TAP), s("Stuknij [[Ukryj zdjęcie w tym kręgu]], jeśli trzeba.", Mock.TAP, "Ukryj")), who = "Ukrywa: rola z uprawnieniem „Zdjęcia profilowe”."),
+            HelpTopic("Rola i usuwanie osoby", listOf(s("Stuknij ⋮ przy osobie.", Mock.TAP, "⋮"), s("Wybierz rolę, „Resetuj hasło” albo „Usuń z ${G.gen}”.", Mock.MENU)), who = "Hasło zresetujesz tylko osobie, która nie należy do innych ${G.genPl}."),
+            HelpTopic("Zdjęcie osoby", listOf(s("Stuknij awatar, żeby go powiększyć.", Mock.TAP), s("Stuknij [[Ukryj zdjęcie w ${G.adj("tym", "tej", "tym")} ${G.loc}]], jeśli trzeba.", Mock.TAP, "Ukryj")), who = "Ukrywa: rola z uprawnieniem „Zdjęcia profilowe”."),
         ),
     )
 
-    val MODULES = HelpScreen(
-        "Moduły", "Co jest na pasku u wszystkich w kręgu. Moduły basic są w cenie, premium kupuje się osobno.",
+    val MODULES get() = HelpScreen(
+        "Moduły", "Co jest na pasku u wszystkich w ${G.loc}. Moduły basic są w cenie, premium kupuje się osobno.",
         listOf(
             HelpTopic("Włączanie i wyłączanie", listOf(s("Przełącz moduł — zniknie albo pojawi się na pasku u wszystkich.", Mock.TOGGLE)), who = "Owner i role z uprawnieniem „Włączanie modułów”."),
             HelpTopic("Dodatki premium", listOf(s("Stuknij link pod modułem, żeby zobaczyć dodatki.", Mock.TAP, "Dodatki")), premium = true),
         ),
     )
 
-    val PERMISSIONS = HelpScreen(
-        "Role i uprawnienia", "Kto w kręgu co może. Owner może wszystko i ustala uprawnienia pozostałych ról.",
+    val PERMISSIONS get() = HelpScreen(
+        "Role i uprawnienia", "Kto w ${G.loc} co może. Owner może wszystko i ustala uprawnienia pozostałych ról.",
         listOf(
-            HelpTopic("Zmiana uprawnienia", listOf(s("Wybierz zakładkę: „Krąg” albo moduł.", Mock.TAP, "Listy"), s("Stuknij ustawienie przy roli i wybierz: może, nie może, za zgodą.", Mock.MENU)), who = "Tylko Owner."),
+            HelpTopic("Zmiana uprawnienia", listOf(s("Wybierz zakładkę: „${G.Nom}” albo moduł.", Mock.TAP, "Listy"), s("Stuknij ustawienie przy roli i wybierz: może, nie może, za zgodą.", Mock.MENU)), who = "Tylko Owner."),
             HelpTopic("Nowa rola", listOf(s("Stuknij [[+ Dodaj rolę]] i wpisz nazwę.", Mock.TAP, "+ Dodaj rolę"))),
             HelpTopic("Za zgodą", listOf(s("Ustaw „za zgodą”: prośba trafia do **Prośby do zatwierdzenia**.", Mock.MENU))),
         ),
     )
 
-    val REQUESTS = HelpScreen(
+    val REQUESTS get() = HelpScreen(
         "Prośby do zatwierdzenia", "Rzeczy, które ktoś chce zrobić „za zgodą” — czekają na Twoją decyzję.",
         listOf(HelpTopic("Decyzja", listOf(s("Stuknij [[Zgoda]] albo [[Odmowa]] przy prośbie.", Mock.TAP, "Zgoda")))),
     )
 
-    val LOOK = HelpScreen(
+    val LOOK get() = HelpScreen(
         "Wygląd", "Twój motyw w całej aplikacji. Motyw przynosi też swoje pismo i efekt dotknięcia.",
         listOf(
-            HelpTopic("Mój motyw", listOf(s("Stuknij kafelek motywu — zmiana jest od razu.", Mock.TAP), s("Zaznacz „Używaj motywu kręgu”, żeby wrócić do motywu kręgu.", Mock.CHECK))),
+            HelpTopic("Mój motyw", listOf(s("Stuknij kafelek motywu — zmiana jest od razu.", Mock.TAP), s("Zaznacz „Używaj motywu ${G.gen}”, żeby wrócić do motywu ${G.gen}.", Mock.CHECK))),
             HelpTopic("Efekt dotknięcia", listOf(s("Stuknij kartę: Luxury fale, Perła iskry, Neon laser, Kod znaki, Gaming trafienie.", Mock.TAP))),
             HelpTopic("Własne motywy", listOf(s("Stuknij [[+ Nowy motyw]].", Mock.TAP, "+ Nowy motyw"), s("Ułóż kolory, tło, styl i tapetę, stuknij [[Zapisz motyw]].", Mock.MENU)), premium = true),
-            HelpTopic("Inny motyw w jednym kręgu", listOf(s("Otwórz **Kręgi** → krąg → [[Wygląd]].", Mock.MENU))),
+            HelpTopic("Inny motyw w ${G.adj("jednym", "jednej", "jednym")} ${G.loc}", listOf(s("Otwórz **${G.NomPl}** → ${G.nom} → [[Wygląd]].", Mock.MENU))),
         ),
     )
 
-    val CIRCLE_LOOK = HelpScreen(
-        "Wygląd kręgu", "Motyw tego kręgu i Twój wybór w nim. Owner może ustawić motyw dla wszystkich i go zablokować.",
+    val CIRCLE_LOOK get() = HelpScreen(
+        "Wygląd ${G.gen}", "Motyw ${G.adj("tego", "tej", "tego")} ${G.gen} i Twój wybór w ${G.adj("nim", "niej", "nim")}. Owner może ustawić motyw dla wszystkich i go zablokować.",
         listOf(
-            HelpTopic("Mój motyw w tym kręgu", listOf(s("Stuknij kafelek motywu.", Mock.TAP))),
-            HelpTopic("Motyw kręgu i blokada", listOf(s("Wybierz motyw kręgu.", Mock.TAP), s("Przełącz „Zablokuj”, żeby wszyscy widzieli ten sam.", Mock.TOGGLE)), who = "Owner i role z uprawnieniem „Motyw kręgu”."),
-            HelpTopic("Motywy kręgu z tapetą", listOf(s("Stuknij [[+ Nowy motyw kręgu]].", Mock.TAP, "+ Nowy motyw")), premium = true),
+            HelpTopic("Mój motyw w ${G.adj("tym", "tej", "tym")} ${G.loc}", listOf(s("Stuknij kafelek motywu.", Mock.TAP))),
+            HelpTopic("Motyw ${G.gen} i blokada", listOf(s("Wybierz motyw ${G.gen}.", Mock.TAP), s("Przełącz „Zablokuj”, żeby wszyscy widzieli ten sam.", Mock.TOGGLE)), who = "Owner i role z uprawnieniem „Motyw ${G.gen}”."),
+            HelpTopic("Motywy ${G.gen} z tapetą", listOf(s("Stuknij [[+ Nowy motyw ${G.gen}]].", Mock.TAP, "+ Nowy motyw")), premium = true),
         ),
     )
 
-    val THEME_EDITOR = HelpScreen(
+    val THEME_EDITOR get() = HelpScreen(
         "Edytor motywu", "Własny motyw: kolory, tło, styl, efekt i tapeta. Cała aplikacja od razu pokazuje zmiany.",
         listOf(
             HelpTopic("Kolory", listOf(s("Stuknij pole 1, 2 albo 3.", Mock.TAP, "1 · Akcent"), s("Wybierz kolor z palety pod spodem.", Mock.TAP))),
@@ -511,16 +537,16 @@ object Help {
                 s("Wpisz nazwę motywu — bez niej zapis pokaże pole nazwy na czerwono.", Mock.TYPE, "Mój motyw"),
                 s("Stuknij [[Zapisz motyw]] na dole ekranu albo [[Anuluj]], żeby wrócić do poprzedniego.", Mock.TAP, "Zapisz motyw"),
             )),
-            HelpTopic("Usuwanie", listOf(s("Na końcu ekranu stuknij [[Usuń motyw]] i potwierdź. Motyw kręgu zniknie u wszystkich.", Mock.TAP, "Usuń motyw"))),
+            HelpTopic("Usuwanie", listOf(s("Na końcu ekranu stuknij [[Usuń motyw]] i potwierdź. Motyw ${G.gen} zniknie u wszystkich.", Mock.TAP, "Usuń motyw"))),
         ),
     )
 
-    val PLATFORM = HelpScreen(
-        "Platform Admin", "Wszystkie kręgi na serwerze, ich moduły i przywileje kont.",
+    val PLATFORM get() = HelpScreen(
+        "Platform Admin", "Wszystkie ${G.nomPl} na serwerze, ich moduły i przywileje kont.",
         listOf(
-            HelpTopic("Szukanie kręgu", listOf(s("Wpisz nazwę kręgu albo Ownera — lista zawęża się po każdej literze.", Mock.TYPE, "Pac"))),
-            HelpTopic("Moduły i Premium kręgu", listOf(s("Stuknij strzałkę przy kręgu.", Mock.TAP, "›"), s("Przełącz moduł albo „Premium kręgu: motywy”.", Mock.TOGGLE))),
-            HelpTopic("Premium konta i darmowy krąg", listOf(
+            HelpTopic("Szukanie ${G.gen}", listOf(s("Wpisz nazwę ${G.gen} albo Ownera — lista zawęża się po każdej literze.", Mock.TYPE, "Pac"))),
+            HelpTopic("Moduły i Premium ${G.gen}", listOf(s("Stuknij strzałkę przy ${G.loc}.", Mock.TAP, "›"), s("Przełącz moduł albo „Premium ${G.gen}: motywy”.", Mock.TOGGLE))),
+            HelpTopic("Premium konta i ${G.adj("darmowy", "darmowa", "darmowe")} ${G.nom}", listOf(
                 s("Wpisz e-mail albo imię i stuknij podpowiedź.", Mock.TYPE, "ula"),
                 s("Stuknij [[Przyznaj]], [[Nadaj]] albo [[Odbierz]].", Mock.TAP, "Przyznaj"),
             )),

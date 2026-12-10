@@ -24,6 +24,10 @@ import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
 import pl.ambif.ambify.shared.AccountPaths
 import pl.ambif.ambify.shared.AccountRules
+import pl.ambif.ambify.shared.GroupWord
+import pl.ambif.ambify.shared.GroupWordAsk
+import pl.ambif.ambify.shared.GroupWordChoice
+import pl.ambif.ambify.shared.GroupWords
 import pl.ambif.ambify.shared.PlatformAccount
 import pl.ambif.ambify.shared.HiddenPhoto
 import pl.ambif.ambify.shared.Action
@@ -81,7 +85,7 @@ class AccountService(
 
     /** A new account together with its first (free) community, in which it becomes the Owner. */
     fun setup(request: SetupRequest): Tokens {
-        val familyName = Validate.name(request.familyName, "Nazwa kręgu")
+        val familyName = Validate.name(request.familyName, "Nazwa grupy")
         val name = Validate.name(request.name, "Imię")
         val email = Validate.email(request.email)
         Validate.password(request.password)
@@ -235,7 +239,21 @@ class AccountService(
             permissions = permissions,
             transfers = transfers(session.userId),
             photo = user[Users.photoId]?.let { AccountPaths.photo(session.userId, it) },
+            groupWord = GroupWords.decode(user[Users.groupWord]),
+            groupWordAsk = user[Users.groupWordAsk]?.let { ask -> GroupWordAsk.entries.firstOrNull { it.name == ask } },
         )
+    }
+
+    /** 0.8.2 (B-023, board 13): saves my word for a community and/or stops the question. */
+    fun setGroupWord(session: UserSession, choice: GroupWordChoice): Me {
+        choice.word?.let { if (!GroupWords.valid(it)) throw ApiException(HttpStatusCode.BadRequest, "invalid_group_word", "Nazwa grupy jest nieprawidłowa.") }
+        transaction(database) {
+            Users.update({ Users.id eq session.userId }) {
+                choice.word?.let { word -> it[groupWord] = GroupWords.encode(word) }
+                if (choice.done || choice.word != null) it[groupWordAsk] = null
+            }
+        }
+        return me(session)
     }
 
     fun communities(userId: String): List<CommunitySummary> = transaction(database) {
@@ -287,7 +305,7 @@ class AccountService(
 
     /** Only the Owner renames the community. */
     fun renameCommunity(session: UserSession, name: String) {
-        val communityName = Validate.name(name, "Nazwa kręgu")
+        val communityName = Validate.name(name, "Nazwa grupy")
         transaction(database) {
             val membership = requireAction(session, Action.RENAME_COMMUNITY)
             Organizations.update({ Organizations.id eq membership.organizationId }) { it[Organizations.name] = communityName }
@@ -403,11 +421,11 @@ class AccountService(
             val others = Memberships.selectAll()
                 .where { (Memberships.organizationId eq membership.organizationId) and (Memberships.userId neq session.userId) }.count()
             if (others > 0) {
-                throw ApiException(HttpStatusCode.Conflict, "not_alone", "W kręgu są jeszcze inne osoby — najpierw przekaż go komuś.")
+                throw ApiException(HttpStatusCode.Conflict, "not_alone", "W grupie są jeszcze inne osoby — najpierw przekaż ją komuś.")
             }
             val name = Organizations.selectAll().where { Organizations.id eq membership.organizationId }.single()[Organizations.name]
             if (request.name.trim() != name.trim()) {
-                throw ApiException(HttpStatusCode.BadRequest, "name", "Wpisz dokładnie nazwę kręgu.")
+                throw ApiException(HttpStatusCode.BadRequest, "name", "Wpisz dokładnie nazwę grupy.")
             }
             Invitations.deleteWhere { Invitations.organizationId eq membership.organizationId }
             Memberships.deleteWhere { Memberships.organizationId eq membership.organizationId }
@@ -425,7 +443,7 @@ class AccountService(
             if (membership.role.owner) {
                 throw ApiException(
                     HttpStatusCode.Conflict, "owner_cannot_leave",
-                    "Owner nie może opuścić kręgu — najpierw przekaż go komuś.",
+                    "Owner nie może opuścić grupy — najpierw przekaż ją komuś.",
                 )
             }
             removeMembership(session.userId, membership.organizationId)
@@ -437,7 +455,7 @@ class AccountService(
      * a payment (not available yet), a founding credit from the Platform Admin, or being the Platform Admin.
      */
     fun createCommunity(session: UserSession, name: String): CommunitySummary {
-        val communityName = Validate.name(name, "Nazwa kręgu")
+        val communityName = Validate.name(name, "Nazwa grupy")
         return transaction(database) {
             val user = user(session.userId)
             val owned = Memberships.join(CommunityRoles, JoinType.INNER, Memberships.role, CommunityRoles.id).selectAll()
@@ -451,7 +469,7 @@ class AccountService(
                 }
                 else -> throw ApiException(
                     HttpStatusCode.PaymentRequired, "payment_required",
-                    "Jesteś już Ownerem darmowego kręgu. Kolejny wymaga jednorazowej opłaty (wkrótce dostępne).",
+                    "Jesteś już Ownerem darmowej grupy. Kolejny wymaga jednorazowej opłaty (wkrótce dostępne).",
                 )
             }
             val organizationId = insertCommunity(session.userId, communityName, paid)
@@ -464,7 +482,7 @@ class AccountService(
         val invitation = validInvitation(code.trim().uppercase())
         val organizationId = invitation[Invitations.organizationId]
         if (Memberships.selectAll().where { (Memberships.userId eq session.userId) and (Memberships.organizationId eq organizationId) }.count() > 0) {
-            throw ApiException(HttpStatusCode.Conflict, "already_member", "Już należysz do tego kręgu.")
+            throw ApiException(HttpStatusCode.Conflict, "already_member", "Już należysz do tej grupy.")
         }
         acceptInvitation(invitation, session.userId)
         CommunitySummary(organizationId, communityName(organizationId), lowestRole(organizationId))
@@ -538,7 +556,7 @@ class AccountService(
             if (circles > 1 || platformAdmin) {
                 throw ApiException(
                     HttpStatusCode.Conflict, "other_circles",
-                    "Ta osoba należy też do innych kręgów. Nowe hasło może ustawić tylko ona albo zespół AMBiFy.",
+                    "Ta osoba należy też do innych grup. Nowe hasło może ustawić tylko ona albo zespół AMBiFy.",
                 )
             }
         }
@@ -632,7 +650,7 @@ class AccountService(
         val manager = requireAction(session, Action.SWITCH_MODULES)
         val organizationId = manager.organizationId
         if (module !in Entitlements.owned(grantsFor(organizationId, session.userId))) {
-            throw ApiException(HttpStatusCode.Forbidden, "not_owned", "Ten krąg nie ma modułu ${module.label}.")
+            throw ApiException(HttpStatusCode.Forbidden, "not_owned", "Ta grupa nie ma modułu ${module.label}.")
         }
         if (enabled) {
             DisabledModules.deleteWhere { (DisabledModules.organizationId eq organizationId) and (DisabledModules.module eq module.name) }
@@ -649,7 +667,7 @@ class AccountService(
     fun requireModule(session: UserSession, module: ModuleId) {
         transaction(database) {
             if (module !in communityModules(membership(session).organizationId, session.userId).enabled) {
-                throw ApiException(HttpStatusCode.Forbidden, "module_off", "Moduł ${module.label} nie jest włączony w tym kręgu.")
+                throw ApiException(HttpStatusCode.Forbidden, "module_off", "Moduł ${module.label} nie jest włączony w tej grupie.")
             }
         }
     }
@@ -1171,7 +1189,7 @@ class AccountService(
 
     /** The caller in the current community; fails for someone without a community. Must run in a transaction. */
     internal fun membership(session: UserSession): Membership = membershipOrNull(session)
-        ?: throw ApiException(HttpStatusCode.Conflict, "no_community", "Najpierw załóż krąg albo dołącz do niego z kodem.")
+        ?: throw ApiException(HttpStatusCode.Conflict, "no_community", "Najpierw załóż grupę albo dołącz do niej z kodem.")
 
     /** How the caller's role may do [action] in their community. Must run in a transaction. */
     internal fun can(membership: Membership, action: Action): Mode =

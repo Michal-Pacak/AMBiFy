@@ -1,5 +1,6 @@
 package pl.ambif.ambify.features.lists
 
+import pl.ambif.ambify.core.words.G
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -237,7 +238,7 @@ internal data class ListsUi(
     fun name(id: String?): String = when (id) {
         null -> ""
         me.id -> "Ty"
-        else -> member(id)?.name ?: "ktoś spoza kręgu"
+        else -> member(id)?.name ?: "ktoś spoza ${G.gen}"
     }
     val reminders: Boolean get() = Feature.LISTS_REMINDERS in features
     val tasksForOthers: Mode get() = me.permissions[Action.LISTS_TASKS_OTHERS] ?: Mode.DENIED
@@ -285,7 +286,7 @@ internal data class ListsUi(
     fun people(list: ListInfo): List<Member> = members.filter { levelOf(list, it).atLeast(AccessLevel.SEE) }
     fun whoSees(list: ListInfo): String {
         val people = people(list)
-        return if (people.size == members.size && members.isNotEmpty()) "widzi cały krąg"
+        return if (people.size == members.size && members.isNotEmpty()) "widzi ${G.adj("cały", "całą", "całe")} ${G.acc}"
         else "widzi: " + people.joinToString(", ") { if (it.id == me.id) "Ty" else it.name }
     }
 }
@@ -526,7 +527,7 @@ private fun ListsOverview(ui: ListsUi, onOpen: (ListInfo) -> Unit, onDialog: (Li
         if (visible.isEmpty()) {
             FullScreenMessage(
                 MessageKind.INFO, "Nie ma jeszcze list",
-                if (ui.canCreate) "Załóż pierwszą: zakupy, zadania domowe albo terminy opłat." else "Gdy ktoś założy listę dla Ciebie albo dla całego kręgu, pojawi się tutaj.",
+                if (ui.canCreate) "Załóż pierwszą: zakupy, zadania domowe albo terminy opłat." else "Gdy ktoś założy listę dla Ciebie albo dla ${G.adj("całego", "całej", "całego")} ${G.gen}, pojawi się tutaj.",
                 icon = AppIcons.TaskBox,
             )
         }

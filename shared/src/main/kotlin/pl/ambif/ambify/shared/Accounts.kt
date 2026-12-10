@@ -17,6 +17,8 @@ object AccountPaths {
     const val PASSWORD = "/me/password"
     const val SESSIONS = "/me/sessions"
     const val MODULE_ORDER = "/me/module-order"
+    /** PUT [GroupWordChoice] → [Me] (0.8.2, B-023). */
+    const val GROUP_WORD = "/me/group-word"
     const val FAMILY = "/family"
     const val INVITATIONS = "/family/invitations"
     const val MEMBERS = "/family/members"
@@ -153,6 +155,10 @@ data class Me(
     val transfers: List<OwnerTransfer> = emptyList(),
     /** My profile photo's path (0.7.6), null without one. */
     val photo: String? = null,
+    /** 0.8.2 (B-023): my word for a community; null = [GroupWords.SPOLECZNOSC]. */
+    val groupWord: GroupWord? = null,
+    /** 0.8.2: which question to show me ([GroupWordAsk]), null = none. */
+    val groupWordAsk: GroupWordAsk? = null,
 )
 
 /** The Owner of [communityName] asks [toName] to become its Owner; [leave]: the Owner then leaves it. */

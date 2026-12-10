@@ -1,5 +1,6 @@
 package pl.ambif.ambify.features.home
 
+import pl.ambif.ambify.core.words.G
 import pl.ambif.ambify.ui.components.AppButton
 import pl.ambif.ambify.ui.components.ButtonRole
 import androidx.compose.foundation.background
@@ -123,7 +124,7 @@ internal fun WidgetPicker(
             }
         }
         Text(
-            "Widać tylko moduły włączone w kręgu.",
+            "Widać tylko moduły włączone w ${G.loc}.",
             fontSize = 12.sp,
             color = Luxury.TextMuted,
             textAlign = TextAlign.Center,
@@ -256,7 +257,7 @@ internal fun LessonsSettings(
         }
         LuxurySectionTitle("Czyje lekcje · można kilka")
         if (data == null) Text("Wczytywanie…", fontSize = 13.sp, color = Luxury.TextMuted)
-        else if (students.isEmpty()) Text("Nikt w kręgu nie ma jeszcze planu lekcji (dziennik podłącza się w module Plan lekcji).", fontSize = 13.sp, color = Luxury.TextMuted)
+        else if (students.isEmpty()) Text("Nikt w ${G.loc} nie ma jeszcze planu lekcji (dziennik podłącza się w module Plan lekcji).", fontSize = 13.sp, color = Luxury.TextMuted)
         students.forEach { student ->
             val on = student.id in people
             val shape = RoundedCornerShape(14.dp)
