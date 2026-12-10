@@ -629,7 +629,7 @@ internal fun ReminderDialog(
     val ownError = when {
         !own -> null
         ownMinutes == null || ownMinutes <= 0 -> "Wpisz, ile wcześniej."
-        ownMinutes > Reminder.MAX_MINUTES -> "Najwyżej 30 dni (4 tyg.) wcześniej."
+        ownMinutes > Reminder.MAX_MINUTES -> "Najwyżej 30 dni/4 tyg. wcześniej."
         else -> null
     }
     val chosen = if (own) ownMinutes?.toInt()?.takeIf { ownError == null } else minutes
