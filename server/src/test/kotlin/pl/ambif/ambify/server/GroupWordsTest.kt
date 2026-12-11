@@ -109,7 +109,7 @@ class GroupWordsTest {
     @Test
     fun ownWordIsSavedAndABrokenOneRefused() = app {
         val michal = client.michal()
-        val own = GroupWords.guess("zbiór ciołków")
+        val own = GroupWords.guess("zbiór znajomych")
         val saved: Me = json.decodeFromString(client.choose(michal, GroupWordChoice(own, done = false)).bodyAsText())
         assertEquals(own, saved.groupWord)
         assertEquals(HttpStatusCode.BadRequest, client.choose(michal, GroupWordChoice(own.copy(gen = " "))).status)
@@ -121,7 +121,7 @@ class GroupWordsTest {
     @Test
     fun guessesTheForms() {
         fun forms(word: String) = GroupWords.guess(word).let { listOf(it.gen, it.acc, it.ins, it.loc, it.nomPl, it.genPl, it.insPl, it.locPl) }
-        assertEquals(listOf("zbioru ciołków", "zbiór ciołków", "zbiorem ciołków", "zbiorze ciołków", "zbiory ciołków", "zbiorów ciołków", "zbiorami ciołków", "zbiorach ciołków"), forms("zbiór ciołków"))
+        assertEquals(listOf("zbioru znajomych", "zbiór znajomych", "zbiorem znajomych", "zbiorze znajomych", "zbiory znajomych", "zbiorów znajomych", "zbiorami znajomych", "zbiorach znajomych"), forms("zbiór znajomych"))
         assertEquals(listOf("paczki", "paczkę", "paczką", "paczce", "paczki", "paczek", "paczkami", "paczkach"), forms("Paczka"))
         assertEquals(listOf("bandy", "bandę", "bandą", "bandzie", "bandy", "band", "bandami", "bandach"), forms("banda"))
         assertEquals(listOf("gangu", "gang", "gangiem", "gangu", "gangi", "gangów", "gangami", "gangach"), forms("gang"))
@@ -130,15 +130,15 @@ class GroupWordsTest {
         assertEquals(listOf("kompanii", "kompanię", "kompanią", "kompanii", "kompanie", "kompanii", "kompaniami", "kompaniach"), forms("kompania"))
         assertEquals(GroupWords.EKIPA, GroupWords.guess("Ekipa"))
         assertEquals(GroupWords.KRAG, GroupWords.guess("krąg"))
-        assertEquals(WordGender.M, GroupWords.guess("zbiór ciołków").gender)
+        assertEquals(WordGender.M, GroupWords.guess("zbiór znajomych").gender)
         assertEquals(WordGender.N, GroupWords.guess("bractwo").gender)
-        assertEquals("zbiór Ciołków", GroupWords.guess("Zbiór Ciołków").nom, "only the first letter goes small")
+        assertEquals("zbiór Znajomych", GroupWords.guess("Zbiór Znajomych").nom, "only the first letter goes small")
     }
 
     @Test
     fun storedFormRoundTrips() {
         assertEquals("krag", GroupWords.encode(GroupWords.KRAG))
-        val own = GroupWords.guess("zbiór ciołków")
+        val own = GroupWords.guess("zbiór znajomych")
         assertEquals(own, GroupWords.decode(GroupWords.encode(own)))
         assertNull(GroupWords.decode(null))
     }

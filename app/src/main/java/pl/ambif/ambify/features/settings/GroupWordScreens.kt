@@ -221,7 +221,7 @@ private fun OwnField(value: String, error: String?, onChange: (String) -> Unit) 
             onValueChange = onChange,
             singleLine = true,
             isError = error != null,
-            placeholder = { Text("np. zbiór ciołków", color = Luxury.Quiet) },
+            placeholder = { Text("np. paczka znajomych", color = Luxury.Quiet) },
             modifier = Modifier.fillMaxWidth(),
             colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Luxury.GoldButton, unfocusedBorderColor = if (error != null) Luxury.Error else Luxury.GoldLink),
         )

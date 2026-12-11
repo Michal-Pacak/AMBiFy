@@ -298,7 +298,7 @@ zgłoszenia, kilka po przecinku). Słowa w linii „Stan”:
 - **Status:** w TEST 0.7.188 (10.12.2026) · plan: wydanie 0.8.2
 - **27.11.2026 (Michał):** na razie nierozwiązane — powrót do „społeczności” mu się nie podoba, ale „krąg” podoba mu się coraz mniej. Szuka nowej nazwy (prompt do innych AI przygotowany w czacie). Nie wchodzi do 0.8.0, dopóki nazwa nie jest wybrana.
 - **Decyzja (Michał, 27.11.2026):** każdy użytkownik sam wybiera, jak nazywa grupę u siebie (ustawienie aplikacji, nie grupy):
-  > JA myslalem raczej w kontekscie decyzji usera na poziomie aplikacji. My miedzy soba to nazywamy kręgiem, filip ma ekipe, żona rodzinę a bartek zbiór ciołków
+  > JA myslalem raczej w kontekscie decyzji usera na poziomie aplikacji. My miedzy soba to nazywamy kręgiem, filip ma ekipe, żona rodzinę a bartek [własne słowo]
   - pytanie przy pierwszym logowaniu (można pominąć) + zmiana w Ustawienia → Aplikacja → „Nazwa grupy”;
   - lista predefiniowana: Rodzina, Ekipa, Grono (decyzja 27.11) + „Własne…” od razu (odmiana zgadywana jak jednostki w 0.7.2, podgląd zdań, ręczna poprawka; w wielowyrazowej odmienia się pierwsze słowo);
   - domyślnie (pominięte pytanie): „Społeczność”;

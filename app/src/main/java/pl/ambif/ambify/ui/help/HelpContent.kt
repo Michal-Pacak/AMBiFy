@@ -455,7 +455,7 @@ object Help {
                 s("Stuknij kafelek, np. „Klasa”, sprawdź zdania pod spodem i stuknij [[Zapisz]].", Mock.TAP, "Zapisz"),
             ), intro = "Słowo, którym AMBiFy nazywa tę grupę — tylko u Ciebie. Każda grupa może mieć inne; pod nazwą grupy widać, jakie."),
             HelpTopic("Własne słowo", listOf(
-                s("W wyborze słowa stuknij „Własne…” i wpisz słowo, np. „zbiór ciołków”.", Mock.TYPE, "zbiór ciołków"),
+                s("W wyborze słowa stuknij „Własne…” i wpisz słowo, np. „paczka znajomych”.", Mock.TYPE, "paczka znajomych"),
                 s("Wybierz rodzaj: „Twój”, „Twoja” albo „Twoje”.", Mock.TAP, "Twój"),
                 s("Jeśli odmiana jest zła, stuknij „Popraw odmianę”, popraw formę i stuknij [[Gotowe]].", Mock.TAP, "Gotowe"),
                 s("Stuknij [[Zapisz]].", Mock.TAP, "Zapisz"),
