@@ -576,3 +576,13 @@ zgłoszenia, kilka po przecinku). Słowa w linii „Stan”:
   - zgłoszenie: po [Wyślij] — do decyzji Michała: (A) dymek „Dzięki! Zgłoszenie trafiło do zespołu AMBiFy” i od razu powrót na ekran, z którego zgłaszano (zdjęcie ze stosu wszystkich kopii formularza), albo (B) krótki ekran podsumowania (co wysłano, numer B-…, [Wróć]) i powrót na ekran oryginalny;
   - cała aplikacja: jedno wspólne przejście „otwórz ekran” z `launchSingleTop` i blokadą ponownego stuknięcia na czas przejścia (ok. 0,5 s), użyte we wszystkich miejscach zamiast gołego `navigate`; przyciski wysyłające (Zapisz, Wyślij, Dołącz…) już blokują drugie stuknięcie — przejrzeć, czy wszystkie;
   - test na S10+: seria szybkich stuknięć w każde przejście → zawsze jeden ekran, jedno [Cofnij] wraca.
+
+## B-053 · Kalendarz → zajęcia z Planu lekcji: [Cofnij] wraca do Planu lekcji, nie do Kalendarza
+- **Stan:** przyjęty
+- **Zgłoszenie (oryginał):** Michał w czacie, 11.12.2026:
+  > kolejny bład - jesli wejde w wydarzenie z kalendarza, które jest brane z plkanu lekcji to po kliknieciu cofnij nie wracam do kalendarza a do planu lekcji
+- **Zgłoszony:** 11.12.2026 (PROD 0.8.1 / TEST 0.7.188)
+- **Status:** przyjęty · plan: do ustalenia (propozycja: razem z B-052, bo to ten sam obszar — nawigacja)
+- **Co się dzieje:** w Kalendarzu stuknięcie w zajęcia dodatkowe (wydarzenie z Planu lekcji) otwiera ich formularz, ale [Cofnij] prowadzi na ekran główny Planu lekcji zamiast z powrotem do Kalendarza.
+- **Przyczyna:** naprawa B-043 (0.8.1) w `AppNavHost.kt` (`onOpenActivity`) przełącza cały moduł na Plan lekcji (`navigateToBottomDestination(Timetable)`) i dopiero tam otwiera formularz przez `TimetableNavigation.open`. Formularz jest podekranem Planu lekcji, więc [Cofnij] zamyka go do ekranu Planu lekcji, a Kalendarza nie ma już na stosie (przełączenie modułu go zastąpiło). Pasek modułów pokazuje przy tym Plan lekcji jako bieżący.
+- **Proponowana naprawa:** formularz zajęć dodatkowych jako osobny ekran (trasa z id zajęć) otwierany NAD Kalendarzem, bez przełączania modułu — [Cofnij] i [Zapisz]/[Anuluj] wracają do Kalendarza w tym samym miejscu (dzień/tydzień), pasek modułów zostaje na Kalendarzu. Z Planu lekcji ten sam ekran otwiera się jak dziś. Przejrzeć przy tym inne skoki między modułami (np. „Czeka na Ciebie” → Kalendarz/Listy) pod kątem tego, dokąd prowadzi [Cofnij] — zgodnie z B-052 i zasadą „pasek modułów nadrzędny”.
