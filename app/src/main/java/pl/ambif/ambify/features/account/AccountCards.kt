@@ -90,7 +90,7 @@ internal sealed interface AccountDialog {
         val info: String?,
         val action: String,
         val code: Boolean,
-        /** Under the field, before [info] (board 13b, screen 2: "Jak ją nazywasz?"). */
+        /** Under the field, before [info] (board 13b, screen 2: "Typ grupy"). */
         val below: (@Composable () -> Unit)? = null,
         val onSave: suspend (String) -> Unit,
     ) : AccountDialog

@@ -18,8 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -108,59 +106,72 @@ fun GroupWordSheet(communityName: String?, initial: GroupWord, onDismiss: () -> 
         }
     }
 
+    // B-015 (board 8 of Standardy): the buttons stay pinned right above the keyboard, the rest scrolls above them —
+    // also in "Popraw odmianę" (Michał 12.12: the keyboard covered the buttons and the forms).
+    val forms = remember(fixing, draft.typed) { draft.word?.let { FormsState(draft.typed, it) } }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = Luxury.Surface,
         contentColor = Luxury.Text,
     ) {
-        Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().padding(start = 18.dp, end = 18.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            val editing = draft.word
-            if (fixing && editing != null) {
-                FormsEditor(draft.typed, editing, onCancel = { fixing = false }, onDone = { fixed -> draft = draft.copy(word = fixed); fixing = false })
-                return@Column
-            }
-            RichText(
-                if (communityName == null) "Jak nazywasz nową grupę?" else "Jak nazywasz grupę **$communityName**?",
-                fontSize = 19.sp, color = Luxury.Text,
-            )
-            Text("Tylko u Ciebie i tylko dla tej grupy. W innych grupach możesz mieć inne słowo.", fontSize = 13.sp, lineHeight = 18.sp, color = Luxury.TextMuted)
-            Tiles(picked) { key ->
-                picked = key
-                fieldError = null
-            }
-            if (picked == OWN) {
-                OwnField(draft.typed, fieldError) { typed ->
-                    val clean = typed.take(GroupWords.MAX_LENGTH)
-                    draft = OwnDraft(clean, clean.takeIf { it.isNotBlank() }?.let(GroupWords::guess))
+        Column(Modifier.fillMaxWidth().imePadding()) {
+            Column(
+                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (fixing && forms != null) {
+                    FormsEditor(forms)
+                    return@Column
+                }
+                RichText(
+                    if (communityName == null) "Typ nowej grupy" else "Typ grupy **$communityName**",
+                    fontSize = 19.sp, color = Luxury.Text,
+                )
+                Text("Kafelki to podpowiedzi — możesz wpisać cokolwiek („Własne…”). Typ widzisz tylko Ty i tylko w tej grupie.", fontSize = 13.sp, lineHeight = 18.sp, color = Luxury.TextMuted)
+                Tiles(picked) { key ->
+                    picked = key
                     fieldError = null
                 }
-            }
-            chosen?.let { word ->
-                Preview(word, card = picked == OWN)
                 if (picked == OWN) {
-                    LuxurySectionTitle("Rodzaj")
-                    GenderChips(word.gender) { gender -> draft = draft.copy(word = word.copy(gender = gender)) }
-                    Text(
-                        "Popraw odmianę  ›",
-                        color = Luxury.GoldText, fontSize = 15.sp,
-                        modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { fixing = true }.heightIn(min = 44.dp).padding(horizontal = 4.dp, vertical = 12.dp),
-                    )
+                    OwnField(draft.typed, fieldError) { typed ->
+                        val clean = typed.take(GroupWords.MAX_LENGTH)
+                        draft = OwnDraft(clean, clean.takeIf { it.isNotBlank() }?.let(GroupWords::guess))
+                        fieldError = null
+                    }
+                }
+                chosen?.let { word ->
+                    Preview(word, card = picked == OWN)
+                    if (picked == OWN) {
+                        LuxurySectionTitle("Rodzaj")
+                        GenderChips(word.gender) { gender -> draft = draft.copy(word = word.copy(gender = gender)) }
+                        Text(
+                            "Popraw odmianę  ›",
+                            color = Luxury.GoldText, fontSize = 15.sp,
+                            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { fixing = true }.heightIn(min = 44.dp).padding(horizontal = 4.dp, vertical = 12.dp),
+                        )
+                    }
                 }
             }
-            error?.let { FieldError(it) }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                AppButton("Anuluj", ButtonRole.NORMAL, Modifier.weight(1f), enabled = !busy, onClick = onDismiss)
-                AppButton("Zapisz", ButtonRole.MAIN, Modifier.weight(1f), busy = busy) { save() }
+            Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (!fixing) error?.let { FieldError(it) }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (fixing && forms != null) {
+                        AppButton("Anuluj", ButtonRole.NORMAL, Modifier.weight(1f)) { fixing = false }
+                        AppButton("Gotowe", ButtonRole.MAIN, Modifier.weight(1f)) {
+                            forms.done()?.let { fixed -> draft = draft.copy(word = fixed); fixing = false }
+                        }
+                    } else {
+                        AppButton("Anuluj", ButtonRole.NORMAL, Modifier.weight(1f), enabled = !busy, onClick = onDismiss)
+                        AppButton("Zapisz", ButtonRole.MAIN, Modifier.weight(1f), busy = busy) { save() }
+                    }
+                }
             }
         }
     }
 }
 
-/** Board 13b, screens 2 and 4: "Jak ją nazywasz? *grupa* [✎ Zmień]". */
+/** Board 13b, screens 2 and 4: "Typ grupy: *grupa* [✎ Zmień]". */
 @Composable
 fun GroupWordRow(word: GroupWord, onChange: () -> Unit) {
     FlowRow(
@@ -168,18 +179,24 @@ fun GroupWordRow(word: GroupWord, onChange: () -> Unit) {
         verticalArrangement = Arrangement.Center,
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Jak ją nazywasz?", fontSize = 15.sp, color = Luxury.Text)
+        Text("Typ grupy:", fontSize = 15.sp, color = Luxury.Text)
         RichText("**${word.nom}**", fontSize = 15.sp)
-        Box(
-            Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(22.dp)).clickable(onClickLabel = "Zmień słowo", onClick = onChange),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                "✎ Zmień",
-                fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Luxury.GoldText,
-                modifier = Modifier.border(1.5.dp, Luxury.GoldButton, RoundedCornerShape(16.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
-            )
-        }
+        ChangeChip(onChange)
+    }
+}
+
+/** [✎ Zmień] next to the type (board 13b, screens 2, 4 and 7). */
+@Composable
+private fun ChangeChip(onChange: () -> Unit) {
+    Box(
+        Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(22.dp)).clickable(onClickLabel = "Zmień typ grupy", onClick = onChange),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            "✎ Zmień",
+            fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Luxury.GoldText,
+            modifier = Modifier.border(1.5.dp, Luxury.GoldButton, RoundedCornerShape(16.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
+        )
     }
 }
 
@@ -269,20 +286,35 @@ private fun GenderChips(gender: WordGender, onPick: (WordGender) -> Unit) {
     }
 }
 
-/** Board 13, screen 3: every form with a helping question; a changed one has a gold frame. */
+/** The forms being fixed (board 13, screen 3); [done] gives the word, or marks the first empty form. */
+private class FormsState(typed: String, val start: GroupWord) {
+    val guessed: List<String> = GroupWords.guess(typed).copy(gender = start.gender).let { g ->
+        listOf(g.gen, g.acc, g.ins, g.loc, g.nomPl, g.genPl, g.insPl, g.locPl)
+    }
+    var forms by mutableStateOf(listOf(start.gen, start.acc, start.ins, start.loc, start.nomPl, start.genPl, start.insPl, start.locPl))
+    var missing by mutableStateOf<Int?>(null)
+
+    fun done(): GroupWord? {
+        val empty = forms.indexOfFirst { it.isBlank() }
+        if (empty >= 0) {
+            missing = empty
+            return null
+        }
+        val f = forms.map { it.trim() }
+        return start.copy(gen = f[0], acc = f[1], ins = f[2], loc = f[3], nomPl = f[4], genPl = f[5], insPl = f[6], locPl = f[7])
+    }
+}
+
+/** Board 13, screen 3: every form with a helping question; a changed one has a gold frame. The buttons are the panel's. */
 @Composable
-private fun FormsEditor(typed: String, start: GroupWord, onCancel: () -> Unit, onDone: (GroupWord) -> Unit) {
-    val guessed = remember(typed) { GroupWords.guess(typed).copy(gender = start.gender) }
-    var forms by remember { mutableStateOf(listOf(start.gen, start.acc, start.ins, start.loc, start.nomPl, start.genPl, start.insPl, start.locPl)) }
-    var missing by remember { mutableStateOf<Int?>(null) }
-    val guessedForms = listOf(guessed.gen, guessed.acc, guessed.ins, guessed.loc, guessed.nomPl, guessed.genPl, guessed.insPl, guessed.locPl)
+private fun FormsEditor(state: FormsState) {
     val questions = listOf(
         "nie ma…" to "kogo? czego?", "widzę…" to "kogo? co?", "zarządzam…" to "kim? czym?", "mówię o…" to "kim? czym?",
         "to są…" to "kto? co?", "nie ma…" to "kogo? czego?", "z…" to "kim? czym?", "w…" to "kim? czym?",
     )
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Odmiana: ${start.nom}", fontSize = 19.sp, color = Luxury.Text)
-        forms.forEachIndexed { i, form ->
+        Text("Odmiana: ${state.start.nom}", fontSize = 19.sp, color = Luxury.Text)
+        state.forms.forEachIndexed { i, form ->
             if (i == 0) LuxurySectionTitle("Jedna")
             if (i == 4) LuxurySectionTitle("Kilka")
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -291,95 +323,76 @@ private fun FormsEditor(typed: String, start: GroupWord, onCancel: () -> Unit, o
                     Text(questions[i].second, fontSize = 11.sp, color = Luxury.Quiet)
                 }
                 Column(Modifier.weight(1f)) {
-                    val changed = form != guessedForms[i]
+                    val changed = form != state.guessed[i]
                     OutlinedTextField(
                         value = form,
-                        onValueChange = { v -> forms = forms.toMutableList().also { it[i] = v.take(GroupWords.MAX_LENGTH + 10) }; missing = null },
+                        onValueChange = { v -> state.forms = state.forms.toMutableList().also { it[i] = v.take(GroupWords.MAX_LENGTH + 10) }; state.missing = null },
                         singleLine = true,
-                        isError = missing == i,
+                        isError = state.missing == i,
                         modifier = Modifier.fillMaxWidth(),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = Luxury.GoldButton,
                             unfocusedBorderColor = if (changed) Luxury.GoldButton else Luxury.Outline,
                         ),
                     )
-                    if (missing == i) FieldError("Wpisz tę formę.")
+                    if (state.missing == i) FieldError("Wpisz tę formę.")
                 }
             }
         }
         Text(
             "Przywróć zgadniętą odmianę",
             color = Luxury.GoldText, fontSize = 14.sp,
-            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { forms = guessedForms; missing = null }.heightIn(min = 44.dp).padding(horizontal = 4.dp, vertical = 12.dp),
+            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { state.forms = state.guessed; state.missing = null }.heightIn(min = 44.dp).padding(horizontal = 4.dp, vertical = 12.dp),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            AppButton("Anuluj", ButtonRole.NORMAL, Modifier.weight(1f), onClick = onCancel)
-            AppButton("Gotowe", ButtonRole.MAIN, Modifier.weight(1f)) {
-                val empty = forms.indexOfFirst { it.isBlank() }
-                if (empty >= 0) {
-                    missing = empty
-                    return@AppButton
-                }
-                val f = forms.map { it.trim() }
-                onDone(start.copy(gen = f[0], acc = f[1], ins = f[2], loc = f[3], nomPl = f[4], genPl = f[5], insPl = f[6], locPl = f[7]))
-            }
-        }
     }
 }
 
 /**
- * Board 13b, screen 7 (dialogue 1b, D2): accounts from before 0.8.2, about the current community, on every cold
- * start until a word is set or „Nie pytaj więcej” is ticked. [Tak, zmień] opens the panel; [onClose]: done for this run.
+ * Board 13b, screen 7 (dialogue 1b, changed 12.12): for accounts from before 0.8.2 — information, not a question, shown
+ * once: the current community's type with [✎ Zmień] beside it, and where to change it later. Any close ([Rozumiem],
+ * a tap outside, a saved type) ends it for good; [✎ Zmień] → the panel, [Anuluj] there comes back here.
  */
 @Composable
 fun GroupWordLegacyHost(community: CommunitySummary, onClose: () -> Unit) {
     val session = LocalAppSession.current
     val scope = rememberCoroutineScope()
-    var quiet by remember { mutableStateOf(false) }
     var choosing by remember { mutableStateOf(false) }
-    fun quietly() {
-        if (quiet) scope.launch { runCatching { session.setGroupWord(GroupWordChoice(word = null, done = true, communityId = community.id)) } }
+    fun done() {
+        scope.launch { runCatching { session.setGroupWord(GroupWordChoice(word = null, done = true, communityId = community.id)) } }
+        onClose()
     }
     if (choosing) {
-        GroupWordSheet(community.name, community.groupWord ?: GroupWords.GRUPA, onDismiss = onClose) { word ->
+        GroupWordSheet(community.name, community.groupWord ?: GroupWords.GRUPA, onDismiss = { choosing = false }) { word ->
+            // A saved type ends the information too (the server stops it).
             session.setGroupWord(GroupWordChoice(word = word, done = true, communityId = community.id))
+            onClose()
         }
         return
     }
     val w = G.of(community.groupWord)
     LuxuryAlertDialog(
-        onDismissRequest = onClose,
-        title = { Text("Nowość: własna nazwa grupy") },
+        onDismissRequest = ::done,
+        title = { Text("Nowość: typ grupy") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Od dzisiaj możesz sam ustalić, jak nazywa się zbiór ludzi, z którymi dzielisz aplikację.")
-                RichText("Czy chcesz zamienić ${w.adj("obecny", "obecną", "obecne")} **${w.Nom}** w grupie „${community.name}” na coś innego?")
+                Text("Od dzisiaj sam decydujesz, jak nazywasz ludzi, z którymi dzielisz aplikację.")
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("W „${community.name}” typ grupy to dziś")
+                    androidx.compose.foundation.layout.FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RichText("**${w.Nom}**")
+                        ChangeChip { choosing = true }
+                    }
+                }
                 RichText(
-                    "Każda grupa może mieć u Ciebie inne słowo. W każdej chwili zmienisz je w **Grupy** → ⋮ → „Jak ją nazywam”.",
+                    "Każda grupa może mieć u Ciebie inny typ. Zmienisz go w każdej chwili: **Grupy** → ⋮ → „Typ grupy”.",
                     fontSize = 13.sp, lineHeight = 18.sp, color = Luxury.TextMuted,
                 )
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable { quiet = !quiet },
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Checkbox(checked = quiet, onCheckedChange = { quiet = it }, colors = CheckboxDefaults.colors(checkedColor = Luxury.GoldButton, checkmarkColor = Luxury.OnGold))
-                    Text("Nie pytaj więcej", fontSize = 14.sp)
-                }
             }
         },
-        dismissButton = {
-            AppButton("Nie, zostaw", ButtonRole.NORMAL) {
-                quietly()
-                onClose()
-            }
-        },
-        confirmButton = {
-            AppButton("Tak, zmień", ButtonRole.MAIN) {
-                quietly()
-                choosing = true
-            }
-        },
+        confirmButton = { AppButton("Rozumiem", ButtonRole.MAIN, Modifier.fillMaxWidth(), onClick = ::done) },
     )
 }
 
@@ -426,7 +439,7 @@ fun GroupWelcomeDialog(community: CommunitySummary, onClose: () -> Unit) {
                 }
                 Text("Wspólny kalendarz, listy i plan dnia — każdy widzi to samo.")
                 GroupWordRow(word) { choosing = true }
-                RichText("Zmienisz to też później: **Grupy** → ⋮ → „Jak ją nazywam”.", fontSize = 13.sp, lineHeight = 18.sp, color = Luxury.TextMuted)
+                RichText("Zmienisz go też później: **Grupy** → ⋮ → „Typ grupy”.", fontSize = 13.sp, lineHeight = 18.sp, color = Luxury.TextMuted)
             }
         },
         confirmButton = { AppButton("Zaczynamy", ButtonRole.MAIN, Modifier.fillMaxWidth(), onClick = onClose) },

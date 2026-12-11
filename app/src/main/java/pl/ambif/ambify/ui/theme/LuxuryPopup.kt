@@ -149,7 +149,9 @@ fun LuxuryPopup(
                 )
             }
             if (footer != null || pinned.isNotEmpty()) {
-                LuxuryDivider()
+                // The line only when the middle scrolls (more than fits); in a short window it looked like the text was
+                // cut by another field (Michał 12.12).
+                if (scroll.maxValue > 0) LuxuryDivider()
                 // Below the line: a small arrow while there is more above the buttons; gone at the very bottom (Michał, 25.11).
                 MoreBelow(scroll.canScrollForward)
                 Column(

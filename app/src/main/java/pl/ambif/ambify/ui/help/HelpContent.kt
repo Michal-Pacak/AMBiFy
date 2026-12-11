@@ -49,10 +49,10 @@ object Help {
                 s("Wpisz nazwę, np. „Pacakowie”.", Mock.TYPE, "Pacakowie"),
                 s("Stuknij złoty [[Załóż grupę]] — zostaniesz jej Ownerem.", Mock.TAP, "Załóż grupę"),
             )),
-            HelpTopic("Jak ją nazywasz", listOf(
-                s("Przed założeniem stuknij [[✎ Zmień]] przy „Jak ją nazywasz?”.", Mock.TAP, "✎ Zmień"),
-                s("Wybierz słowo, np. „Rodzina”, albo „Własne…” i stuknij [[Zapisz]].", Mock.TAP, "Zapisz"),
-            ), intro = "Domyślnie „grupa”. Słowo jest tylko Twoje i tylko dla tej grupy — zmienisz je też później."),
+            HelpTopic("Typ grupy", listOf(
+                s("Przed założeniem stuknij [[✎ Zmień]] przy „Typ grupy”.", Mock.TAP, "✎ Zmień"),
+                s("Wybierz typ, np. „Rodzina”, albo wpisz własny („Własne…”) i stuknij [[Zapisz]].", Mock.TAP, "Zapisz"),
+            ), intro = "Domyślnie „grupa”. Typ widzisz tylko Ty i tylko w tej grupie — zmienisz go też później."),
             HelpTopic("Dołączanie z kodem", listOf(
                 s("Stuknij kartę ##Mam kod zaproszenia##.", Mock.TAP, "Mam kod"),
                 s("Wpisz kod od Ownera albo Admina.", Mock.TYPE, "AB12CD"),
@@ -447,15 +447,15 @@ object Help {
     )
 
     val CIRCLES get() = HelpScreen(
-        "Grupy", "Grupy, do których należysz: rodzina, klasa, drużyna. W każdej masz swoją rolę i możesz ją nazywać po swojemu.",
+        "Grupy", "Grupy, do których należysz: rodzina, klasa, drużyna. W każdej masz swoją rolę i swój typ grupy.",
         listOf(
             HelpTopic("Ustawienia grupy", listOf(s("Stuknij ⋮ przy grupie.", Mock.TAP, "⋮"), s("Wybierz: członkowie, zaproszenia, moduły, uprawnienia, wygląd.", Mock.MENU))),
-            HelpTopic("Jak ją nazywam", listOf(
-                s("Stuknij ⋮ przy grupie → „Jak ją nazywam” (w części ##TYLKO U MNIE##).", Mock.MENU),
+            HelpTopic("Typ grupy", listOf(
+                s("Stuknij ⋮ przy grupie → „Typ grupy” (w części ##TYLKO U MNIE##).", Mock.MENU),
                 s("Stuknij kafelek, np. „Klasa”, sprawdź zdania pod spodem i stuknij [[Zapisz]].", Mock.TAP, "Zapisz"),
-            ), intro = "Słowo, którym AMBiFy nazywa tę grupę — tylko u Ciebie. Każda grupa może mieć inne; pod nazwą grupy widać, jakie."),
-            HelpTopic("Własne słowo", listOf(
-                s("W wyborze słowa stuknij „Własne…” i wpisz słowo, np. „paczka znajomych”.", Mock.TYPE, "paczka znajomych"),
+            ), intro = "Słowo, którym AMBiFy nazywa tę grupę — kafelki to tylko podpowiedzi. Typ widzisz tylko Ty; każda grupa może mieć inny, pod nazwą grupy widać, jaki."),
+            HelpTopic("Własny typ", listOf(
+                s("W wyborze typu stuknij „Własne…” i wpisz słowo, np. „paczka znajomych”.", Mock.TYPE, "paczka znajomych"),
                 s("Wybierz rodzaj: „Twój”, „Twoja” albo „Twoje”.", Mock.TAP, "Twój"),
                 s("Jeśli odmiana jest zła, stuknij „Popraw odmianę”, popraw formę i stuknij [[Gotowe]].", Mock.TAP, "Gotowe"),
                 s("Stuknij [[Zapisz]].", Mock.TAP, "Zapisz"),

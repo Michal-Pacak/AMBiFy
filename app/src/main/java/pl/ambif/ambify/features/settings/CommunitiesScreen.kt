@@ -85,7 +85,7 @@ fun CommunitiesScreen(onBack: () -> Unit, onOpen: (communityId: String, Communit
     // Board 16: the Owner hands the community over (true: and leaves it).
     var handOver by remember { mutableStateOf<Pair<CommunitySummary, Boolean>?>(null) }
     var avatarFor by remember { mutableStateOf<String?>(null) }
-    // Board 13b: the panel "Jak ją nazywam" for one community, and the word picked for a new one (screen 2).
+    // Board 13b: the panel "Typ grupy" for one community, and the word picked for a new one (screen 2).
     var wordFor by remember { mutableStateOf<String?>(null) }
     var newWord by remember { mutableStateOf(pl.ambif.ambify.shared.GroupWords.GRUPA) }
     var newWordOpen by remember { mutableStateOf(false) }
@@ -144,7 +144,7 @@ fun CommunitiesScreen(onBack: () -> Unit, onOpen: (communityId: String, Communit
                         below = {
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 GroupWordRow(newWord) { newWordOpen = true }
-                                Text("Słowo widzisz tylko Ty — inni w tej grupie wybierają swoje.", fontSize = 13.sp, lineHeight = 18.sp, color = Luxury.TextMuted)
+                                Text("Typ widzisz tylko Ty — inni w tej grupie wybierają swój, np. Ty „rodzina”, dziecko „ekipa”.", fontSize = 13.sp, lineHeight = 18.sp, color = Luxury.TextMuted)
                             }
                         },
                     ) { name ->
@@ -162,7 +162,7 @@ fun CommunitiesScreen(onBack: () -> Unit, onOpen: (communityId: String, Communit
                         code = true,
                     ) { code ->
                         session.joinCommunity(code)
-                        // D7: the welcome with "Jak ją nazywasz?" after every joining.
+                        // D7: the welcome with "Typ grupy" after every joining.
                         GroupWelcome.communityId = (session.state.value as? SessionState.SignedIn)?.me?.communityId
                         dialog = null
                     }
@@ -230,7 +230,7 @@ fun CommunitiesScreen(onBack: () -> Unit, onOpen: (communityId: String, Communit
         val community = me.communities.firstOrNull { it.id == id }
         if (community != null) GroupWordSheet(community.name, community.groupWord ?: pl.ambif.ambify.shared.GroupWords.GRUPA, onDismiss = { wordFor = null }) { word ->
             session.setGroupWord(pl.ambif.ambify.shared.GroupWordChoice(word = word, done = false, communityId = community.id))
-            notice = "Zapisano: ${community.name} to u Ciebie ${word.nom}."
+            notice = "Zapisano typ grupy ${community.name}: ${word.nom}."
         }
     }
     if (newWordOpen) GroupWordSheet(null, newWord, onDismiss = { newWordOpen = false }) { word -> newWord = word }
@@ -330,7 +330,7 @@ private fun CommunityPopup(
 
             LuxurySectionTitle("Tylko u mnie", modifier = Modifier.padding(top = 14.dp, bottom = 2.dp))
             // Board 13b, screen 5: not "Nazwa i awatar" (the real name, for everyone) — my own word for it.
-            PopupAction("Jak ją nazywam", detail = "„${G.nom}” — widzisz to słowo tylko Ty", onClick = onWord)
+            PopupAction("Typ grupy", detail = "„${G.nom}” — widzisz go tylko Ty", onClick = onWord)
             LuxuryDivider()
             PopupAction("Kalendarz Google", detail = "który Twój kalendarz łączyć z ${G.adj("tym", "tą", "tym")} ${G.ins}", trailing = "wkrótce", onClick = onGoogle)
             if (community.id != me.communityId) {

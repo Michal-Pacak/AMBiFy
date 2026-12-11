@@ -153,7 +153,7 @@ fun StartScreen(name: String, onReady: () -> Unit) {
         ) {
             AuthField("Nazwa grupy", communityName, { communityName = it }, capitalize = true, last = true, onDone = found.run)
             pl.ambif.ambify.features.settings.GroupWordRow(word) { choosingWord = true }
-            Text("Słowo widzisz tylko Ty — inni w tej grupie wybierają swoje.", fontSize = 13.sp, lineHeight = 18.sp, color = AuthColors.Muted)
+            Text("Typ widzisz tylko Ty — inni w tej grupie wybierają swój, np. Ty „rodzina”, dziecko „ekipa”.", fontSize = 13.sp, lineHeight = 18.sp, color = AuthColors.Muted)
             SubmitButton("Załóż ${G.of(word).acc}", found)
         }
         StartChoice(
@@ -274,7 +274,7 @@ fun JoinScreen(onSignedIn: () -> Unit, onBack: () -> Unit) {
     val submit = rememberSubmit {
         checkPasswords(password, repeat)
         session.signIn(session.api.register(RegisterRequest(code, name, email, password, session.deviceName)))
-        // D7: the welcome with "Jak ją nazywasz?" once on the Dashboard.
+        // D7: the welcome with "Typ grupy" once on the Dashboard.
         pl.ambif.ambify.features.settings.GroupWelcome.communityId = (session.state.value as? pl.ambif.ambify.core.session.SessionState.SignedIn)?.me?.communityId
         onSignedIn()
     }

@@ -295,7 +295,7 @@ zgłoszenia, kilka po przecinku). Słowa w linii „Stan”:
 - **Zgłoszenie (oryginał):** z aplikacji PROD (Filip, Realme RMX3493, Android 13, wersja kids 0.7.9, ekran „Kręgi”, 27.11, zrzut `docs/images/bledy/B-023.jpg`, zgłoszenie 8a4ca242):
   > nazwa społeczności nazywa się kręgiem (moim zdaniem społeczność lepiej brzmi)
 - **Zgłoszony:** 27.11.2026 (PROD 0.7.9)
-- **Status:** w TEST 0.7.188 (10.12.2026) · plan: wydanie 0.8.2
+- **Status:** w TEST 0.7.192 (12.12.2026) · plan: wydanie 0.8.2
 - **27.11.2026 (Michał):** na razie nierozwiązane — powrót do „społeczności” mu się nie podoba, ale „krąg” podoba mu się coraz mniej. Szuka nowej nazwy (prompt do innych AI przygotowany w czacie). Nie wchodzi do 0.8.0, dopóki nazwa nie jest wybrana.
 - **Decyzja (Michał, 27.11.2026):** każdy użytkownik sam wybiera, jak nazywa grupę u siebie (ustawienie aplikacji, nie grupy):
   > JA myslalem raczej w kontekscie decyzji usera na poziomie aplikacji. My miedzy soba to nazywamy kręgiem, filip ma ekipe, żona rodzinę a bartek [własne słowo]
@@ -313,6 +313,7 @@ zgłoszenia, kilka po przecinku). Słowa w linii „Stan”:
   > jedna osoba moze byc czlonkiem wielu kregow i wtedy zeby wszystkie nazywac rodzina to troche bez sensu. Poza tym osoba nie znajaca ambify nie wie do jakich grup bedzie nalezec w przyszlosci
   - decyzja: domyślnie wszędzie **„grupa”**; własne słowo **osobno dla każdej grupy** (u danej osoby); plansza 13b zaakceptowana („akceptuję, D6 tak, D7 po każdym, koduj”); D6 = kafelki Klasa i Drużyna; D7 = okno „Witaj w grupie” po każdym dołączeniu z kodem.
 - **Naprawa (TEST 0.7.187–0.7.188):** migracja V026 (`memberships.group_word`, przepisanie słowa z konta do każdej grupy; NEW → brak pytania), `PUT /me/group-word` z `communityId`, słowo przy zakładaniu (`CreateCommunityRequest.groupWord`), `CommunitySummary.groupWord`. Aplikacja: `G` = słowo bieżącej grupy, `G.ALL` = „grupa” (teksty o wszystkich grupach, logowanie, start), `GroupWordScope` = ekrany innej grupy (popup ⋮, sekcje, motyw); ekran startowy z powitaniem („jak w jednym pokoju”), panel wyboru słowa od dołu, „Jak ją nazywasz?” przy zakładaniu, okno „Witaj w grupie”, Grupy → ⋮ → „Jak ją nazywam”, słowo pod nazwą grupy na liście, okno 1b o bieżącej grupie; karta SŁOWA i ekran 1 usunięte; pomoc „?” (Start, Grupy, Aplikacja, Pulpit, Logowanie). Sprawdzone na S10+: zakładanie „Orly” jako drużyna, dołączenie kodem do Pacakowie → okno → rodzina, popup Orly mówi „drużyna” przy bieżącej Pacakowie, zmiana Orly na klasę, okno 1b → Ekipa tylko dla bieżącej grupy. Zrzuty: `docs/images/bledy/B-023-po-zakladanie.png`, `B-023-po-witaj.png`, `B-023-po-lista.png`.
+- **Zmiana 12.12.2026 (Michał, plansza 13b zaakceptowana):** w tekstach „Typ grupy” (zamiast „Jak ją nazywasz / nazywam”); kafelki bez zmian, bez wyjątków, typ osobny dla każdej osoby i grupy; okno 1b = informacja pokazywana raz („Nowość: typ grupy”, *Krąg* [✎ Zmień], [Rozumiem]); neutralne przykłady własnego słowa. Po teście na S10+: linia nad przyciskami złotych okien tylko, gdy treść się przewija (w krótkim oknie wyglądała jak ucięty tekst — dotyczy wszystkich okien); panel typu: przyciski przypięte nad klawiaturą (B-015), także w „Popraw odmianę”. TEST 0.7.191–0.7.192.
 
 ## B-024 · Start aplikacji: przez chwilę widać tapetę Premium zamiast czarnego ekranu
 - **Stan:** naprawiony 0.7.10
