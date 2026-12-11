@@ -217,11 +217,9 @@ fun CalendarScreen(resetKey: Int = 0, onOpenAttention: () -> Unit = {}, onOpenAc
     fun select(date: LocalDate) { selectedText = date.toString() }
     val scroll = rememberScrollState()
 
-    LaunchedEffect(resetKey) {
-        if (resetKey > 0) {
-            select(LocalDate.now())
-            scroll.scrollTo(0)
-        }
+    pl.ambif.ambify.ui.navigation.OnModuleReselected(resetKey) {
+        select(LocalDate.now())
+        scroll.scrollTo(0)
     }
     LaunchedEffect(repo) {
         CalendarSyncWorker.schedulePeriodic(context)
@@ -274,7 +272,7 @@ fun CalendarScreen(resetKey: Int = 0, onOpenAttention: () -> Unit = {}, onOpenAc
     }
     var gridBottom by remember { mutableIntStateOf(Int.MAX_VALUE) }
     var scopeAsk by remember { mutableStateOf<ScopeAsk?>(null) }
-    LaunchedEffect(resetKey) { if (resetKey > 0) { detailsKey = null; formKey = null; settingsOpen = false; filterOpen = false; daysOffOpen = false; linesOf = null } }
+    pl.ambif.ambify.ui.navigation.OnModuleReselected(resetKey) { detailsKey = null; formKey = null; settingsOpen = false; filterOpen = false; daysOffOpen = false; linesOf = null }
     // "Pokaż ›" from "Czeka na Ciebie": the day of the event, and its details.
     val fromAttention by pl.ambif.ambify.features.attention.CalendarNavigation.open.collectAsState()
     LaunchedEffect(fromAttention) {

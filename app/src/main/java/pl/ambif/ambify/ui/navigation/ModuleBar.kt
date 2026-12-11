@@ -608,8 +608,9 @@ object NavBarGeometry {
     var topInWindow by mutableFloatStateOf(0f)
 }
 
+/** The module's main screen or one of its own sub-screens ("calendar/extra/…" belongs to the Calendar, B-053). */
 private fun NavDestination?.isCurrent(route: String): Boolean =
-    this?.hierarchy?.any { it.route == route } == true
+    this?.hierarchy?.any { it.route == route || it.route?.startsWith("$route/") == true } == true
 
 /**
  * B-024 (variant B), landscape: Android's buttons stand on the side that is the phone's bottom — right or left,

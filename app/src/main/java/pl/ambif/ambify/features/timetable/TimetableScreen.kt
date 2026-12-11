@@ -98,10 +98,6 @@ import pl.ambif.ambify.ui.theme.LuxurySectionTitle
 private enum class TimetableView { DAY, WEEK }
 
 /** What the timetable shows: the plan, the list of extra activities, or the form of one. */
-/** B-043: an extra activity tapped in the Calendar (its id); the Plan lekcji opens its form and clears it. */
-object TimetableNavigation {
-    val open = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
-}
 
 private sealed interface Page {
     data object Plan : Page
@@ -206,7 +202,7 @@ fun TimetableScreen(resetKey: Int = 0) {
         }
         session.refreshReminders()
     }
-    LaunchedEffect(resetKey) { if (resetKey > 0) page = Page.Plan }
+    pl.ambif.ambify.ui.navigation.OnModuleReselected(resetKey) { page = Page.Plan }
     BackHandler(enabled = page != Page.Plan) { page = (page as? Page.Form)?.back ?: Page.Plan }
     val canLink = me.can(Action.TIMETABLE_LINK_VULCAN)
     // 0.7.10: the phones' sound symbol for those who switch the school silence (fresh after the settings).
@@ -218,15 +214,6 @@ fun TimetableScreen(resetKey: Int = 0) {
     }
 
     val current = week
-    // B-043: an extra activity tapped in the Calendar opens its form here (back = the plan).
-    val fromCalendar by TimetableNavigation.open.collectAsState()
-    LaunchedEffect(fromCalendar, current) {
-        val id = fromCalendar ?: return@LaunchedEffect
-        val activity = current?.activities?.firstOrNull { it.id == id } ?: return@LaunchedEffect
-        TimetableNavigation.open.value = null
-        studentId = activity.studentId
-        page = Page.Form(activity, back = Page.Plan)
-    }
     val students = current?.students.orEmpty()
     val savedStudent = remember(communityId) { StudentChoice.saved(context, communityId) }
     val selected = students.firstOrNull { it.id == studentId } ?: StudentChoice.pick(students, me.id, savedStudent)

@@ -11,6 +11,10 @@ sealed class AppDestination(val route: String) {
     /** 0.8.0: "Czeka na Ciebie" (plansza 16), opened from the Dashboard. */
     data object Attention : AppDestination("attention")
     data object Calendar : AppDestination("calendar")
+    /** B-053: an extra activity opened from the Calendar — its form belongs to the Calendar, not to the Plan lekcji. */
+    data object CalendarExtra : AppDestination("calendar/extra/{id}") {
+        fun of(activityId: String) = "calendar/extra/$activityId"
+    }
     data object Missions : AppDestination("missions")
     data object Lists : AppDestination("lists")
     data object Communication : AppDestination("communication")

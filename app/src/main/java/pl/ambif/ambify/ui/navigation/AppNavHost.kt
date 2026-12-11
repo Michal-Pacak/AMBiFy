@@ -35,6 +35,7 @@ import pl.ambif.ambify.BuildConfig
 import pl.ambif.ambify.core.navigation.AppDestination
 import pl.ambif.ambify.core.navigation.NoBarRoutes
 import pl.ambif.ambify.core.navigation.SignedOutRoutes
+import pl.ambif.ambify.core.navigation.open
 import pl.ambif.ambify.core.session.LocalAppSession
 import pl.ambif.ambify.core.session.SessionState
 import pl.ambif.ambify.features.update.UpdateActions
@@ -211,7 +212,7 @@ fun AppNavHost(
         // 0.7.9: "Zgłoś błąd" from any help (signed in only) and the app-wide bubble for its result.
         val signedIn = sessionState is SessionState.SignedIn
         CompositionLocalProvider(
-            pl.ambif.ambify.ui.help.LocalReportBug provides (if (signedIn) { _: String -> navController.navigate(AppDestination.ReportBug.route) } else null),
+            pl.ambif.ambify.ui.help.LocalReportBug provides (if (signedIn) { _: String -> navController.open(AppDestination.ReportBug.route) } else null),
             pl.ambif.ambify.features.reports.LocalAppBubbles provides appBubbles,
         ) {
         Box(Modifier.fillMaxSize()) {
@@ -240,8 +241,8 @@ fun AppNavHost(
             composable(AppDestination.Login.route) {
                 LoginScreen(
                     onSignedIn = ::openAfterSignIn,
-                    onCreateAccount = { navController.navigate(AppDestination.Register.route) },
-                    onForgotPassword = { navController.navigate(AppDestination.ResetPassword.route) },
+                    onCreateAccount = { navController.open(AppDestination.Register.route) },
+                    onForgotPassword = { navController.open(AppDestination.ResetPassword.route) },
                     notice = loginNotice,
                 )
             }
@@ -270,11 +271,11 @@ fun AppNavHost(
                     organizationName = me?.familyName ?: "",
                     userName = me?.name ?: "",
                     onOpenModule = { module -> navController.navigateToBottomDestination(module.route) },
-                    onOpenCommunities = { navController.navigate(AppDestination.SettingsCommunities.route) },
-                    onOpenForecast = { id -> navController.navigate(AppDestination.Forecast.of(id)) },
+                    onOpenCommunities = { navController.open(AppDestination.SettingsCommunities.route) },
+                    onOpenForecast = { id -> navController.open(AppDestination.Forecast.of(id)) },
                     onOpenAttention = { module ->
                         pl.ambif.ambify.features.attention.AttentionStore.expand.value = module
-                        navController.navigate(AppDestination.Attention.route)
+                        navController.open(AppDestination.Attention.route)
                     },
                 )
             }
@@ -296,12 +297,16 @@ fun AppNavHost(
             composable(AppDestination.Calendar.route) {
                 CalendarScreen(
                     resetKey = moduleReselections,
-                    onOpenAttention = { navController.navigate(AppDestination.Attention.route) },
-                    // B-043: an extra activity → its form in the Plan lekcji.
-                    onOpenActivity = { id ->
-                        pl.ambif.ambify.features.timetable.TimetableNavigation.open.value = id
-                        navController.navigateToBottomDestination(AppDestination.Timetable.route)
-                    },
+                    onOpenAttention = { navController.open(AppDestination.Attention.route) },
+                    // B-053: an extra activity → its form on top of the Calendar ("<" comes back here, the bar stays on it).
+                    onOpenActivity = { id -> navController.open(AppDestination.CalendarExtra.of(id)) },
+                )
+            }
+
+            composable(AppDestination.CalendarExtra.route, arguments = listOf(navArgument("id") { type = NavType.StringType })) { entry ->
+                pl.ambif.ambify.features.timetable.ExtraActivityRoute(
+                    activityId = entry.arguments?.getString("id").orEmpty(),
+                    onClose = { navController.popBackStack() },
                 )
             }
 
@@ -313,7 +318,7 @@ fun AppNavHost(
             }
 
             composable(AppDestination.Lists.route) {
-                pl.ambif.ambify.features.lists.ListsScreen(resetKey = moduleReselections, onOpenAttention = { navController.navigate(AppDestination.Attention.route) })
+                pl.ambif.ambify.features.lists.ListsScreen(resetKey = moduleReselections, onOpenAttention = { navController.open(AppDestination.Attention.route) })
             }
 
             composable(AppDestination.Communication.route) {
@@ -343,9 +348,9 @@ fun AppNavHost(
 
             composable(AppDestination.Settings.route) {
                 SettingsScreen(
-                    onOpenAccount = { navController.navigate(AppDestination.SettingsAccount.route) },
-                    onOpenCommunities = { navController.navigate(AppDestination.SettingsCommunities.route) },
-                    onOpenApp = { navController.navigate(AppDestination.SettingsApp.route) },
+                    onOpenAccount = { navController.open(AppDestination.SettingsAccount.route) },
+                    onOpenCommunities = { navController.open(AppDestination.SettingsCommunities.route) },
+                    onOpenApp = { navController.open(AppDestination.SettingsApp.route) },
                 )
             }
 
@@ -356,7 +361,7 @@ fun AppNavHost(
             composable(AppDestination.SettingsLook.route) {
                 pl.ambif.ambify.features.settings.AccountThemeScreen(
                     onBack = { navController.popBackStack() },
-                    onEdit = { id -> navController.navigate(AppDestination.ThemeEditor.of(null, id)) },
+                    onEdit = { id -> navController.open(AppDestination.ThemeEditor.of(null, id)) },
                 )
             }
 
@@ -369,7 +374,7 @@ fun AppNavHost(
                     pl.ambif.ambify.features.settings.CommunityThemeScreen(
                         communityId = id,
                         onBack = { navController.popBackStack() },
-                        onEdit = { themeId -> navController.navigate(AppDestination.ThemeEditor.of(id, themeId)) },
+                        onEdit = { themeId -> navController.open(AppDestination.ThemeEditor.of(id, themeId)) },
                     )
                 }
             }
@@ -390,12 +395,12 @@ fun AppNavHost(
             composable(AppDestination.SettingsApp.route) {
                 AppSettingsScreen(
                     onBack = { navController.popBackStack() },
-                    onOpenLook = { navController.navigate(AppDestination.SettingsLook.route) },
+                    onOpenLook = { navController.open(AppDestination.SettingsLook.route) },
                     onReportBug = {
                         pl.ambif.ambify.features.reports.ReportDraft.set(null, null)
-                        navController.navigate(AppDestination.ReportBug.route)
+                        navController.open(AppDestination.ReportBug.route)
                     },
-                    onMyReports = { navController.navigate(AppDestination.MyReports.route) },
+                    onMyReports = { navController.open(AppDestination.MyReports.route) },
                 )
             }
 
@@ -403,7 +408,7 @@ fun AppNavHost(
                 CommunitiesScreen(
                     onBack = { navController.popBackStack() },
                     onOpen = { id, section ->
-                        navController.navigate(
+                        navController.open(
                             when (section) {
                                 CommunitySection.MODULES -> AppDestination.CommunityModules.of(id)
                                 CommunitySection.PERMISSIONS -> AppDestination.CommunityPermissions.of(id)
@@ -463,17 +468,17 @@ fun AppNavHost(
             }
 
             composable(AppDestination.Platform.route) {
-                PlatformScreen(resetKey = moduleReselections, onOpenReports = { navController.navigate(AppDestination.PlatformReports.route) })
+                PlatformScreen(resetKey = moduleReselections, onOpenReports = { navController.open(AppDestination.PlatformReports.route) })
             }
 
             // 0.7.9: bug reports.
             composable(AppDestination.ReportBug.route) {
-                pl.ambif.ambify.features.reports.ReportBugScreen(onBack = { navController.popBackStack() })
+                pl.ambif.ambify.features.reports.ReportBugScreen(onBack = { navController.popBackStack(AppDestination.ReportBug.route, inclusive = true) })
             }
             composable(AppDestination.MyReports.route) {
                 pl.ambif.ambify.features.reports.MyReportsScreen(
                     onBack = { navController.popBackStack() },
-                    onOpen = { id -> navController.navigate(AppDestination.MyReport.of(id)) },
+                    onOpen = { id -> navController.open(AppDestination.MyReport.of(id)) },
                 )
             }
             composable(AppDestination.MyReport.route, arguments = listOf(navArgument("id") { type = NavType.StringType })) { entry ->
@@ -482,7 +487,7 @@ fun AppNavHost(
             composable(AppDestination.PlatformReports.route) {
                 pl.ambif.ambify.features.platform.PlatformReportsScreen(
                     onBack = { navController.popBackStack() },
-                    onOpen = { id -> navController.navigate(AppDestination.PlatformReport.of(id)) },
+                    onOpen = { id -> navController.open(AppDestination.PlatformReport.of(id)) },
                 )
             }
             composable(AppDestination.PlatformReport.route, arguments = listOf(navArgument("id") { type = NavType.StringType })) { entry ->

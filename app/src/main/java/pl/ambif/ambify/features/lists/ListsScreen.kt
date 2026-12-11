@@ -124,7 +124,7 @@ fun ListsScreen(resetKey: Int = 0, onOpenAttention: () -> Unit = {}) {
     var openId by rememberSaveable { mutableStateOf<String?>(null) }
     var dialog by remember { mutableStateOf<ListDialog?>(null) }
 
-    LaunchedEffect(resetKey) { if (resetKey > 0) openId = null }
+    pl.ambif.ambify.ui.navigation.OnModuleReselected(resetKey) { openId = null }
     // A list tapped on the Dashboard (board 19).
     val fromDashboard by ListsNavigation.open.collectAsState()
     LaunchedEffect(fromDashboard) {

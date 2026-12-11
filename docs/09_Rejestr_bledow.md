@@ -564,25 +564,27 @@ zgłoszenia, kilka po przecinku). Słowa w linii „Stan”:
 - **Proponowana naprawa:** efekty przejścia między ekranami zależne od motywu (np. Luxury — złote przenikanie, Neon — błysk, Kod — „przewinięcie” linii), ekran pokazuje się dopiero, gdy ma pierwsze dane; wybór na planszy przed kodem.
 
 ## B-052 · „Zgłoś błąd lub pomysł”: kilka stuknięć = kilka ekranów, [Cofnij] cofa przez wszystkie
-- **Stan:** przyjęty
+- **Stan:** w naprawie 0.8.2
 - **Zgłoszenie (oryginał):** Michał w czacie, 11.12.2026:
   > dopisz, że po kliknięciu "zgłoś" w błą lunbb pomysł - dajemy albo ekran podsumowania i powrót do orygianalnego albo zamykamy okno. teraz można kliknąc kilka razy zgłoś i potem cofnij cofa przez kilka ekranów zanim wróci 1 ekran.
   > Tdo przejrzenia w calej aplikacji
 - **Zgłoszony:** 11.12.2026 (TEST 0.7.188 / PROD 0.8.1)
-- **Status:** przyjęty · plan: do ustalenia (propozycja: razem z 0.8.2 albo zaraz po)
+- **Status:** w TEST 0.7.190 (11.12.2026) · plan: wydanie 0.8.2
 - **Co się dzieje:** kilka szybkich stuknięć w przycisk otwierający „Zgłoś błąd lub pomysł” (z pomocy „?” albo z Ustawień) otwiera ten sam ekran kilka razy, jeden na drugim. Po wysłaniu wraca się tylko o jeden ekran — na kolejną kopię formularza — i [Cofnij] trzeba stukać kilka razy, zanim pokaże się ekran, z którego zgłaszano.
 - **Przyczyna:** w `AppNavHost.kt` każde przejście to zwykłe `navController.navigate(...)` bez `launchSingleTop` i bez blokady drugiego stuknięcia, więc każde stuknięcie (także w trakcie animacji przejścia) dokłada ekran na stos. Po [Wyślij] `ReportBugScreen` woła `onBack()` = `popBackStack()`, czyli zdejmuje tylko jedną kopię. To samo dotyczy pozostałych ~20 przejść w aplikacji (Moje zgłoszenia, sekcje grupy, edytor motywu, szczegóły zgłoszeń…).
 - **Proponowana naprawa:**
   - zgłoszenie: po [Wyślij] — do decyzji Michała: (A) dymek „Dzięki! Zgłoszenie trafiło do zespołu AMBiFy” i od razu powrót na ekran, z którego zgłaszano (zdjęcie ze stosu wszystkich kopii formularza), albo (B) krótki ekran podsumowania (co wysłano, numer B-…, [Wróć]) i powrót na ekran oryginalny;
   - cała aplikacja: jedno wspólne przejście „otwórz ekran” z `launchSingleTop` i blokadą ponownego stuknięcia na czas przejścia (ok. 0,5 s), użyte we wszystkich miejscach zamiast gołego `navigate`; przyciski wysyłające (Zapisz, Wyślij, Dołącz…) już blokują drugie stuknięcie — przejrzeć, czy wszystkie;
   - test na S10+: seria szybkich stuknięć w każde przejście → zawsze jeden ekran, jedno [Cofnij] wraca.
+- **Decyzja (Michał, 11.12.2026):** wariant A; B-052 i B-053 wchodzą do 0.8.2.
+- **Naprawa (TEST 0.7.189–0.7.190):** `core/navigation/NavOpen.kt` — `NavController.open(route)`: `launchSingleTop` i blokada ponownego stuknięcia przez 0,6 s, użyte we wszystkich przejściach po stuknięciu w `AppNavHost.kt` (przekierowania logowania/startu zostają przy `navigate`); po [Wyślij] `popBackStack(ReportBug, inclusive = true)` — zdejmuje formularz i wraca na ekran zgłaszania, dymek „Dzięki!” jak dotąd. Sprawdzone na S10+: 3 szybkie stuknięcia w „Zgłoś błąd lub pomysł” → jeden formularz; po [Wyślij] ekran Aplikacja, jedno [<] → Ustawienia.
 
 ## B-053 · Kalendarz → zajęcia z Planu lekcji: [Cofnij] wraca do Planu lekcji, nie do Kalendarza
-- **Stan:** przyjęty
+- **Stan:** w naprawie 0.8.2
 - **Zgłoszenie (oryginał):** Michał w czacie, 11.12.2026:
   > kolejny bład - jesli wejde w wydarzenie z kalendarza, które jest brane z plkanu lekcji to po kliknieciu cofnij nie wracam do kalendarza a do planu lekcji
 - **Zgłoszony:** 11.12.2026 (PROD 0.8.1 / TEST 0.7.188)
-- **Status:** przyjęty · plan: do ustalenia (propozycja: razem z B-052, bo to ten sam obszar — nawigacja)
+- **Status:** w TEST 0.7.190 (11.12.2026) · plan: wydanie 0.8.2
 - **Co się dzieje:** w Kalendarzu stuknięcie w zajęcia dodatkowe (wydarzenie z Planu lekcji) otwiera ich formularz, ale [Cofnij] prowadzi na ekran główny Planu lekcji zamiast z powrotem do Kalendarza.
 - **Przyczyna:** naprawa B-043 (0.8.1) w `AppNavHost.kt` (`onOpenActivity`) przełącza cały moduł na Plan lekcji (`navigateToBottomDestination(Timetable)`) i dopiero tam otwiera formularz przez `TimetableNavigation.open`. Formularz jest podekranem Planu lekcji, więc [Cofnij] zamyka go do ekranu Planu lekcji, a Kalendarza nie ma już na stosie (przełączenie modułu go zastąpiło). Pasek modułów pokazuje przy tym Plan lekcji jako bieżący.
 - **Proponowana naprawa:** formularz zajęć dodatkowych jako osobny ekran (trasa z id zajęć) otwierany NAD Kalendarzem, bez przełączania modułu — [Cofnij] i [Zapisz]/[Anuluj] wracają do Kalendarza w tym samym miejscu (dzień/tydzień), pasek modułów zostaje na Kalendarzu. Z Planu lekcji ten sam ekran otwiera się jak dziś. Przejrzeć przy tym inne skoki między modułami (np. „Czeka na Ciebie” → Kalendarz/Listy) pod kątem tego, dokąd prowadzi [Cofnij] — zgodnie z B-052 i zasadą „pasek modułów nadrzędny”.
@@ -590,3 +592,4 @@ zgłoszenia, kilka po przecinku). Słowa w linii „Stan”:
   > do tego ostatniego musimy wziąc pod uwagę, że plan lekcji będzie przeniesiony do modułu szkoła ale mimo wszystko jeśli wchodzę w wydarzenie z planu lekcji z modułu kalendarz to klikając "<" chcę wrócić do kalendarza a nie do planu lekcji w którym nie byłem.
   - zasada: [<] zawsze wraca tam, gdzie osoba faktycznie była — nigdy do modułu, którego nie otwierała. Formularz otwarty z Kalendarza należy do Kalendarza (pasek modułów zostaje na Kalendarzu).
   - naprawa nie może zależeć od tego, gdzie mieszka Plan lekcji: ekran zajęć dodatkowych ma być samodzielny (własna trasa z id), otwierany z Kalendarza, z Planu lekcji, a po Etapie 7 z modułu Szkoła — bez przepinania na moduł-właściciel. Przy przenosinach Planu lekcji do Szkoły (0.9.0) sprawdzić ten skok ponownie.
+- **Naprawa (TEST 0.7.189–0.7.190):** osobna trasa `calendar/extra/{id}` (`ExtraActivityRoute`) — formularz zajęć nad Kalendarzem, bez przełączania modułu (stary skok `TimetableNavigation` usunięty); pasek modułów podświetla moduł także dla jego podekranów (`calendar/…`, `settings/…`). Przy okazji: powrót [<] przestał zerować ekran — `LaunchedEffect(resetKey)` działał przy każdym ponownym wejściu na ekran, nie tylko po stuknięciu modułu na pasku; teraz `OnModuleReselected` (Kalendarz, Plan lekcji, Listy, panel Platform Admina) — Kalendarz zostaje na wybranym dniu i w tym samym miejscu listy. Sprawdzone na S10+: Kalendarz → 14.12 → „Basen” → formularz (pasek: Kalendarz) → [<] → Kalendarz, 14.12, ta sama pozycja.

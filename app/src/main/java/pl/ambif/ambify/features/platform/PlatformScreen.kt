@@ -103,7 +103,7 @@ fun PlatformScreen(resetKey: Int = 0, onOpenReports: () -> Unit = {}) {
 
     LaunchedEffect(Unit) { act {} }
     // Platform Admin tapped again on the module bar: back to the list.
-    LaunchedEffect(resetKey) { if (resetKey > 0) selectedId = null }
+    pl.ambif.ambify.ui.navigation.OnModuleReselected(resetKey) { selectedId = null }
     BackHandler(enabled = selectedId != null) { selectedId = null }
 
     Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
