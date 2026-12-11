@@ -562,3 +562,17 @@ zgłoszenia, kilka po przecinku). Słowa w linii „Stan”:
 - **Co się dzieje:** przy starcie aplikacji i przy przejściu na inny ekran przez chwilę widać, jak karty i elementy pojawiają się jeden po drugim.
 - **Przyczyna (do sprawdzenia):** ekran pokazuje się od razu, a dane (kopia w telefonie, zdjęcia, widgety) dochodzą kolejno; nawigacja nie ma przejścia, które zakryłoby pierwsze klatki.
 - **Proponowana naprawa:** efekty przejścia między ekranami zależne od motywu (np. Luxury — złote przenikanie, Neon — błysk, Kod — „przewinięcie” linii), ekran pokazuje się dopiero, gdy ma pierwsze dane; wybór na planszy przed kodem.
+
+## B-052 · „Zgłoś błąd lub pomysł”: kilka stuknięć = kilka ekranów, [Cofnij] cofa przez wszystkie
+- **Stan:** przyjęty
+- **Zgłoszenie (oryginał):** Michał w czacie, 11.12.2026:
+  > dopisz, że po kliknięciu "zgłoś" w błą lunbb pomysł - dajemy albo ekran podsumowania i powrót do orygianalnego albo zamykamy okno. teraz można kliknąc kilka razy zgłoś i potem cofnij cofa przez kilka ekranów zanim wróci 1 ekran.
+  > Tdo przejrzenia w calej aplikacji
+- **Zgłoszony:** 11.12.2026 (TEST 0.7.188 / PROD 0.8.1)
+- **Status:** przyjęty · plan: do ustalenia (propozycja: razem z 0.8.2 albo zaraz po)
+- **Co się dzieje:** kilka szybkich stuknięć w przycisk otwierający „Zgłoś błąd lub pomysł” (z pomocy „?” albo z Ustawień) otwiera ten sam ekran kilka razy, jeden na drugim. Po wysłaniu wraca się tylko o jeden ekran — na kolejną kopię formularza — i [Cofnij] trzeba stukać kilka razy, zanim pokaże się ekran, z którego zgłaszano.
+- **Przyczyna:** w `AppNavHost.kt` każde przejście to zwykłe `navController.navigate(...)` bez `launchSingleTop` i bez blokady drugiego stuknięcia, więc każde stuknięcie (także w trakcie animacji przejścia) dokłada ekran na stos. Po [Wyślij] `ReportBugScreen` woła `onBack()` = `popBackStack()`, czyli zdejmuje tylko jedną kopię. To samo dotyczy pozostałych ~20 przejść w aplikacji (Moje zgłoszenia, sekcje grupy, edytor motywu, szczegóły zgłoszeń…).
+- **Proponowana naprawa:**
+  - zgłoszenie: po [Wyślij] — do decyzji Michała: (A) dymek „Dzięki! Zgłoszenie trafiło do zespołu AMBiFy” i od razu powrót na ekran, z którego zgłaszano (zdjęcie ze stosu wszystkich kopii formularza), albo (B) krótki ekran podsumowania (co wysłano, numer B-…, [Wróć]) i powrót na ekran oryginalny;
+  - cała aplikacja: jedno wspólne przejście „otwórz ekran” z `launchSingleTop` i blokadą ponownego stuknięcia na czas przejścia (ok. 0,5 s), użyte we wszystkich miejscach zamiast gołego `navigate`; przyciski wysyłające (Zapisz, Wyślij, Dołącz…) już blokują drugie stuknięcie — przejrzeć, czy wszystkie;
+  - test na S10+: seria szybkich stuknięć w każde przejście → zawsze jeden ekran, jedno [Cofnij] wraca.
