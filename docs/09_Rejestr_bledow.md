@@ -295,7 +295,7 @@ zgłoszenia, kilka po przecinku). Słowa w linii „Stan”:
 - **Zgłoszenie (oryginał):** z aplikacji PROD (Filip, Realme RMX3493, Android 13, wersja kids 0.7.9, ekran „Kręgi”, 27.11, zrzut `docs/images/bledy/B-023.jpg`, zgłoszenie 8a4ca242):
   > nazwa społeczności nazywa się kręgiem (moim zdaniem społeczność lepiej brzmi)
 - **Zgłoszony:** 27.11.2026 (PROD 0.7.9)
-- **Status:** w TEST 0.7.192 (12.12.2026) · plan: wydanie 0.8.2
+- **Status:** w TEST 0.7.193 (12.12.2026) · plan: wydanie 0.8.2
 - **27.11.2026 (Michał):** na razie nierozwiązane — powrót do „społeczności” mu się nie podoba, ale „krąg” podoba mu się coraz mniej. Szuka nowej nazwy (prompt do innych AI przygotowany w czacie). Nie wchodzi do 0.8.0, dopóki nazwa nie jest wybrana.
 - **Decyzja (Michał, 27.11.2026):** każdy użytkownik sam wybiera, jak nazywa grupę u siebie (ustawienie aplikacji, nie grupy):
   > JA myslalem raczej w kontekscie decyzji usera na poziomie aplikacji. My miedzy soba to nazywamy kręgiem, filip ma ekipe, żona rodzinę a bartek [własne słowo]

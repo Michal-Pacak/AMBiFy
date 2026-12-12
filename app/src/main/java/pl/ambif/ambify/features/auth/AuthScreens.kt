@@ -1,5 +1,7 @@
 package pl.ambif.ambify.features.auth
 
+import pl.ambif.ambify.ui.components.RichText
+import pl.ambif.ambify.ui.components.HowTo
 import pl.ambif.ambify.core.words.G
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.onSizeChanged
@@ -311,7 +313,8 @@ fun ResetPasswordScreen(onDone: () -> Unit, onBack: () -> Unit) {
         AuthTopBar(onBack, pl.ambif.ambify.ui.help.Help.LOGIN)
         AuthHeader(
             "Nowe hasło",
-            "Kod resetu dostaniesz od Ownera lub Admina ${G.ALL.adj("swojego", "swojej", "swojego")} ${G.ALL.gen} (Ustawienia → ${G.ALL.NomPl} → ⋮ → Resetuj hasło). " +
+            "Kod resetu dostaniesz od Ownera lub Admina ${G.ALL.adj("swojego", "swojej", "swojego")} ${G.ALL.gen}. Utworzą go w " +
+                "${HowTo.path("Ustawienia", G.ALL.NomPl)}: przy ${G.ALL.adj("waszym", "waszej", "waszym")} ${G.ALL.loc} wybierają „Członkowie”, a przy Twoim imieniu „Resetuj hasło”. " +
                 "Owner dostaje kod od zespołu AMBiFy. Kod jest ważny 24 godziny.",
         )
         AuthCard {
@@ -416,7 +419,7 @@ private fun AuthHeader(title: String, subtitle: String) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(title, color = Luxury.Text, fontSize = 28.sp, fontFamily = Luxury.HeadingFont, fontWeight = FontWeight.SemiBold)
-        Text(subtitle, color = AuthColors.Muted, fontSize = 15.sp, lineHeight = 21.sp)
+        RichText(subtitle, color = AuthColors.Muted, fontSize = 15.sp, lineHeight = 21.sp)
     }
 }
 

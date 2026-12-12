@@ -1,5 +1,6 @@
 package pl.ambif.ambify.ui.help
 
+import pl.ambif.ambify.ui.components.HowTo
 import pl.ambif.ambify.core.words.G
 
 /**
@@ -246,7 +247,7 @@ object Help {
                     HelpTopic("Tworzenie grupy", listOf(
                         s("Przytrzymaj pozycję, żeby zacząć zaznaczanie.", Mock.HOLD),
                         s("Stuknij kolejne pozycje, które mają być razem.", Mock.CHECK),
-                        s("Stuknij [[Do grupy]] → [[Nowa grupa]] i wpisz nazwę.", Mock.TAP, "Do grupy"),
+                        s("Stuknij [[Do grupy]], potem [[Nowa grupa]] i wpisz nazwę.", Mock.TAP, "Do grupy"),
                     )),
                     HelpTopic("Dodawanie do grupy", listOf(s("Zaznacz pozycje przytrzymaniem.", Mock.HOLD), s("Stuknij [[Do grupy]] i wybierz grupę.", Mock.MENU))),
                     HelpTopic("Wyjmowanie z grupy", listOf(s("Zaznacz pozycję w grupie przytrzymaniem.", Mock.HOLD), s("Stuknij [[Wyjmij z grupy]].", Mock.TAP, "Wyjmij z grupy"))),
@@ -272,7 +273,7 @@ object Help {
                 // B-043 (0.8.1)
                 s("Żeby je zmienić, stuknij zajęcia w planie — otworzy się ich formularz.", Mock.TAP, "Basen")),
                 who = "Dodają: Owner i role z uprawnieniem „Zajęcia dodatkowe”."),
-            HelpTopic("Połączenie z dziennikiem", listOf(s("Stuknij trybik → [[Połącz z eduVulcan]].", Mock.TAP, "Połącz"), s("Zaloguj się w eduVulcan w trzech krokach.", Mock.TYPE)),
+            HelpTopic("Połączenie z dziennikiem", listOf(s("Stuknij trybik, potem [[Połącz z eduVulcan]].", Mock.TAP, "Połącz"), s("Zaloguj się w eduVulcan w trzech krokach.", Mock.TYPE)),
                 who = "Łączy: Owner albo Admin."),
             // B-014 pkt 3.
             HelpTopic("„Plan może być nieaktualny”", listOf(
@@ -298,7 +299,7 @@ object Help {
         listOf(
             HelpTopic("Dodawanie zajęć", listOf(s("Wpisz nazwę i miejsce.", Mock.TYPE, "Basen"), s("Zaznacz dzieci, dni i godziny.", Mock.CHECK), s("Stuknij [[Zapisz]] na dole ekranu. Jeśli czegoś brakuje, ekran pokaże to pole na czerwono.", Mock.TAP, "Zapisz"))),
             // B-043 (0.8.1): also straight from the plan (day and week).
-            HelpTopic("Zmiana i usuwanie", listOf(s("Stuknij zajęcia w planie (dzień albo tydzień) albo na tej liście (⋮ → „Edytuj”).", Mock.TAP, "Basen"), s("Zmień i zapisz albo stuknij [[Usuń]].", Mock.TAP, "Usuń"))),
+            HelpTopic("Zmiana i usuwanie", listOf(s("Stuknij zajęcia w planie (dzień albo tydzień) albo na tej liście: ⋮, potem „Edytuj”.", Mock.TAP, "Basen"), s("Zmień i zapisz albo stuknij [[Usuń]].", Mock.TAP, "Usuń"))),
         ),
     )
 
@@ -334,7 +335,7 @@ object Help {
             HelpTopic("Wstrzymanie na jakiś czas", listOf(
                 s("Stuknij harmonogram, potem [[Wstrzymaj]].", Mock.TAP, "Wstrzymaj"),
                 s("Wybierz: Tylko dziś, Do dnia… albo Do odwołania.", Mock.CHECK),
-                s("Wróci sam; wcześniej — „Wstrzymaj” → [[Wznów]].", Mock.TAP, "Wznów"),
+                s("Wróci sam. Wcześniej: stuknij harmonogram, potem [[Wznów]].", Mock.TAP, "Wznów"),
             ), intro = "Godziny zostają. Wstrzymany harmonogram widać na liście na pomarańczowo, z datą."),
         ),
     )
@@ -449,9 +450,10 @@ object Help {
     val CIRCLES get() = HelpScreen(
         "Grupy", "Grupy, do których należysz: rodzina, klasa, drużyna. W każdej masz swoją rolę i swój typ grupy.",
         listOf(
-            HelpTopic("Ustawienia grupy", listOf(s("Stuknij ⋮ przy grupie.", Mock.TAP, "⋮"), s("Wybierz: członkowie, zaproszenia, moduły, uprawnienia, wygląd.", Mock.MENU))),
+            HelpTopic("Ustawienia grupy", listOf(s("Stuknij ${HowTo.OPEN} przy grupie.", Mock.TAP, "›"), s("Wybierz: członkowie, zaproszenia, moduły, uprawnienia, wygląd.", Mock.MENU))),
             HelpTopic("Typ grupy", listOf(
-                s("Stuknij ⋮ przy grupie → „Typ grupy” (w części ##TYLKO U MNIE##).", Mock.MENU),
+                s("Stuknij ${HowTo.OPEN} przy grupie.", Mock.TAP, "›"),
+                s("W części ##Tylko u mnie## wybierz „Typ grupy”.", Mock.MENU),
                 s("Stuknij kafelek, np. „Klasa”, sprawdź zdania pod spodem i stuknij [[Zapisz]].", Mock.TAP, "Zapisz"),
             ), intro = "Słowo, którym AMBiFy nazywa tę grupę — kafelki to tylko podpowiedzi. Typ widzisz tylko Ty; każda grupa może mieć inny, pod nazwą grupy widać, jaki."),
             HelpTopic("Własny typ", listOf(
@@ -461,8 +463,8 @@ object Help {
                 s("Stuknij [[Zapisz]].", Mock.TAP, "Zapisz"),
             ), intro = "Odmianę zgadujemy sami — przy kilku wyrazach odmienia się pierwszy. Wpisuj małymi literami."),
             HelpTopic("Nowa grupa i dołączanie", listOf(s("Stuknij [[+ Załóż nową]] albo [[+ Dołącz z kodem]].", Mock.TAP, "+ Załóż nową"), s("Wpisz nazwę albo kod zaproszenia.", Mock.TYPE, "AB12CD"))),
-            HelpTopic("Nazwa i awatar grupy", listOf(s("Stuknij ⋮ → [[Nazwa i awatar ${G.gen}]]. Nazwę zmienisz, stukając ją obok awatara.", Mock.MENU), s("Wybierz zdjęcie z galerii albo kolor liter.", Mock.TAP, "Z galerii"), s("Żeby wrócić do liter, stuknij „Usuń awatar” i potwierdź — zmianę zobaczą wszyscy w grupie.", Mock.TAP, "Usuń awatar")), who = "Tylko Owner. To prawdziwa nazwa — widzą ją wszyscy."),
-            HelpTopic("Opuszczanie grupy", listOf(s("Stuknij ⋮ i przewiń okno na sam dół → [[Opuść ${G.acc}]].", Mock.MENU)), who = "Owner najpierw przekazuje rolę komuś innemu."),
+            HelpTopic("Nazwa i awatar grupy", listOf(s("Stuknij ${HowTo.OPEN} przy grupie i wybierz „Nazwa i awatar ${G.gen}”. Nazwę zmienisz, stukając ją obok awatara.", Mock.MENU), s("Wybierz zdjęcie z galerii albo kolor liter.", Mock.TAP, "Z galerii"), s("Żeby wrócić do liter, stuknij „Usuń awatar” i potwierdź — zmianę zobaczą wszyscy w grupie.", Mock.TAP, "Usuń awatar")), who = "Tylko Owner. To prawdziwa nazwa — widzą ją wszyscy."),
+            HelpTopic("Opuszczanie grupy", listOf(s("Stuknij ${HowTo.OPEN} przy grupie, przewiń okno na sam dół i wybierz „Opuść ${G.acc}”.", Mock.MENU)), who = "Owner najpierw przekazuje rolę komuś innemu."),
         ),
     )
 
@@ -503,7 +505,7 @@ object Help {
             HelpTopic("Mój motyw", listOf(s("Stuknij kafelek motywu — zmiana jest od razu.", Mock.TAP), s("Zaznacz „Używaj motywu ${G.gen}”, żeby wrócić do motywu ${G.gen}.", Mock.CHECK))),
             HelpTopic("Efekt dotknięcia", listOf(s("Stuknij kartę: Luxury fale, Perła iskry, Neon laser, Kod znaki, Gaming trafienie.", Mock.TAP))),
             HelpTopic("Własne motywy", listOf(s("Stuknij [[+ Nowy motyw]].", Mock.TAP, "+ Nowy motyw"), s("Ułóż kolory, tło, styl i tapetę, stuknij [[Zapisz motyw]].", Mock.MENU)), premium = true),
-            HelpTopic("Inny motyw w jednej grupie", listOf(s("Otwórz **Grupy** → ⋮ przy grupie → [[Wygląd]].", Mock.MENU))),
+            HelpTopic("Inny motyw w jednej grupie", listOf(s("Otwórz ${HowTo.path("Ustawienia", G.ALL.NomPl)}, przy grupie stuknij ${HowTo.OPEN} i wybierz „Wygląd”.", Mock.MENU))),
         ),
     )
 

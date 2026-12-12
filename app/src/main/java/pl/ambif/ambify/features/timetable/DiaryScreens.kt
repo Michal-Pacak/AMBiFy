@@ -1,5 +1,7 @@
 package pl.ambif.ambify.features.timetable
 
+import pl.ambif.ambify.ui.components.RichText
+import pl.ambif.ambify.ui.components.HowTo
 import pl.ambif.ambify.core.words.G
 import android.annotation.SuppressLint
 import android.net.Uri
@@ -265,7 +267,7 @@ internal fun DiaryConnectScreen(members: List<Member>, onBack: () -> Unit, onDon
                 }
             }
             error?.let { Notice(it, Failed) }
-            Text("Możesz to zmienić później w Ustawieniach planu → Uczniowie i konta.", fontSize = 12.sp, color = Luxury.TextMuted)
+            RichText("Zmienisz to później w ${HowTo.path("Plan lekcji", "Ustawienia planu", "Uczniowie i konta")}, kiedy zechcesz.", fontSize = 12.sp, color = Luxury.TextMuted)
             GoldButton("Gotowe — pokaż plan", onClick = onDone)
         }
     }

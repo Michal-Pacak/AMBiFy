@@ -173,7 +173,7 @@ private fun PhotosCard(family: Family, onBlocked: (Boolean) -> Unit, onShow: (pl
         }
         Text("Ukryte zdjęcia · ${family.hiddenPhotos.size}", fontSize = 12.sp, color = Luxury.TextMuted, modifier = Modifier.padding(top = 6.dp))
         if (family.hiddenPhotos.isEmpty()) {
-            Text("Nikt. Zdjęcie jednej osoby ukrywasz stuknięciem w jej awatar → „Ukryj zdjęcie w ${G.adj("tym", "tej", "tym")} ${G.loc}”.", fontSize = 12.sp, color = Luxury.TextMuted)
+            Text("Nikt. Zdjęcie jednej osoby ukryjesz, stukając jej awatar i wybierając „Ukryj zdjęcie w ${G.adj("tym", "tej", "tym")} ${G.loc}”.", fontSize = 12.sp, color = Luxury.TextMuted)
         }
         family.hiddenPhotos.forEach { hidden ->
             val member = family.members.firstOrNull { it.id == hidden.memberId }

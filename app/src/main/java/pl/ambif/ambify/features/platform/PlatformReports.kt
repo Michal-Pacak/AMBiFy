@@ -166,7 +166,7 @@ fun PlatformReportsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
 private val Reasons = listOf(
     "Tak ma działać" to "Tak ma działać: ",
     "Nie da się powtórzyć" to "Nie udało nam się tego powtórzyć. Jeśli zdarzy się znowu, zgłoś to od razu — zrzut bardzo pomoże.",
-    "Już naprawione" to "To już działa w nowszej wersji. Zaktualizuj aplikację: Ustawienia → Aplikacja.",
+    "Już naprawione" to "To już działa w nowszej wersji. Zaktualizuj aplikację w Ustawienia → Aplikacja i sprawdź jeszcze raz.",
     "Pomysł, nie błąd" to "Dzięki za pomysł! Zapisaliśmy go na listę rzeczy do rozważenia.",
 )
 

@@ -1075,7 +1075,7 @@ private fun UnitFormsDialog(list: ListInfo, itemName: String, editing: ListUnit,
     LuxuryPopup(onDismiss = onDismiss) {
         Column {
             Text(if (isNew) "Nowa jednostka" else "Odmiana: „${editing.name}”", fontSize = 20.sp, fontFamily = pl.ambif.ambify.ui.theme.Luxury.HeadingFont, fontWeight = FontWeight.Medium)
-            Text(if (isNew) "${list.name} · własna jednostka" else "Przytrzymany chip jednostki → „Popraw odmianę”", fontSize = 12.sp, color = Muted)
+            Text(if (isNew) "${list.name} · własna jednostka" else "Odmiana tej jednostki na wszystkich listach ${G.gen}", fontSize = 12.sp, color = Muted)
         }
         if (isNew) {
             LuxurySectionTitle("Nazwa (jak dla 1 sztuki)")

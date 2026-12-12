@@ -56,6 +56,9 @@ import pl.ambif.ambify.shared.WordGender
 import pl.ambif.ambify.ui.components.AppButton
 import pl.ambif.ambify.ui.components.ButtonRole
 import pl.ambif.ambify.ui.components.FieldError
+import pl.ambif.ambify.ui.components.HowTo
+import pl.ambif.ambify.ui.components.HowToSteps
+import pl.ambif.ambify.ui.components.HowToToggle
 import pl.ambif.ambify.ui.components.RichText
 import pl.ambif.ambify.ui.theme.Luxury
 import pl.ambif.ambify.ui.theme.LuxuryAlertDialog
@@ -386,14 +389,36 @@ fun GroupWordLegacyHost(community: CommunitySummary, onClose: () -> Unit) {
                         ChangeChip { choosing = true }
                     }
                 }
-                RichText(
-                    "Każda grupa może mieć u Ciebie inny typ. Zmienisz go w każdej chwili: **Grupy** → ⋮ → „Typ grupy”.",
-                    fontSize = 13.sp, lineHeight = 18.sp, color = Luxury.TextMuted,
-                )
+                GroupTypeHowTo(community.name, tail = "Każda grupa może mieć u Ciebie inny typ.")
             }
         },
         confirmButton = { AppButton("Rozumiem", ButtonRole.MAIN, Modifier.fillMaxWidth(), onClick = ::done) },
     )
+}
+
+/**
+ * Board 14 (B → C): where to change the type later — the whole path in a sentence, from the module bar to the
+ * option, and „Pokaż krok po kroku ›” that unfolds the same way as numbered steps in place of the sentence.
+ */
+@Composable
+private fun GroupTypeHowTo(communityName: String, tail: String) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (!open) RichText(
+            "Zmienisz go później w ${HowTo.path("Ustawienia", G.ALL.NomPl, communityName, "Typ grupy")}. $tail",
+            fontSize = 13.5.sp, lineHeight = 19.sp, color = Luxury.TextMuted,
+        )
+        HowToToggle(open) { open = !open }
+        if (open) HowToSteps(
+            listOf(
+                "Otwórz **Ustawienia** na pasku modułów.",
+                "Stuknij ${HowTo.OPEN} przy ##${G.ALL.NomPl}##.",
+                "Przy **$communityName** stuknij ${HowTo.OPEN}.",
+                "W części ##Tylko u mnie## wybierz „Typ grupy”.",
+                "Wybierz kafelek albo wpisz własny typ i stuknij [[Zapisz]].",
+            ),
+        )
+    }
 }
 
 /** Shown once per run of the app: dialogue 1b comes back on the next cold start, not on every return from the background. */
@@ -439,7 +464,7 @@ fun GroupWelcomeDialog(community: CommunitySummary, onClose: () -> Unit) {
                 }
                 Text("Wspólny kalendarz, listy i plan dnia — każdy widzi to samo.")
                 GroupWordRow(word) { choosing = true }
-                RichText("Zmienisz go też później: **Grupy** → ⋮ → „Typ grupy”.", fontSize = 13.sp, lineHeight = 18.sp, color = Luxury.TextMuted)
+                GroupTypeHowTo(community.name, tail = "Widzisz go tylko Ty.")
             }
         },
         confirmButton = { AppButton("Zaczynamy", ButtonRole.MAIN, Modifier.fillMaxWidth(), onClick = onClose) },
