@@ -212,14 +212,16 @@ Direction (owner's decision 2026-12-02): everything about school is ONE module "
 - [ ] Password recovery by e-mail link (needs Stage 9)
 - [ ] Sensitive actions (e.g. leaving a community from the Dashboard) confirmed with the phone's lock (PIN / pattern / fingerprint)
 
-### Later — Large screens: Chromebook, then Windows
+### Later — Large screens (tablet, Chromebook) and a Windows version
 
 Owner, 2026-12-05 (AMBiFy 0.7.12 on a Chromebook, landscape 1366×912): every card stretches across the whole screen — the timetable rows, the five day tiles and the Settings cards are a few centimetres tall and over 30 cm wide, with empty space on the right. On wide screens the layout has to change. Screenshots: `images/roadmap/chromebook-plan.png`, `images/roadmap/chromebook-ustawienia.png`.
 
 - [ ] Mock-ups first (canvas): for a wide window, cards in columns / a grid instead of one stretched column (Dashboard widgets side by side, Plan lekcji day + week, Settings as a list beside the open section), a maximum width for forms and popups, the module bar
 - [ ] Mouse and keyboard on a Chromebook (hover, scroll wheel, Esc / Enter), window resizing
 - [ ] Check on ChromeOS: widgets, self-update, notifications; the phone silence makes no sense there (hide it)
-- [ ] Windows later (Android on Windows is gone — needs a separate app or the web; decide after Chromebook)
+- [ ] Tablets (owner, 2026-12-12): size and look of the app on Android tablets, portrait and landscape — the same wide-screen layout as on a Chromebook, plus portrait on a tablet (two columns where it fits, larger touch targets and text than on a phone, popups and sheets not stretched to the full width)
+- [ ] One set of size classes for phone / tablet / Chromebook (compact / medium / expanded width), so every module is designed once for all three; the "Standardy" canvas gets a board for it and every new module's mock-ups show the wide version too
+- [ ] Windows version (owner, 2026-12-12): AMBiFy as a program on a Windows computer, the same account and data from the AMBiFy server. Android on Windows is gone, so it needs its own build — to decide (analysis + owner's choice): Compose Multiplatform desktop (shares most of the Kotlin code with the Android app) or a web version (browser, also usable on any computer). Self-update, notifications and the look per theme as on the phone; phone-only features (silence, kids monitoring) hidden
 
 ### Stage 9 — Access outside home (v1.0)
 
