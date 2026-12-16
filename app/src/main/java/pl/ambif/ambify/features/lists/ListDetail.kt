@@ -222,7 +222,7 @@ private fun MarkingBar(d: Detail, modifier: Modifier) {
             BarAction("Do grupy", AppIcons.GroupAdd, gold = true, modifier = Modifier.weight(1f)) {
                 when {
                     !ui.subItems -> d.onInfo(MessageKind.INFO, "Grupy są w pakiecie premium", "Zaznaczone możesz teraz odhaczyć albo usunąć.")
-                    items.any { !ui.canEdit(list, it) } -> d.onInfo(MessageKind.INFO, "Nie wszystkie są Twoje", "Cudze pozycje przenosi ktoś z dostępem „edytuje i usuwa”. Odznacz je.")
+                    items.any { !ui.canEdit(list, it) } -> d.onInfo(MessageKind.INFO, "Nie wszystkie są Twoje", "Cudze pozycje przenosi ktoś z dostępem „wszystko”. Odznacz je.")
                     else -> d.onDialog(ListDialog.ToGroup(list, items.map { it.id }))
                 }
             }
@@ -235,7 +235,7 @@ private fun MarkingBar(d: Detail, modifier: Modifier) {
         }
         BarAction("Usuń", AppIcons.Trash, danger = true, modifier = Modifier.weight(1f)) {
             if (items.any { !ui.canEdit(list, it) }) {
-                d.onInfo(MessageKind.INFO, "Nie wszystkie są Twoje", "Cudze pozycje usuwa ktoś z dostępem „edytuje i usuwa”. Odznacz je.")
+                d.onInfo(MessageKind.INFO, "Nie wszystkie są Twoje", "Cudze pozycje usuwa ktoś z dostępem „wszystko”. Odznacz je.")
             } else d.onDialog(ListDialog.DeleteMany(list, items.map { it.id }))
         }
     }

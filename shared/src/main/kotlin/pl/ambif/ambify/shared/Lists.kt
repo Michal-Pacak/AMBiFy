@@ -73,7 +73,7 @@ data class ListStyle(
  */
 @Serializable
 enum class AccessLevel(val label: String) {
-    NONE("nie widzi"), SEE("widzi"), CHECK("odhacza"), ADD("dodaje"), EDIT_ALL("edytuje i usuwa");
+    NONE("nie widzi"), SEE("widzi"), CHECK("odhacza"), ADD("dodaje"), EDIT_ALL("wszystko");
 
     fun atLeast(other: AccessLevel) = ordinal >= other.ordinal
 }

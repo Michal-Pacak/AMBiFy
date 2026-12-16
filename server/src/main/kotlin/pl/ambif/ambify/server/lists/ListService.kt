@@ -769,7 +769,7 @@ class ListService(
         val item = ListItems.selectAll().where { (ListItems.id eq (change.itemId ?: "")) and (ListItems.listId eq change.listId) }
             .singleOrNull() ?: throw notFound()
         if (need == null && item[ListItems.addedBy] != membership.user[Users.id] && !level(membership, list).atLeast(AccessLevel.EDIT_ALL)) {
-            throw ApiException(HttpStatusCode.Forbidden, "forbidden", "Cudze pozycje na tej liście zmienia tylko ktoś z dostępem „edytuje i usuwa”.")
+            throw ApiException(HttpStatusCode.Forbidden, "forbidden", "Cudze pozycje na tej liście zmienia tylko ktoś z dostępem „wszystko”.")
         }
         if (item[ListItems.deleted] && !allowDeleted) throw ApiException(HttpStatusCode.Gone, "deleted", "Ktoś usunął już tę pozycję.")
         requireItemLevel(membership, list, item, need ?: AccessLevel.ADD)

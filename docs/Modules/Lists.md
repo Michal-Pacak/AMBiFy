@@ -90,7 +90,7 @@ Boards 10–18 of the Lists canvas (accepted 2026-11-18), migration V009:
   two copies after a sync show "Podwójnie?" → merge (edit + delete) or "różne rzeczy" (remembered on the phone).
 - **PILNE** (`ItemValues.urgent`, part of `DATE`): tasks and deadlines without a date, at the top.
 - **Sorting**: "Sortuj" on every screen sorts only its own level, personal, kept on the phone (`ListPrefs`).
-- **Access** (`ListInfo.access`): rows per role and per person (person beats role): widzi → odhacza → dodaje → edytuje i usuwa cudze;
+- **Access** (`ListInfo.access`): rows per role and per person (person beats role): widzi, odhacza, dodaje, wszystko (też edytuje i usuwa cudze; do 0.8.1 „edytuje i usuwa”);
   the creator and the Owner always everything; never more than the community's table (`LISTS_EDIT_ITEMS`).
   Lists without rows (before 0.7) keep everyone / members.
 - Locked rows: links, photos and files (0.7.1, `LISTS_ATTACHMENTS`), "Dodaj do kalendarza" (Stage 6).

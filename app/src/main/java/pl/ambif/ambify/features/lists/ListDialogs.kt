@@ -520,7 +520,7 @@ private fun AccessEditor(
         if (item != null) {
             MessageBar(MessageKind.INFO, "Tylko zawęża dostęp z listy", "Nikt nie dostanie tu więcej niż na liście „${list.name}”. Kto nie widzi, temu zniknie razem z grupą.")
         }
-        Text("Poziomy od najmniejszego: widzi, odhacza, dodaje, edytuje i usuwa cudze. Każdy zawiera poprzedni.", fontSize = 12.sp, color = Muted, lineHeight = 17.sp)
+        Text("Poziomy od najmniejszego: widzi, odhacza, dodaje, wszystko (też edytuje i usuwa cudze). Każdy zawiera poprzedni.", fontSize = 12.sp, color = Muted, lineHeight = 17.sp)
         if (roles.isEmpty()) {
             MessageBar(MessageKind.STATUS, "Role pojawią się po połączeniu", "Bez sieci lista będzie dla ${G.adj("całego", "całej", "całego")} ${G.gen}; dostęp zmienisz później.", icon = AppIcons.Offline)
         } else {
@@ -1451,7 +1451,7 @@ private fun ItemDialog(
             Text("dodał(a) ${ui.name(it.addedBy)} · ${time(it.addedAt)}$changed", fontSize = 11.sp, color = Faint)
         }
         if (!editable) {
-            Text("Tę pozycję zmienia jej autor albo ktoś z dostępem „edytuje i usuwa”.", fontSize = 12.sp, color = Muted)
+            Text("Tę pozycję zmienia jej autor albo ktoś z dostępem „wszystko”.", fontSize = 12.sp, color = Muted)
             PopupButtons {
                 FramedButton("Zamknij", gold = false, modifier = Modifier.fillMaxWidth(), onClick = onDismiss)
             }
