@@ -176,7 +176,7 @@ Requested 2026-11-18; mock-ups approved first.
 - [ ] Events: title, time, all-day, location, description, participants (members)
 - [ ] Extra activities marked "Dodaj do kalendarza" appear in the chosen calendars
 - [ ] Month view, day/week agenda, create/edit/delete, filter by person
-- [ ] Google Calendar: Google accounts connected in Ustawienia → Konto; for each community the person picks the Google calendar synchronized with it (see [Calendar](Modules/Calendar.md))
+- [ ] Google Calendar (0.8.3, decided 2026-12-16): the group's own Google calendar synchronized 1:1 both ways + personal Google calendars with a filter (see [Calendar](Modules/Calendar.md#calendar-connections))
 - [ ] Later (owner's decision 2026-11-27): private event categories — up to 5 per person, visible only to that person, mainly for filtering (next to the community's up to 12 shared categories)
 - [ ] After v0.8 (owner's decision 2026-11-27): events shown in other communities — both Owners agree (receiving: off / after approval / on; sending: a role permission), only a member of both communities can share, the event stays LINKED (read-only there, follows changes, can be hidden), names of people outside the target community are hidden ("+N osób z …"). v0.8 prepares the data model only
 - [ ] To consider (owner, 2026-11-27): limits of categories (community + private) and colours — show all palette colours with used ones crossed out; above some number of people person colours probably have to give way (e.g. only categories / own colour). Needs a separate design
