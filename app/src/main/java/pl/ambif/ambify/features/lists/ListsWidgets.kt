@@ -215,7 +215,7 @@ private fun MoreText(more: Int) {
 
 @Composable
 private fun Faded(text: String) {
-    Text(text, fontSize = 12.sp, color = Muted, modifier = Modifier.padding(vertical = 8.dp))
+    pl.ambif.ambify.ui.components.RichText(text, fontSize = 12.sp, color = Muted, modifier = Modifier.padding(vertical = 8.dp))
 }
 
 // --- "Lista": one chosen list ---
@@ -335,7 +335,7 @@ private fun ActiveLists(ui: ListsUi, widget: DashboardWidget, interactive: Boole
     val note = if (active.isEmpty()) null else "${active.size} ${plural(active.size, "lista", "listy", "list")}"
     WidgetCard("Aktywne listy", AppIcons.ListLines, note, interactive, onSettings, { onOpen(null) }, modifier, noteColor = Luxury.GoldText) {
         if (active.isEmpty()) {
-            Faded(if (ui.syncedAt == null) "Wczytywanie list…" else "Nie ma jeszcze list. Załóż pierwszą w module Listy.")
+            Faded(if (ui.syncedAt == null) "Wczytywanie list…" else "Nie ma jeszcze list. W module **Listy** załóż pierwszą przyciskiem [[+ Nowa lista]].")
             return@WidgetCard
         }
         Column(modifier = Modifier.fillMaxWidth().heightIn(min = KindRow * 3)) {
@@ -434,7 +434,7 @@ fun ListsWidgetSettings(
         if (type == WidgetType.LIST) {
             LuxurySectionTitle("Która lista?")
             Text("Widget można dodać kilka razy — każdy z inną listą.", fontSize = 12.sp, color = Luxury.TextMuted)
-            if (all.isEmpty()) Faded("Nie ma jeszcze list. Załóż pierwszą w module Listy.")
+            if (all.isEmpty()) Faded("Nie ma jeszcze list. W module **Listy** załóż pierwszą przyciskiem [[+ Nowa lista]].")
             Column {
                 all.forEachIndexed { i, list ->
                     if (i > 0) LuxuryDivider()

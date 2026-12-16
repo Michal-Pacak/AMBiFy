@@ -192,7 +192,7 @@ internal fun TomorrowWidget(
         val inner = Modifier.padding(end = 8.dp)
         when {
             data == null -> Note("Wczytywanie planu…", inner)
-            student == null -> Note("Brak planu lekcji. Dziennik podłącza się w module Plan lekcji.", inner)
+            student == null -> Note("Brak planu lekcji. Dziennik podłączysz w ${pl.ambif.ambify.ui.components.HowTo.path("Plan lekcji", "⚙ Ustawienia planu")} przyciskiem [[Połącz z eduVulcan]].", inner)
             date == null -> Note("Brak lekcji w najbliższych dniach.", inner)
             else -> Column(inner, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 val start = held.firstNotNullOfOrNull { it.span()?.first }
@@ -321,7 +321,7 @@ private fun ChangeLine(lesson: Lesson, half: Boolean = false) {
 
 @Composable
 private fun Note(text: String, modifier: Modifier = Modifier) {
-    Text(text, fontSize = 13.sp, color = Luxury.TextMuted, modifier = modifier.padding(vertical = 6.dp))
+    pl.ambif.ambify.ui.components.RichText(text, fontSize = 13.sp, color = Luxury.TextMuted, modifier = modifier.padding(vertical = 6.dp))
 }
 
 // --- settings ---

@@ -158,7 +158,7 @@ object Help {
             HelpTopic("Święta i przerwy szkolne", listOf(
                 s("Święta mają pomarańczową datę, przerwy i dni wolne — turkusowy pasek.", Mock.TAP, "24"),
                 s("Stuknij szarą linię na górze dnia, żeby zobaczyć szczegóły.", Mock.TAP, "PRZERWA ›"),
-                s("W **Ustawieniach Kalendarza** wybierz województwo — od niego zależą ferie.", Mock.MENU, "mazowieckie"),
+                s("Stuknij trybik na górze **Kalendarza** i wybierz województwo — od niego zależą ferie.", Mock.MENU, "mazowieckie"),
                 s("Tam też dopisz dni wolne ustalone przez szkołę.", Mock.TAP, "+ Dodaj dzień wolny"),
             ), who = "Województwo i dni wolne zmienia Owner i role z uprawnieniem „Dni wolne w szkole”."),
             HelpTopic("Przypomnienia", listOf(
@@ -299,7 +299,7 @@ object Help {
         listOf(
             HelpTopic("Dodawanie zajęć", listOf(s("Wpisz nazwę i miejsce.", Mock.TYPE, "Basen"), s("Zaznacz dzieci, dni i godziny.", Mock.CHECK), s("Stuknij [[Zapisz]] na dole ekranu. Jeśli czegoś brakuje, ekran pokaże to pole na czerwono.", Mock.TAP, "Zapisz"))),
             // B-043 (0.8.1): also straight from the plan (day and week).
-            HelpTopic("Zmiana i usuwanie", listOf(s("Stuknij zajęcia w planie (dzień albo tydzień) albo na tej liście: ⋮, potem „Edytuj”.", Mock.TAP, "Basen"), s("Zmień i zapisz albo stuknij [[Usuń]].", Mock.TAP, "Usuń"))),
+            HelpTopic("Zmiana i usuwanie", listOf(s("Stuknij zajęcia w planie (dzień albo tydzień).", Mock.TAP, "Basen"), s("Albo na tej liście stuknij ⋮ przy zajęciach i wybierz „Edytuj”.", Mock.MENU), s("Zmień i zapisz albo stuknij [[Usuń]].", Mock.TAP, "Usuń"))),
         ),
     )
 
@@ -343,9 +343,9 @@ object Help {
     val SETTINGS get() = HelpScreen(
         "Ustawienia", "Trzy części: Aplikacja (z wyglądem), Konto i ${G.ALL.NomPl}.",
         listOf(
-            HelpTopic("Aplikacja", listOf(s("Stuknij strzałkę przy ##Aplikacja##: motyw, animacje, aktualizacje.", Mock.TAP, "›"))),
-            HelpTopic("Konto", listOf(s("Stuknij strzałkę przy ##Konto##: dane, hasło, zdjęcie, telefony.", Mock.TAP, "›"))),
-            HelpTopic(G.ALL.NomPl, listOf(s("Stuknij strzałkę przy ##${G.ALL.NomPl}##: ludzie, moduły, uprawnienia.", Mock.TAP, "›"))),
+            HelpTopic("Aplikacja", listOf(s("Stuknij ${HowTo.OPEN} przy ##Aplikacja##: motyw, animacje, aktualizacje.", Mock.TAP, "›"))),
+            HelpTopic("Konto", listOf(s("Stuknij ${HowTo.OPEN} przy ##Konto##: dane, hasło, zdjęcie, telefony.", Mock.TAP, "›"))),
+            HelpTopic(G.ALL.NomPl, listOf(s("Stuknij ${HowTo.OPEN} przy ##${G.ALL.NomPl}##: ludzie, moduły, uprawnienia.", Mock.TAP, "›"))),
         ),
     )
 
@@ -537,13 +537,13 @@ object Help {
         "Platform Admin", "Wszystkie ${G.ALL.nomPl} na serwerze, ich moduły i przywileje kont.",
         listOf(
             HelpTopic("Szukanie ${G.gen}", listOf(s("Wpisz nazwę ${G.gen} albo Ownera — lista zawęża się po każdej literze.", Mock.TYPE, "Pac"))),
-            HelpTopic("Moduły i Premium ${G.gen}", listOf(s("Stuknij strzałkę przy ${G.loc}.", Mock.TAP, "›"), s("Przełącz moduł albo „Premium ${G.gen}: motywy”.", Mock.TOGGLE))),
+            HelpTopic("Moduły i Premium ${G.gen}", listOf(s("Stuknij ${HowTo.OPEN} przy ${G.loc}.", Mock.TAP, "›"), s("Przełącz moduł albo „Premium ${G.gen}: motywy”.", Mock.TOGGLE))),
             HelpTopic("Premium konta i ${G.adj("darmowy", "darmowa", "darmowe")} ${G.nom}", listOf(
                 s("Wpisz e-mail albo imię i stuknij podpowiedź.", Mock.TYPE, "ula"),
                 s("Stuknij [[Przyznaj]], [[Nadaj]] albo [[Odbierz]].", Mock.TAP, "Przyznaj"),
             )),
             HelpTopic("Kod resetu dla Ownera", listOf(s("Wpisz e-mail Ownera i stuknij [[Utwórz kod]].", Mock.TAP, "Utwórz kod"))),
-            HelpTopic("Błędy i pomysły", listOf(s("Stuknij strzałkę w karcie ##Błędy i pomysły##.", Mock.TAP, "›"))),
+            HelpTopic("Błędy i pomysły", listOf(s("Stuknij ${HowTo.OPEN} w karcie ##Błędy i pomysły##.", Mock.TAP, "›"))),
         ),
     )
 }

@@ -168,7 +168,7 @@ internal fun LessonsWidget(
         val inner = Modifier.padding(end = 10.dp)
         when {
             data == null -> Muted("Wczytywanie planu…", inner)
-            student == null -> Muted("Brak planu lekcji. Dziennik podłącza się w module Plan lekcji.", inner)
+            student == null -> Muted("Brak planu lekcji. Dziennik podłączysz w ${pl.ambif.ambify.ui.components.HowTo.path("Plan lekcji", "⚙ Ustawienia planu")} przyciskiem [[Połącz z eduVulcan]].", inner)
             day == null -> Muted("Brak lekcji w najbliższych dniach.", inner)
             else -> Column(inner) {
                 val count = LessonsDays.count(widget.height)
@@ -378,7 +378,7 @@ private fun MoreLink(text: String, enabled: Boolean, onClick: () -> Unit) {
 
 @Composable
 private fun Muted(text: String, modifier: Modifier = Modifier, size: Int = 13) {
-    Text(text, fontSize = size.sp, color = Luxury.TextMuted, modifier = modifier.padding(vertical = 6.dp))
+    pl.ambif.ambify.ui.components.RichText(text, fontSize = size.sp, color = Luxury.TextMuted, modifier = modifier.padding(vertical = 6.dp))
 }
 
 /** "dziś, 18:05", "wczoraj, 18:05" or "14.11, 18:05". */

@@ -240,7 +240,7 @@ internal fun SilenceCard(
                 }
             }
             when {
-                member == null -> Text("Najpierw przypisz konto w „Uczniowie i konta”.", fontSize = 12.sp, color = Luxury.TextMuted, modifier = Modifier.padding(start = 42.dp, bottom = 6.dp))
+                member == null -> pl.ambif.ambify.ui.components.RichText("Najpierw przypisz mu konto w karcie ##Uczniowie i konta## wyżej na tym ekranie.", fontSize = 12.sp, color = Luxury.TextMuted, modifier = Modifier.padding(start = 42.dp, bottom = 6.dp))
                 silence == null -> Unit
                 !student.silent && silence.firstOrNull { it.studentId == student.id }.let { it?.override == null && it?.schedules.isNullOrEmpty() } -> Unit
                 else -> {

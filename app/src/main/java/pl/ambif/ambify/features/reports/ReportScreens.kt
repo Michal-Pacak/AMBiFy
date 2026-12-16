@@ -278,7 +278,8 @@ fun MyReportScreen(reportId: String, onBack: () -> Unit) {
         report.explanation?.let { answer ->
             LuxuryCard(spacing = 8.dp) {
                 LuxurySectionTitle("Komentarz zespołu AMBiFy · ${day(report.statusAt)}")
-                Text(answer, fontSize = 15.sp, lineHeight = 21.sp)
+                // Board 14: a ready answer may carry a path („Już naprawione”).
+                pl.ambif.ambify.ui.components.RichText(answer, fontSize = 15.sp, lineHeight = 21.sp)
             }
         }
         LuxuryCard(spacing = 10.dp) {

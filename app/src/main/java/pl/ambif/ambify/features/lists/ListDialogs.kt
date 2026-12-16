@@ -520,7 +520,7 @@ private fun AccessEditor(
         if (item != null) {
             MessageBar(MessageKind.INFO, "Tylko zawęża dostęp z listy", "Nikt nie dostanie tu więcej niż na liście „${list.name}”. Kto nie widzi, temu zniknie razem z grupą.")
         }
-        Text("Poziomy (każdy zawiera poprzedni): widzi → odhacza → dodaje → edytuje i usuwa cudze", fontSize = 12.sp, color = Muted, lineHeight = 17.sp)
+        Text("Poziomy od najmniejszego: widzi, odhacza, dodaje, edytuje i usuwa cudze. Każdy zawiera poprzedni.", fontSize = 12.sp, color = Muted, lineHeight = 17.sp)
         if (roles.isEmpty()) {
             MessageBar(MessageKind.STATUS, "Role pojawią się po połączeniu", "Bez sieci lista będzie dla ${G.adj("całego", "całej", "całego")} ${G.gen}; dostęp zmienisz później.", icon = AppIcons.Offline)
         } else {
@@ -540,12 +540,8 @@ private fun AccessEditor(
             ) {}
             access.filter { it.userId != null }.forEach { entry ->
                 val member = ui.member(entry.userId) ?: return@forEach
-                val byRole = roleLevel(member.role.id)
-                val hint = "rola ${member.role.name} → " + when {
-                    entry.level.ordinal > byRole.ordinal -> "tutaj więcej"
-                    entry.level.ordinal < byRole.ordinal -> "tutaj mniej"
-                    else -> "tyle samo"
-                }
+                // 16.12 (Michał): only the person's role, no comparison with it.
+                val hint = "Rola: ${member.role.name}"
                 LuxuryDivider()
                 AccessRow(member.name + if (member.id == ui.me.id) " (Ty)" else "", hint, entry.level, avatar = member, onRemove = {
                     access = access.filterNot { it.userId == member.id }

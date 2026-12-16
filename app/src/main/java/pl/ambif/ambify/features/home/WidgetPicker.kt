@@ -257,7 +257,7 @@ internal fun LessonsSettings(
         }
         LuxurySectionTitle("Czyje lekcje · można kilka")
         if (data == null) Text("Wczytywanie…", fontSize = 13.sp, color = Luxury.TextMuted)
-        else if (students.isEmpty()) Text("Nikt w ${G.loc} nie ma jeszcze planu lekcji (dziennik podłącza się w module Plan lekcji).", fontSize = 13.sp, color = Luxury.TextMuted)
+        else if (students.isEmpty()) pl.ambif.ambify.ui.components.RichText("Nikt w ${G.loc} nie ma jeszcze planu lekcji. Dziennik podłączysz w ${pl.ambif.ambify.ui.components.HowTo.path("Plan lekcji", "⚙ Ustawienia planu")} przyciskiem [[Połącz z eduVulcan]].", fontSize = 13.sp, color = Luxury.TextMuted)
         students.forEach { student ->
             val on = student.id in people
             val shape = RoundedCornerShape(14.dp)

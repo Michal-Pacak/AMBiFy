@@ -220,7 +220,7 @@ internal fun DiaryConnectScreen(members: List<Member>, onBack: () -> Unit, onDon
                 Text("Otworzy się strona logowania eduvulcan.pl. Zaloguj się jako rodzic — tym samym e-mailem i hasłem co zwykle.", style = MaterialTheme.typography.bodyMedium)
                 Text("AMBiFy nie poznaje Twojego hasła. Wpisujesz je na stronie Vulcana, a AMBiFy dostaje od niego tylko dostęp do odczytu dziennika (tak jak aplikacja mobilna) i pobiera z niego plan.", style = MaterialTheme.typography.bodyMedium)
                 Text("Potem plan odświeża się sam, codziennie o 4:00 i 18:00 (i od razu, gdy stukniesz „Odśwież teraz”).", style = MaterialTheme.typography.bodyMedium)
-                Text("Połączenie odłączysz w każdej chwili w Ustawieniach planu.", style = MaterialTheme.typography.bodyMedium)
+                RichText("Połączenie odłączysz w ${HowTo.path("Plan lekcji", "⚙ Ustawienia planu")}, kiedy zechcesz.", style = MaterialTheme.typography.bodyMedium)
             }
             Notice("Nie pamiętasz hasła? Na stronie logowania jest „Nie pamiętam hasła” — szkoła nie musi nic robić.", Info)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -267,7 +267,7 @@ internal fun DiaryConnectScreen(members: List<Member>, onBack: () -> Unit, onDon
                 }
             }
             error?.let { Notice(it, Failed) }
-            RichText("Zmienisz to później w ${HowTo.path("Plan lekcji", "Ustawienia planu", "Uczniowie i konta")}, kiedy zechcesz.", fontSize = 12.sp, color = Luxury.TextMuted)
+            RichText("Zmienisz to później w ${HowTo.path("Plan lekcji", "⚙ Ustawienia planu", "Uczniowie i konta")}, kiedy zechcesz.", fontSize = 12.sp, color = Luxury.TextMuted)
             GoldButton("Gotowe — pokaż plan", onClick = onDone)
         }
     }

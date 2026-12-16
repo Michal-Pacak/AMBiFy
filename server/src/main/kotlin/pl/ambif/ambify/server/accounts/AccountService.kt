@@ -687,8 +687,16 @@ class AccountService(
     /** For module routes (from Stage 4 on): refuses a module the current community does not have switched on. */
     fun requireModule(session: UserSession, module: ModuleId) {
         transaction(database) {
-            if (module !in communityModules(membership(session).organizationId, session.userId).enabled) {
-                throw ApiException(HttpStatusCode.Forbidden, "module_off", "Moduł ${module.label} nie jest włączony w tej grupie.")
+            val organizationId = membership(session).organizationId
+            if (module !in communityModules(organizationId, session.userId).enabled) {
+                // Board 14: the whole path from the module bar, with the group's real name; plain text with no-break
+                // spaces (older apps show server messages without styles), and the message ends in words.
+                val name = Organizations.select(Organizations.name).where { Organizations.id eq organizationId }.single()[Organizations.name]
+                val path = listOf("Ustawienia", "Grupy", name, "Moduły").joinToString(" → ") { it.replace(' ', ' ') }
+                throw ApiException(
+                    HttpStatusCode.Forbidden, "module_off",
+                    "Moduł ${module.label} nie jest włączony w grupie „$name”. Włączy go Owner w $path, jeśli zechce.",
+                )
             }
         }
     }
