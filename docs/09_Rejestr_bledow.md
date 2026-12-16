@@ -290,12 +290,12 @@ zgłoszenia, kilka po przecinku). Słowa w linii „Stan”:
 - **Proponowana naprawa:** domyślnie uczeń powiązany z moim kontem (`memberId == ja`); jeśli brak — ostatnio wybrany, zapamiętany w telefonie na stałe (per krąg), a dopiero potem pierwszy. Ta sama zasada dla widgetu „Lekcje” przy nowym dodaniu. Sprawdzić u Filipa, czy uczeń „Filip” ma ustawione powiązanie z jego kontem.
 
 ## B-023 · Sugestia: „społeczność” zamiast „krąg”
-- **Stan:** w naprawie 0.8.2
+- **Stan:** naprawiony w 0.8.2
 - **Aplikacja:** PROD 8a4ca242
 - **Zgłoszenie (oryginał):** z aplikacji PROD (Filip, Realme RMX3493, Android 13, wersja kids 0.7.9, ekran „Kręgi”, 27.11, zrzut `docs/images/bledy/B-023.jpg`, zgłoszenie 8a4ca242):
   > nazwa społeczności nazywa się kręgiem (moim zdaniem społeczność lepiej brzmi)
 - **Zgłoszony:** 27.11.2026 (PROD 0.7.9)
-- **Status:** w TEST 0.7.195 (16.12.2026; ścieżki wg planszy 14 w całej aplikacji, poziom „wszystko” w Dostępie do listy) · plan: wydanie 0.8.2
+- **Status:** naprawiony w 0.8.2 (PROD 16.12.2026) · wcześniej: w TEST 0.7.195 (16.12.2026; ścieżki wg planszy 14 w całej aplikacji, poziom „wszystko” w Dostępie do listy) · plan: wydanie 0.8.2
 - **27.11.2026 (Michał):** na razie nierozwiązane — powrót do „społeczności” mu się nie podoba, ale „krąg” podoba mu się coraz mniej. Szuka nowej nazwy (prompt do innych AI przygotowany w czacie). Nie wchodzi do 0.8.0, dopóki nazwa nie jest wybrana.
 - **Decyzja (Michał, 27.11.2026):** każdy użytkownik sam wybiera, jak nazywa grupę u siebie (ustawienie aplikacji, nie grupy):
   > JA myslalem raczej w kontekscie decyzji usera na poziomie aplikacji. My miedzy soba to nazywamy kręgiem, filip ma ekipe, żona rodzinę a bartek [własne słowo]
@@ -565,12 +565,12 @@ zgłoszenia, kilka po przecinku). Słowa w linii „Stan”:
 - **Proponowana naprawa:** efekty przejścia między ekranami zależne od motywu (np. Luxury — złote przenikanie, Neon — błysk, Kod — „przewinięcie” linii), ekran pokazuje się dopiero, gdy ma pierwsze dane; wybór na planszy przed kodem.
 
 ## B-052 · „Zgłoś błąd lub pomysł”: kilka stuknięć = kilka ekranów, [Cofnij] cofa przez wszystkie
-- **Stan:** w naprawie 0.8.2
+- **Stan:** naprawiony w 0.8.2
 - **Zgłoszenie (oryginał):** Michał w czacie, 11.12.2026:
   > dopisz, że po kliknięciu "zgłoś" w błą lunbb pomysł - dajemy albo ekran podsumowania i powrót do orygianalnego albo zamykamy okno. teraz można kliknąc kilka razy zgłoś i potem cofnij cofa przez kilka ekranów zanim wróci 1 ekran.
   > Tdo przejrzenia w calej aplikacji
 - **Zgłoszony:** 11.12.2026 (TEST 0.7.188 / PROD 0.8.1)
-- **Status:** w TEST 0.7.190 (11.12.2026) · plan: wydanie 0.8.2
+- **Status:** naprawiony w 0.8.2 (PROD 16.12.2026) · wcześniej: w TEST 0.7.190 (11.12.2026)
 - **Co się dzieje:** kilka szybkich stuknięć w przycisk otwierający „Zgłoś błąd lub pomysł” (z pomocy „?” albo z Ustawień) otwiera ten sam ekran kilka razy, jeden na drugim. Po wysłaniu wraca się tylko o jeden ekran — na kolejną kopię formularza — i [Cofnij] trzeba stukać kilka razy, zanim pokaże się ekran, z którego zgłaszano.
 - **Przyczyna:** w `AppNavHost.kt` każde przejście to zwykłe `navController.navigate(...)` bez `launchSingleTop` i bez blokady drugiego stuknięcia, więc każde stuknięcie (także w trakcie animacji przejścia) dokłada ekran na stos. Po [Wyślij] `ReportBugScreen` woła `onBack()` = `popBackStack()`, czyli zdejmuje tylko jedną kopię. To samo dotyczy pozostałych ~20 przejść w aplikacji (Moje zgłoszenia, sekcje grupy, edytor motywu, szczegóły zgłoszeń…).
 - **Proponowana naprawa:**
@@ -581,11 +581,11 @@ zgłoszenia, kilka po przecinku). Słowa w linii „Stan”:
 - **Naprawa (TEST 0.7.189–0.7.190):** `core/navigation/NavOpen.kt` — `NavController.open(route)`: `launchSingleTop` i blokada ponownego stuknięcia przez 0,6 s, użyte we wszystkich przejściach po stuknięciu w `AppNavHost.kt` (przekierowania logowania/startu zostają przy `navigate`); po [Wyślij] `popBackStack(ReportBug, inclusive = true)` — zdejmuje formularz i wraca na ekran zgłaszania, dymek „Dzięki!” jak dotąd. Sprawdzone na S10+: 3 szybkie stuknięcia w „Zgłoś błąd lub pomysł” → jeden formularz; po [Wyślij] ekran Aplikacja, jedno [<] → Ustawienia.
 
 ## B-053 · Kalendarz → zajęcia z Planu lekcji: [Cofnij] wraca do Planu lekcji, nie do Kalendarza
-- **Stan:** w naprawie 0.8.2
+- **Stan:** naprawiony w 0.8.2
 - **Zgłoszenie (oryginał):** Michał w czacie, 11.12.2026:
   > kolejny bład - jesli wejde w wydarzenie z kalendarza, które jest brane z plkanu lekcji to po kliknieciu cofnij nie wracam do kalendarza a do planu lekcji
 - **Zgłoszony:** 11.12.2026 (PROD 0.8.1 / TEST 0.7.188)
-- **Status:** w TEST 0.7.190 (11.12.2026) · plan: wydanie 0.8.2
+- **Status:** naprawiony w 0.8.2 (PROD 16.12.2026) · wcześniej: w TEST 0.7.190 (11.12.2026)
 - **Co się dzieje:** w Kalendarzu stuknięcie w zajęcia dodatkowe (wydarzenie z Planu lekcji) otwiera ich formularz, ale [Cofnij] prowadzi na ekran główny Planu lekcji zamiast z powrotem do Kalendarza.
 - **Przyczyna:** naprawa B-043 (0.8.1) w `AppNavHost.kt` (`onOpenActivity`) przełącza cały moduł na Plan lekcji (`navigateToBottomDestination(Timetable)`) i dopiero tam otwiera formularz przez `TimetableNavigation.open`. Formularz jest podekranem Planu lekcji, więc [Cofnij] zamyka go do ekranu Planu lekcji, a Kalendarza nie ma już na stosie (przełączenie modułu go zastąpiło). Pasek modułów pokazuje przy tym Plan lekcji jako bieżący.
 - **Proponowana naprawa:** formularz zajęć dodatkowych jako osobny ekran (trasa z id zajęć) otwierany NAD Kalendarzem, bez przełączania modułu — [Cofnij] i [Zapisz]/[Anuluj] wracają do Kalendarza w tym samym miejscu (dzień/tydzień), pasek modułów zostaje na Kalendarzu. Z Planu lekcji ten sam ekran otwiera się jak dziś. Przejrzeć przy tym inne skoki między modułami (np. „Czeka na Ciebie” → Kalendarz/Listy) pod kątem tego, dokąd prowadzi [Cofnij] — zgodnie z B-052 i zasadą „pasek modułów nadrzędny”.

@@ -2,6 +2,31 @@
 <!-- Pełna lista zmian dla domowników (strona /zmiany). Najnowsza wersja na górze.
      Format: "## wersja · data", "### dział", "- punkt", "  - podpunkt". Okienko „Co nowego” = app/whatsnew.txt (3–4 krótkie punkty). -->
 
+## 0.8.2 · 16 grudnia 2026
+
+### Grupy
+- Ludzi, z którymi dzielisz aplikację, AMBiFy nazywa teraz zwyczajnie **grupą**. Każdy sam ustala **typ grupy**, osobno dla każdej swojej grupy: Rodzina, Klasa, Drużyna, Ekipa, Grono, Krąg albo własne słowo (z odmianą, którą można poprawić). Typ widzisz tylko Ty.
+- Typ zmienisz w *Ustawienia → Grupy → nazwa grupy → Typ grupy*, kiedy zechcesz. Na liście grup typ widać pod nazwą.
+- Przy zakładaniu nowej grupy od razu wybierasz jej typ.
+- Nowa osoba na start widzi powitanie, a po każdym dołączeniu z kodem okno **„Witaj w grupie”**.
+- Po tej aktualizacji raz pokaże się okno: dotychczasowa nazwa **Krąg** zostaje, dopóki jej nie zmienisz — przycisk **✎ Zmień** jest od razu w oknie.
+
+### Instrukcje
+- Wskazówki „gdzie to zmienić” w oknach i w pomocy „?” zaczynają się od paska modułów i używają nazw, które widzisz na ekranie (np. nazwy Twojej grupy). Nie łamią się w połowie.
+- **Pokaż krok po kroku** rozwija w tym samym oknie numerowane kroki; w pomocy „?” kroki są od razu rozwinięte.
+
+### Poruszanie się po aplikacji
+- Jedno stuknięcie otwiera ekran tylko raz — także **Zgłoś błąd lub pomysł**. Po wysłaniu zgłoszenia dymek „Dzięki!” i powrót tam, skąd zgłaszałeś.
+- Zajęcia dodatkowe otwarte z Kalendarza: **[<]** wraca do Kalendarza, w tym samym dniu i widoku.
+
+### Listy
+- **Dostęp do listy**: najwyższy poziom nazywa się krótko **„wszystko”** (widzi, odhacza, dodaje, edytuje i usuwa cudze). Przy osobie widać jej rolę, np. „Rola: User”.
+
+### Poprawki
+- Linia nad przyciskami w złotych oknach pokazuje się tylko wtedy, gdy okno się przewija (wcześniej wyglądała jak ucięty tekst).
+- Wybór typu grupy: przyciski stoją tuż nad klawiaturą.
+- Gdy moduł jest wyłączony, komunikat mówi, gdzie Owner może go włączyć.
+
 ## 0.8.1 · 10 grudnia 2026
 
 ### Przypomnienia
