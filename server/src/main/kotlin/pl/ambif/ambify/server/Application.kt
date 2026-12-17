@@ -26,6 +26,7 @@ import pl.ambif.ambify.server.lists.ListFileStore
 import pl.ambif.ambify.server.lists.ListService
 import pl.ambif.ambify.server.attention.attentionRoutes
 import pl.ambif.ambify.server.calendar.calendarRoutes
+import pl.ambif.ambify.server.calendar.google.googleRoutes
 import pl.ambif.ambify.server.lists.listRoutes
 import pl.ambif.ambify.server.timetable.DiarySchedule
 import pl.ambif.ambify.server.timetable.TimetableService
@@ -65,6 +66,12 @@ fun main() {
         DemoSeed.seedIfEmpty(accounts, tokens)?.let { timetable.seedDemo(it) }
     }
     DiarySchedule.start(timetable)
+    // 0.8.3: Kalendarz Google grupy when the OAuth client is configured.
+    val google = config.googleOauthPath?.let { path ->
+        runCatching { pl.ambif.ambify.server.calendar.google.HttpGoogleApi(pl.ambif.ambify.server.calendar.google.GoogleClient.load(File(path), config.googleRedirect)) }
+            .onFailure { org.slf4j.LoggerFactory.getLogger("google").warn("Google OAuth client {}: {}", path, it.message) }
+            .getOrNull()
+    }
     embeddedServer(Netty, port = config.port, host = config.host) {
         module(
             database,
@@ -79,6 +86,9 @@ fun main() {
             dataDir.resolve("reports"),
             push,
             File(config.registerPath),
+            google,
+            config.googleReturnScheme,
+            googleBackground = true,
         )
     }.start(wait = true)
 }
@@ -102,12 +112,22 @@ fun Application.module(
     push: pl.ambif.ambify.server.push.Push = pl.ambif.ambify.server.push.Push(database),
     /** 0.8.1: statuses from the bug register (register-sync.py); null = none (tests). */
     registerFile: File? = null,
+    /** 0.8.3: Google (null = Kalendarz Google off; tests give a fake). */
+    google: pl.ambif.ambify.server.calendar.google.GoogleApi? = null,
+    googleReturnScheme: String = "ambify",
+    /** The rounds every 15 s / 5 min; tests call GoogleCalendarService.tick() themselves. */
+    googleBackground: Boolean = false,
 ) {
     val accounts = AccountService(database, tokens)
     val timetable = TimetableService(database, accounts, vault, wake = push::wake)
     val listFiles = ListFileStore(listFilesDir)
     val lists = ListService(database, accounts, files = listFiles)
     val calendar = pl.ambif.ambify.server.calendar.CalendarService(database, accounts, feed = timetable::calendarFeed)
+    val googleCalendar = pl.ambif.ambify.server.calendar.google.GoogleCalendarService(
+        database, accounts, vault, google, googleReturnScheme, feed = timetable::calendarFeed,
+    )
+    if (googleBackground) googleCalendar.startBackground()
+    attributes.put(GoogleServiceKey, googleCalendar)
     val attention = pl.ambif.ambify.server.attention.AttentionService(database, accounts)
     val photos = pl.ambif.ambify.server.accounts.ProfilePhotos(database, accounts, photosDir)
     val themes = pl.ambif.ambify.server.accounts.ThemeService(database, accounts, wallpapersDir)
@@ -129,6 +149,7 @@ fun Application.module(
         timetableRoutes(timetable)
         listRoutes(lists, listFiles)
         calendarRoutes(calendar)
+        googleRoutes(googleCalendar)
         attentionRoutes(attention)
         releaseRoutes(releases)
         publicPages()
@@ -164,3 +185,6 @@ private fun ApplicationCall.appInfo() = AppInfo(
 // Read from the jar manifest; "dev" when started from Gradle without a jar.
 fun serverVersion(): String =
     ServerConfig::class.java.`package`?.implementationVersion ?: "dev"
+
+/** 0.8.3: the Google service of this application, for the tests (tick, sync). */
+val GoogleServiceKey = io.ktor.util.AttributeKey<pl.ambif.ambify.server.calendar.google.GoogleCalendarService>("google-calendar")

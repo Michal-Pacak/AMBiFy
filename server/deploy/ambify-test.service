@@ -14,6 +14,11 @@ Environment=AMBIFY_DEMO=1
 Environment=AMBIFY_BACKUP_CHECK=0
 # 0.7.11: Firebase key for push (outside the repo, 600).
 Environment=AMBIFY_FCM_KEY=%h/.config/ambify/fcm-key.json
+# 0.8.3: Kalendarz Google — the OAuth client (outside the repo, 600); Google comes back through the public nginx path
+# /test/google/callback (nginx-ambify-public.conf), and the browser returns to the TEST app (ambifytest://).
+Environment=AMBIFY_GOOGLE_OAUTH=%h/.config/ambify/google-oauth.json
+Environment=AMBIFY_GOOGLE_REDIRECT=https://ambify.pacak.waw.pl/test/google/callback
+Environment=AMBIFY_GOOGLE_RETURN=ambifytest
 Environment=AMBIFY_REGISTER=%h/.local/share/ambify-test/register/report-status.json
 Environment=JAVA_OPTS=-Xmx192m
 ExecStart=%h/.local/opt/ambify-test/bin/server

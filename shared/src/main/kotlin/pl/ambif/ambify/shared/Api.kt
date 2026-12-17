@@ -30,11 +30,17 @@ object ApiLevels {
     const val ONE_TIME_SILENCE = 3
     /** 0.8.1: ReportStatus.TRIAGE ("W analizie"). */
     const val REPORT_TRIAGE = 4
-    const val CURRENT = REPORT_TRIAGE
+    /** 0.8.3: Kalendarz Google grupy — Action.CALENDAR_GOOGLE_GROUP. */
+    const val GOOGLE = 5
+    const val CURRENT = GOOGLE
 
     private val SINCE_CALENDAR_ACTIONS = setOf(Action.CALENDAR_CATEGORIES, Action.CALENDAR_REMIND_OTHERS, Action.CALENDAR_SCHOOL_DAYS)
 
-    fun knows(level: Int, action: Action): Boolean = level >= CALENDAR || action !in SINCE_CALENDAR_ACTIONS
+    fun knows(level: Int, action: Action): Boolean = when (action) {
+        in SINCE_CALENDAR_ACTIONS -> level >= CALENDAR
+        Action.CALENDAR_GOOGLE_GROUP -> level >= GOOGLE
+        else -> true
+    }
     fun knows(level: Int, feature: Feature): Boolean = level >= CALENDAR || feature != Feature.CALENDAR_REMINDERS
 
     /** The schedules an app of [level] may get: without one-time ones below [ONE_TIME_SILENCE]. */

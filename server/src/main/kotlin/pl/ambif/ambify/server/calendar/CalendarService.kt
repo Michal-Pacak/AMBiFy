@@ -34,6 +34,7 @@ import pl.ambif.ambify.shared.ChangeResult
 import pl.ambif.ambify.shared.EventKind
 import pl.ambif.ambify.shared.EventTarget
 import pl.ambif.ambify.shared.EventValues
+import pl.ambif.ambify.shared.GoogleCalendar
 import pl.ambif.ambify.shared.ExtraActivity
 import pl.ambif.ambify.shared.Feature
 import pl.ambif.ambify.shared.Frequency
@@ -585,7 +586,8 @@ class CalendarService(
         values = values(row),
         exceptions = exceptions(row),
         createdBy = row[CalendarEvents.createdBy],
-        createdByName = names[row[CalendarEvents.createdBy]].orEmpty(),
+        // 0.8.3: added in the group's Google calendar — "Kalendarz Google" (plansza 17, ekran 5).
+        createdByName = names[row[CalendarEvents.createdBy]] ?: if (row[CalendarEvents.createdBy] == GoogleCalendar.AUTHOR) GoogleCalendar.AUTHOR_NAME else "",
         createdAt = row[CalendarEvents.createdAt],
         changedBy = row[CalendarEvents.changedBy],
         changedAt = row[CalendarEvents.changedAt],
@@ -707,19 +709,9 @@ class CalendarService(
         return "„${values.title}” · $day $time · dla: $who$repeats"
     }
 
-    private fun currentRev(organizationId: String): Long =
-        CalendarRevs.selectAll().where { CalendarRevs.organizationId eq organizationId }.singleOrNull()?.get(CalendarRevs.rev) ?: 0
+    private fun currentRev(organizationId: String): Long = CalendarRevisions.current(organizationId)
 
-    /** The circle's next change number. Must run in a transaction. */
-    private fun nextRev(organizationId: String): Long {
-        val next = currentRev(organizationId) + 1
-        if (next == 1L) {
-            CalendarRevs.insert { it[CalendarRevs.organizationId] = organizationId; it[rev] = next }
-        } else {
-            CalendarRevs.update({ CalendarRevs.organizationId eq organizationId }) { it[rev] = next }
-        }
-        return next
-    }
+    private fun nextRev(organizationId: String): Long = CalendarRevisions.next(organizationId)
 
     /** Calendar settings and categories are done at once or not at all. */
     private fun require(membership: Membership, action: Action) {

@@ -4,6 +4,7 @@ import java.io.File
 import java.time.Duration
 import java.time.Instant
 import org.jetbrains.exposed.v1.jdbc.Database
+import org.jetbrains.exposed.v1.jdbc.selectAll
 import pl.ambif.ambify.shared.CheckStatus
 import pl.ambif.ambify.shared.DiagnosticResult
 
@@ -42,6 +43,7 @@ class Diagnostics(private val checks: List<DiagnosticCheck>) {
                     if (config.backupCheck) backup(File(config.backupDir))
                     else DiagnosticResult("backup", "Kopia na NAS", CheckStatus.NOT_AVAILABLE, "serwer TEST — bez codziennej kopii")
                 },
+                DiagnosticCheck { google(database, config.googleOauthPath != null) },
                 // Modules planned in the roadmap; replaced by real checks when they are built.
                 DiagnosticCheck { DiagnosticResult("assistant", "Asystent AI", CheckStatus.NOT_AVAILABLE, "od Stage 1A") },
                 DiagnosticCheck { DiagnosticResult("timetable", "Plan lekcji", CheckStatus.NOT_AVAILABLE, "od Stage 4") },
@@ -55,6 +57,20 @@ class Diagnostics(private val checks: List<DiagnosticCheck>) {
                 DiagnosticResult("version", "Zgodność wersji", CheckStatus.OK, versions)
             } else {
                 DiagnosticResult("version", "Zgodność wersji", CheckStatus.ERROR, "Zaktualizuj aplikację ($versions)")
+            }
+        }
+
+        /** 0.8.3: Kalendarz Google grupy — the connections, and those that need someone to connect again. */
+        fun google(database: Database, configured: Boolean): DiagnosticResult {
+            if (!configured) return DiagnosticResult("google", "Kalendarz Google", CheckStatus.NOT_AVAILABLE, "nie włączony na tym serwerze")
+            val problems: List<String?> = org.jetbrains.exposed.v1.jdbc.transactions.transaction(database) {
+                pl.ambif.ambify.server.calendar.google.GoogleConnections.selectAll().map { it[pl.ambif.ambify.server.calendar.google.GoogleConnections.problem] }
+            }
+            val all = problems.size
+            val broken = problems.count { it != null }
+            return when {
+                broken > 0 -> DiagnosticResult("google", "Kalendarz Google", CheckStatus.WARNING, "połączone grupy: $all, do ponownego połączenia: $broken")
+                else -> DiagnosticResult("google", "Kalendarz Google", CheckStatus.OK, "połączone grupy: $all")
             }
         }
 

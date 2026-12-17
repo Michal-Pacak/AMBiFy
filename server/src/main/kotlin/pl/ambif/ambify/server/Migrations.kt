@@ -36,6 +36,7 @@ object Migrations {
         "V024__one_time_silence.sql",
         "V025__group_word.sql",
         "V026__group_word_per_community.sql",
+        "V027__google_calendar.sql",
     )
 
     /** First line of a file that rebuilds a table: it runs with foreign keys off, checked before commit. */

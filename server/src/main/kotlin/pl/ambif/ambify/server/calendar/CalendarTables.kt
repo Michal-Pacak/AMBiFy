@@ -1,6 +1,10 @@
 package pl.ambif.ambify.server.calendar
 
 import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.update
 
 // Mirrors of the tables created by V022__calendar.sql (the SQL file is the source of truth).
 
@@ -63,4 +67,22 @@ object CalendarChangesDone : Table("calendar_changes_done") {
     val queued = bool("queued")
     val createdAt = long("created_at")
     override val primaryKey = PrimaryKey(id)
+}
+
+/** A circle's change counter: every change of the Calendar takes the next number (phones ask "since"). */
+internal object CalendarRevisions {
+    /** Must run in a transaction. */
+    fun current(organizationId: String): Long =
+        CalendarRevs.selectAll().where { CalendarRevs.organizationId eq organizationId }.singleOrNull()?.get(CalendarRevs.rev) ?: 0
+
+    /** The circle's next change number. Must run in a transaction. */
+    fun next(organizationId: String): Long {
+        val next = current(organizationId) + 1
+        if (next == 1L) {
+            CalendarRevs.insert { it[CalendarRevs.organizationId] = organizationId; it[rev] = next }
+        } else {
+            CalendarRevs.update({ CalendarRevs.organizationId eq organizationId }) { it[rev] = next }
+        }
+        return next
+    }
 }

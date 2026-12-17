@@ -17,6 +17,12 @@ data class ServerConfig(
     val fcmKeyPath: String? = null,
     /** 0.8.1: report statuses from the bug register, written by server/deploy/register-sync.py (deploy.sh keeps it). */
     val registerPath: String = "/opt/ambify-server/register/report-status.json",
+    /** 0.8.3: the Google OAuth client (client_secret JSON, "web"); null = Kalendarz Google off on this server. */
+    val googleOauthPath: String? = null,
+    /** Where Google comes back after signing in (must be on the client's list in Google Cloud Console). */
+    val googleRedirect: String = "https://ambify.pacak.waw.pl/google/callback",
+    /** The app's address scheme for coming back from the browser: "ambify", the TEST app "ambifytest". */
+    val googleReturnScheme: String = "ambify",
 ) {
     companion object {
         fun fromEnv(env: Map<String, String> = System.getenv()) = ServerConfig(
@@ -30,6 +36,9 @@ data class ServerConfig(
             backupCheck = env["AMBIFY_BACKUP_CHECK"] != "0",
             fcmKeyPath = env["AMBIFY_FCM_KEY"]?.takeIf { it.isNotBlank() },
             registerPath = env["AMBIFY_REGISTER"] ?: "/opt/ambify-server/register/report-status.json",
+            googleOauthPath = env["AMBIFY_GOOGLE_OAUTH"]?.takeIf { it.isNotBlank() },
+            googleRedirect = env["AMBIFY_GOOGLE_REDIRECT"] ?: "https://ambify.pacak.waw.pl/google/callback",
+            googleReturnScheme = env["AMBIFY_GOOGLE_RETURN"] ?: "ambify",
         )
     }
 }
