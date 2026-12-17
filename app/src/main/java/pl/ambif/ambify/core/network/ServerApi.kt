@@ -258,8 +258,8 @@ class ServerApi(
     suspend fun googleStart(email: String?): pl.ambif.ambify.shared.GoogleStart =
         post(pl.ambif.ambify.shared.GooglePaths.START, pl.ambif.ambify.shared.GoogleStartRequest(email))
     suspend fun googleCalendars(authId: String): pl.ambif.ambify.shared.GoogleCalendars = get(pl.ambif.ambify.shared.GooglePaths.calendars(authId))
-    suspend fun googleConnect(authId: String, calendarId: String?, create: Boolean): pl.ambif.ambify.shared.GoogleState =
-        post(pl.ambif.ambify.shared.GooglePaths.connect(authId), pl.ambif.ambify.shared.GoogleConnectRequest(calendarId, create))
+    suspend fun googleConnect(authId: String, calendarId: String?, create: Boolean, name: String? = null): pl.ambif.ambify.shared.GoogleState =
+        post(pl.ambif.ambify.shared.GooglePaths.connect(authId), pl.ambif.ambify.shared.GoogleConnectRequest(calendarId, create, name))
     suspend fun googleSyncNow(): pl.ambif.ambify.shared.GoogleState = post(pl.ambif.ambify.shared.GooglePaths.SYNC_NOW, null as String?)
     suspend fun googleDisconnect(): pl.ambif.ambify.shared.GoogleState =
         json.decodeFromString(send("DELETE", pl.ambif.ambify.shared.GooglePaths.STATE, null, auth = true))

@@ -297,7 +297,11 @@ internal object GoogleMapping {
     )
 
     /** An instant around [date] in Warsaw, RFC 3339 (for asking Google for the instances of one day). */
-    fun instant(date: LocalDate, days: Long): String = date.plusDays(days).atStartOfDay(ZONE).toOffsetDateTime().toString()
+    // Live on TEST 17.12: OffsetDateTime.toString() drops ":00" seconds ("…T00:00+01:00") and Google answers 400 —
+    // RFC 3339 needs the seconds.
+    fun instant(date: LocalDate, days: Long): String = date.plusDays(days).atStartOfDay(ZONE).format(RFC3339)
+
+    private val RFC3339 = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssXXX")
 
     private val DAYS = listOf("MO", "TU", "WE", "TH", "FR", "SA", "SU")
     private val BASIC_DATE = DateTimeFormatter.BASIC_ISO_DATE

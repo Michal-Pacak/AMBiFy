@@ -177,7 +177,10 @@ class GoogleCalendarService(
         val (auth, organizationId) = signedIn(session, authId)
         val accessToken = tokenFor(auth)
         val calendar = if (request.create) {
-            google.createCalendar(accessToken, transaction(database) { communityName(organizationId) })
+            // Michał 17.12: the group's name is only suggested — the person may call it otherwise.
+            val name = request.name?.trim()?.takeIf { it.isNotEmpty() } ?: transaction(database) { communityName(organizationId) }
+            if (name.length > NAME_MAX) throw ApiException(HttpStatusCode.BadRequest, "invalid_request", "Nazwa kalendarza może mieć najwyżej $NAME_MAX znaków.")
+            google.createCalendar(accessToken, name)
         } else {
             val id = request.calendarId ?: throw ApiException(HttpStatusCode.BadRequest, "invalid_request", "Wybierz kalendarz.")
             google.calendars(accessToken).firstOrNull { it.id == id && it.writable }
@@ -325,7 +328,13 @@ class GoogleCalendarService(
         }
         // Series first, their changed occurrences after (they need the series).
         val (instances, masters) = items.partition { it.text("recurringEventId") != null }
-        masters.forEach { item -> transaction(database) { applyMaster(organizationId, item) } }
+        // Copies of extra activities left from an earlier connection to this calendar go away (one way, AMBiFy's own).
+        val strays = mutableListOf<String>()
+        masters.forEach { item -> transaction(database) { applyMaster(organizationId, item)?.let(strays::add) } }
+        strays.forEach { id ->
+            google.delete(token, calendarId, id)
+            transaction(database) { note(organizationId, FROM_GOOGLE, null, "zajęcia: usunięto zbędną kopię z wcześniejszego połączenia") }
+        }
         instances.forEach { item -> transaction(database) { applyInstance(organizationId, item) } }
         if (syncToken == null) {
             // A full list: what is linked but not there any more was deleted in Google meanwhile.
@@ -341,9 +350,12 @@ class GoogleCalendarService(
         }
     }
 
-    /** A series or a single event from Google. Must run in a transaction. */
-    private fun applyMaster(organizationId: String, item: JsonObject) {
-        val googleId = item.text("id") ?: return
+    /**
+     * A series or a single event from Google. Must run in a transaction. Returns the Google id of an extra activity
+     * copy to delete (left from an earlier connection while the activity already has its copy).
+     */
+    private fun applyMaster(organizationId: String, item: JsonObject): String? {
+        val googleId = item.text("id") ?: return null
         val link = linkByGoogle(organizationId, googleId)
         if (item.text("status") == "cancelled") {
             if (link != null) {
@@ -354,9 +366,10 @@ class GoogleCalendarService(
                     deleteFromGoogle(organizationId, link)
                 }
             }
-            return
+            return null
         }
-        if (link?.get(GoogleEventLinks.activity) == true || GoogleMapping.activityId(item) != null) return
+        if (link?.get(GoogleEventLinks.activity) == true) return null
+        GoogleMapping.activityId(item)?.let { activityId -> return adoptActivity(organizationId, activityId, googleId, item) }
         if (link != null) {
             val row = eventRow(link[GoogleEventLinks.eventId])
             if (row == null) {
@@ -364,19 +377,22 @@ class GoogleCalendarService(
             } else {
                 // A deleted one goes away from Google in the push of this round.
                 if (!row[CalendarEvents.deleted]) applyChange(organizationId, item, row, link)
-                return
+                return null
             }
         }
         // Not linked yet: ours from an earlier connection to this calendar, or the same event in both, or a new one.
         val known = GoogleMapping.ambifyId(item)?.let { eventRow(it) }
             ?.takeIf { it[CalendarEvents.organizationId] == organizationId && !it[CalendarEvents.deleted] && linkByEvent(organizationId, it[CalendarEvents.id]) == null }
-        val converted = GoogleMapping.fromGoogle(item, known?.let { values(it) }) ?: return note(organizationId, FROM_GOOGLE, null, "pominięte (nieczytelny czas): ${item.text("summary")}")
+        val converted = GoogleMapping.fromGoogle(item, known?.let { values(it) }) ?: run {
+            note(organizationId, FROM_GOOGLE, null, "pominięte (nieczytelny czas): ${item.text("summary")}")
+            return null
+        }
         val twin = known ?: twin(organizationId, converted.values)
         if (twin != null) {
             // Merged (decision 3a): AMBiFy's version goes to Google with the next push (synced_rev 0).
             link(organizationId, twin[CalendarEvents.id], googleId, syncedRev = 0, etag = item.text("etag"))
             note(organizationId, FROM_GOOGLE, twin[CalendarEvents.id], "połączone z wydarzeniem AMBiFy: ${converted.values.title}")
-            return
+            return null
         }
         val eventId = UUID.randomUUID().toString()
         val exdates = GoogleMapping.exdates(item.array("recurrence")).map { OccurrenceException(it, cancelled = true) }
@@ -395,6 +411,7 @@ class GoogleCalendarService(
         }
         link(organizationId, eventId, googleId, syncedRev = rev, etag = item.text("etag"))
         if (!converted.supported) note(organizationId, FROM_GOOGLE, eventId, "uproszczone powtarzanie: ${item.array("recurrence")}")
+        return null
     }
 
     /** A linked event changed in Google: the later change wins. Must run in a transaction. */
@@ -519,12 +536,29 @@ class GoogleCalendarService(
         val values = values(row)
         val body = GoogleMapping.toGoogle(eventId, values)
         val saved = if (link != null) {
+            val googleId = link[GoogleEventLinks.googleId]
             try {
-                google.update(token, calendarId, link[GoogleEventLinks.googleId], body)
+                // Only over the version AMBiFy last saw: a change made in Google since then is not overwritten blindly.
+                google.update(token, calendarId, googleId, body, ifMatch = link[GoogleEventLinks.etag])
             } catch (e: GoogleHttpException) {
-                // Deleted in Google meanwhile and changed in AMBiFy later: the later change wins, it comes back.
-                if (e.status != 404 && e.status != 410) throw e
-                google.insert(token, calendarId, body)
+                when (e.status) {
+                    // Deleted in Google meanwhile and changed in AMBiFy later: the later change wins, it comes back.
+                    404, 410 -> google.insert(token, calendarId, body)
+                    // Changed in both since the last round: the later change wins (the same rule as when taking from Google).
+                    412 -> {
+                        val current = google.event(token, calendarId, googleId)
+                        val googleWon = transaction(database) {
+                            val fresh = eventRow(eventId) ?: return@transaction true
+                            val freshLink = linkByEvent(organizationId, eventId) ?: return@transaction true
+                            applyChange(organizationId, current, fresh, freshLink)
+                            val after = linkByEvent(organizationId, eventId)
+                            after != null && after[GoogleEventLinks.syncedRev] >= (eventRow(eventId)?.get(CalendarEvents.rev) ?: 0)
+                        }
+                        if (googleWon) return
+                        google.update(token, calendarId, googleId, body)
+                    }
+                    else -> throw e
+                }
             }
         } else {
             google.insert(token, calendarId, body)
@@ -599,6 +633,25 @@ class GoogleCalendarService(
             google.delete(token, calendarId, link[GoogleEventLinks.googleId])
             transaction(database) { unlink(organizationId, link[GoogleEventLinks.eventId]) }
         }
+    }
+
+    /**
+     * An extra activity's copy found in Google but not linked (an earlier connection to the same calendar): it becomes
+     * the activity's copy (the next push rewrites it), or, when the activity already has one, it is to be deleted.
+     * Must run in a transaction.
+     */
+    private fun adoptActivity(organizationId: String, activityId: String, googleId: String, item: JsonObject): String? {
+        if (linkByEvent(organizationId, activityId) != null) return googleId
+        GoogleEventLinks.insert {
+            it[GoogleEventLinks.organizationId] = organizationId
+            it[eventId] = activityId
+            it[GoogleEventLinks.googleId] = googleId
+            it[activity] = true
+            it[syncedRev] = 0
+            it[etag] = item.text("etag")
+            it[activityHash] = ""
+        }
+        return null
     }
 
     // --- helpers ---
@@ -764,6 +817,8 @@ ${link?.let { """<p><a class="gold" href="$it">Wróć do AMBiFy</a></p><script>l
 </body>
 </html>
 """
+
+    private val NAME_MAX = GoogleConnectRequest.NAME_MAX
 
     private fun notConfigured() = ApiException(HttpStatusCode.ServiceUnavailable, "not_configured", "Kalendarz Google nie jest jeszcze włączony na serwerze.")
 

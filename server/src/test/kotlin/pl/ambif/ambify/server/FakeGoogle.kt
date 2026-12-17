@@ -101,6 +101,9 @@ class FakeGoogle(var email: String = "nowakowie@example.com") : GoogleApi {
     override fun countEvents(access: String, calendarId: String) = alive(calendarId).size
 
     override fun instances(access: String, calendarId: String, eventId: String, timeMin: String, timeMax: String): List<JsonObject> {
+        // Like Google: RFC 3339 with seconds, else 400 (live on TEST 17.12).
+        val rfc3339 = Regex("""\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})""")
+        if (!rfc3339.matches(timeMin) || !rfc3339.matches(timeMax)) throw GoogleHttpException(400, "badRequest: Bad Request")
         val master = cal(calendarId)[eventId]?.first ?: return emptyList()
         val from = java.time.OffsetDateTime.parse(timeMin).toLocalDate()
         val to = java.time.OffsetDateTime.parse(timeMax).toLocalDate()
@@ -126,13 +129,17 @@ class FakeGoogle(var email: String = "nowakowie@example.com") : GoogleApi {
         return cal(calendarId)[id]!!.first
     }
 
-    override fun update(access: String, calendarId: String, eventId: String, event: JsonObject): JsonObject {
+    override fun update(access: String, calendarId: String, eventId: String, event: JsonObject, ifMatch: String?): JsonObject {
         calls++
         val old = cal(calendarId)[eventId]?.first ?: throw GoogleHttpException(404, "notFound")
         if (old["status"]?.jsonPrimitive?.content == "cancelled") throw GoogleHttpException(410, "deleted")
+        if (ifMatch != null && ifMatch != old["etag"]?.jsonPrimitive?.content) throw GoogleHttpException(412, "conditionNotMet")
         put(calendarId, eventId, event)
         return cal(calendarId)[eventId]!!.first
     }
+
+    override fun event(access: String, calendarId: String, eventId: String): JsonObject =
+        cal(calendarId)[eventId]?.first ?: throw GoogleHttpException(404, "notFound")
 
     override fun patch(access: String, calendarId: String, eventId: String, fields: JsonObject): JsonObject {
         calls++
@@ -140,8 +147,8 @@ class FakeGoogle(var email: String = "nowakowie@example.com") : GoogleApi {
             // An instance not changed before: Google makes it from the series.
             val master = eventId.substringBeforeLast('_')
             val day = LocalDate.parse(eventId.substringAfterLast('_'), java.time.format.DateTimeFormatter.BASIC_ISO_DATE)
-            instances(access, calendarId, master, day.atStartOfDay(java.time.ZoneOffset.ofHours(1)).toOffsetDateTime().toString(),
-                day.plusDays(1).atStartOfDay(java.time.ZoneOffset.ofHours(1)).toOffsetDateTime().toString()).single()
+            instances(access, calendarId, master, pl.ambif.ambify.server.calendar.google.GoogleMapping.instant(day, 0),
+                pl.ambif.ambify.server.calendar.google.GoogleMapping.instant(day, 1)).single()
         }
         put(calendarId, eventId, JsonObject(old + fields))
         return cal(calendarId)[eventId]!!.first

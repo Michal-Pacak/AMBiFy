@@ -186,7 +186,7 @@ object Help {
             HelpTopic("Łączenie", listOf(
                 s("Wybierz konto Google: Twój e-mail z AMBiFy albo „Inne konto”.", Mock.CHECK, "Inne konto"),
                 s("Stuknij [[Dalej]] i zaloguj się w Google; zaznacz wszystkie pola zgody.", Mock.TAP, "Dalej"),
-                s("Wybierz kalendarz albo [[+ Utwórz nowy kalendarz w Google]].", Mock.CHECK, "+ Utwórz nowy"),
+                s("Wybierz kalendarz albo [[+ Utwórz nowy kalendarz w Google]] i wpisz jego nazwę.", Mock.CHECK, "+ Utwórz nowy"),
                 s("Stuknij [[Połącz]].", Mock.TAP, "Połącz"),
             ), who = "Owner i role z uprawnieniem „Kalendarz Google ${G.gen}”. Pozostali widzą tylko stan."),
             HelpTopic("Co trafia gdzie", listOf(

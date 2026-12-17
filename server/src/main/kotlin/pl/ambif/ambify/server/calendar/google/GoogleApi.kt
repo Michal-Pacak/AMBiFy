@@ -57,7 +57,14 @@ interface GoogleApi {
     /** Instances of a repeated event between two instants (RFC 3339), cancelled ones too. */
     fun instances(access: String, calendarId: String, eventId: String, timeMin: String, timeMax: String): List<JsonObject>
     fun insert(access: String, calendarId: String, event: JsonObject): JsonObject
-    fun update(access: String, calendarId: String, eventId: String, event: JsonObject): JsonObject
+    /**
+     * Replaces the event. With [ifMatch] (the etag AMBiFy last saw) only if nobody changed it in Google since:
+     * otherwise [GoogleHttpException] 412 (live on TEST 17.12: an earlier AMBiFy change overwrote a later Google one).
+     */
+    fun update(access: String, calendarId: String, eventId: String, event: JsonObject, ifMatch: String? = null): JsonObject
+
+    /** One event as Google has it now. */
+    fun event(access: String, calendarId: String, eventId: String): JsonObject
     fun patch(access: String, calendarId: String, eventId: String, fields: JsonObject): JsonObject
     /** Already gone (404 / 410) counts as done. */
     fun delete(access: String, calendarId: String, eventId: String)
@@ -167,8 +174,11 @@ class HttpGoogleApi(private val client: GoogleClient) : GoogleApi {
     override fun insert(access: String, calendarId: String, event: JsonObject): JsonObject =
         call(access, "POST", "$API/calendars/${path(calendarId)}/events", event)
 
-    override fun update(access: String, calendarId: String, eventId: String, event: JsonObject): JsonObject =
-        call(access, "PUT", "$API/calendars/${path(calendarId)}/events/${path(eventId)}", event)
+    override fun update(access: String, calendarId: String, eventId: String, event: JsonObject, ifMatch: String?): JsonObject =
+        call(access, "PUT", "$API/calendars/${path(calendarId)}/events/${path(eventId)}", event, ifMatch)
+
+    override fun event(access: String, calendarId: String, eventId: String): JsonObject =
+        get(access, "$API/calendars/${path(calendarId)}/events/${path(eventId)}")
 
     override fun patch(access: String, calendarId: String, eventId: String, fields: JsonObject): JsonObject =
         call(access, "PATCH", "$API/calendars/${path(calendarId)}/events/${path(eventId)}", fields)
@@ -204,8 +214,9 @@ class HttpGoogleApi(private val client: GoogleClient) : GoogleApi {
 
     private fun get(access: String, url: String): JsonObject = call(access, "GET", url, null)
 
-    private fun call(access: String, method: String, url: String, body: JsonObject?): JsonObject {
+    private fun call(access: String, method: String, url: String, body: JsonObject?, ifMatch: String? = null): JsonObject {
         val builder = HttpRequest.newBuilder(URI(url)).timeout(Duration.ofSeconds(30)).header("Authorization", "Bearer $access")
+        ifMatch?.let { builder.header("If-Match", it) }
         val publisher = body?.let { HttpRequest.BodyPublishers.ofString(it.toString()) } ?: HttpRequest.BodyPublishers.noBody()
         if (body != null) builder.header("Content-Type", "application/json; charset=utf-8")
         builder.method(method, publisher)

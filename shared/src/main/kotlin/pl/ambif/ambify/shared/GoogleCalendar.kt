@@ -60,9 +60,16 @@ data class GoogleCalendarChoice(
 @Serializable
 data class GoogleCalendars(val account: String, val calendars: List<GoogleCalendarChoice>, val groupEvents: Int)
 
-/** Connect [calendarId], or with [create] a new calendar named like the group on that account. */
+/**
+ * Connect [calendarId], or with [create] a new calendar on that account called [name] (the group's name is only
+ * suggested; empty = the group's name).
+ */
 @Serializable
-data class GoogleConnectRequest(val calendarId: String? = null, val create: Boolean = false)
+data class GoogleConnectRequest(val calendarId: String? = null, val create: Boolean = false, val name: String? = null) {
+    companion object {
+        const val NAME_MAX = 100
+    }
+}
 
 @Serializable
 enum class GoogleProblem {

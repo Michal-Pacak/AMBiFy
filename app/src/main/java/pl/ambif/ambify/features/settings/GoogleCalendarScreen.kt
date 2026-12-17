@@ -98,6 +98,9 @@ fun GoogleCalendarScreen(communityId: String, onBack: () -> Unit) {
     var calendarsAuth by rememberSaveable { mutableStateOf<String?>(null) }
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     var missing by remember { mutableStateOf(false) }
+    // Michał 17.12: the new calendar's name is suggested (the group's), not imposed.
+    var newName by rememberSaveable(groupName) { mutableStateOf(groupName) }
+    var nameError by remember { mutableStateOf<String?>(null) }
     var problem by remember { mutableStateOf<Pair<MessageKind, String>?>(null) }
     var busy by remember { mutableStateOf(false) }
     var confirmDisconnect by remember { mutableStateOf(false) }
@@ -201,6 +204,9 @@ fun GoogleCalendarScreen(communityId: String, onBack: () -> Unit) {
                     chosen = chosen,
                     missing = missing,
                     busy = busy,
+                    newName = newName,
+                    nameError = nameError,
+                    onName = { newName = it; nameError = null },
                     onPick = { chosen = it; missing = false },
                     onAccount = { step = GoogleStep.ACCOUNT },
                     onCancel = { step = if (current.connected) GoogleStep.STATE else GoogleStep.ACCOUNT },
@@ -211,9 +217,18 @@ fun GoogleCalendarScreen(communityId: String, onBack: () -> Unit) {
                             return@CalendarsStep
                         }
                         val auth = list.account
+                        val name = newName.trim()
+                        if (pick == NEW && name.isEmpty()) {
+                            nameError = "Wpisz nazwę kalendarza."
+                            return@CalendarsStep
+                        }
+                        if (pick == NEW && name.length > pl.ambif.ambify.shared.GoogleConnectRequest.NAME_MAX) {
+                            nameError = "Nazwa może mieć najwyżej ${pl.ambif.ambify.shared.GoogleConnectRequest.NAME_MAX} znaków."
+                            return@CalendarsStep
+                        }
                         act {
                             val id = calendarsAuth ?: return@act
-                            state = api.googleConnect(id, pick.takeIf { it != NEW }, create = pick == NEW)
+                            state = api.googleConnect(id, pick.takeIf { it != NEW }, create = pick == NEW, name = name.takeIf { pick == NEW })
                             step = GoogleStep.STATE
                             bubbles?.show(MessageKind.SUCCESS, "Połączono", "Kalendarz ${G.gen} trafi do Google konta $auth.")
                         }
@@ -284,7 +299,7 @@ private fun AccountStep(
         Text("Jak założyć kalendarz dla ${G.gen} w Google?", color = Luxury.GoldLink, fontSize = 14.sp)
         if (howTo) {
             RichText(
-                "Nie musisz niczego zakładać wcześniej. Po zalogowaniu stuknij [[+ Utwórz nowy kalendarz w Google]] — AMBiFy założy na tym koncie osobny kalendarz o nazwie ${G.gen}. Możesz też wybrać kalendarz, który już tam jest.",
+                "Nie musisz niczego zakładać wcześniej. Po zalogowaniu stuknij [[+ Utwórz nowy kalendarz w Google]] — AMBiFy założy na tym koncie osobny kalendarz. Podpowiemy nazwę ${G.gen}, możesz wpisać inną. Możesz też wybrać kalendarz, który już tam jest.",
                 color = Luxury.TextMuted, fontSize = 13.sp,
             )
             RichText(
@@ -302,6 +317,9 @@ private fun CalendarsStep(
     groupName: String,
     chosen: String?,
     missing: Boolean,
+    newName: String,
+    nameError: String?,
+    onName: (String) -> Unit,
     busy: Boolean,
     onPick: (String) -> Unit,
     onAccount: () -> Unit,
@@ -323,7 +341,23 @@ private fun CalendarsStep(
                     ChoiceRow(c.name, detail, selected = chosen == c.id, enabled = c.takenBy == null) { onPick(c.id) }
                     LuxuryDivider()
                 }
-                ChoiceRow("+ Utwórz nowy kalendarz w Google", "o nazwie „$groupName”", selected = chosen == NEW, gold = true) { onPick(NEW) }
+                ChoiceRow("+ Utwórz nowy kalendarz w Google", if (chosen == NEW) null else "nazwę wpiszesz za chwilę", selected = chosen == NEW, gold = true) { onPick(NEW) }
+                if (chosen == NEW) Column(Modifier.padding(start = 34.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Nazwa kalendarza", color = Luxury.GoldText, fontSize = 13.sp)
+                    androidx.compose.material3.OutlinedTextField(
+                        value = newName,
+                        onValueChange = onName,
+                        singleLine = true,
+                        isError = nameError != null,
+                        placeholder = { Text(groupName, color = Luxury.Quiet) },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Luxury.GoldButton,
+                            unfocusedBorderColor = if (nameError != null) Luxury.Error else Luxury.GoldLink,
+                        ),
+                    )
+                    nameError?.let { FieldError(it) } ?: Text("Podpowiadamy nazwę ${G.gen} — możesz wpisać inną.", color = Luxury.TextMuted, fontSize = 12.sp)
+                }
             }
         }
         if (missing) FieldError("Wybierz kalendarz.")

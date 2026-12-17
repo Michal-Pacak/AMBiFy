@@ -206,6 +206,33 @@ class GoogleCalendarTest {
     }
 
     @Test
+    fun `a push does not overwrite a later change made in Google meanwhile`() {
+        val w = world()
+        w.connect()
+        w.create("e1", event("Kino"))
+        w.round()
+        val googleId = w.fake.byTitle(group, "Kino")["id"]!!.jsonPrimitive.content
+        // Live on TEST 17.12: AMBiFy changed, Google a second later, then only the push (every 15 s) came.
+        now += 1_000
+        w.calendarEdit(w, "e1", event("Kino") { copy(place = "Wersja AMBiFy") })
+        w.fake.now = now + 1_000
+        w.fake.put(group, googleId, kotlinx.serialization.json.JsonObject(w.fake.byTitle(group, "Kino") + ("location" to JsonPrimitive("Wersja Google"))))
+        w.google.sync(w.ownerOrganization(), pull = false)
+        assertEquals("Wersja Google", w.ours("Kino").values.place)
+        assertEquals("Wersja Google", w.fake.byTitle(group, "Kino")["location"]!!.jsonPrimitive.content)
+        assertTrue(w.log().any { it.first == GoogleCalendarService.CONFLICT && "w Google" in it.second })
+
+        // The other way: Google first, AMBiFy later — the push still goes through.
+        w.fake.now = now
+        w.fake.put(group, googleId, kotlinx.serialization.json.JsonObject(w.fake.byTitle(group, "Kino") + ("location" to JsonPrimitive("Google A"))))
+        now += 60_000
+        w.calendarEdit(w, "e1", event("Kino") { copy(place = "AMBiFy B") })
+        w.google.sync(w.ownerOrganization(), pull = false)
+        assertEquals("AMBiFy B", w.fake.byTitle(group, "Kino")["location"]!!.jsonPrimitive.content)
+        assertEquals("AMBiFy B", w.ours("Kino").values.place)
+    }
+
+    @Test
     fun `the later change wins and the losing one is in the log`() {
         val w = world()
         w.connect()
@@ -291,6 +318,37 @@ class GoogleCalendarTest {
         activities = emptyList()
         w.round()
         assertTrue(w.fake.alive(group).isEmpty())
+    }
+
+    @Test
+    fun `connecting the same calendar again does not copy the extra activities twice`() {
+        val w = world()
+        activities = listOf(ExtraActivity("a1", "s1", "Basen", startDate = "2026-12-16", startTime = "16:00", endTime = "17:00", addToCalendar = true))
+        w.connect()
+        // Live on TEST, 17.12: the calendar changed and back, the old copy stayed in Google; a stray second copy too.
+        w.google.disconnect(w.owner)
+        w.fake.put(group, "stray", w.fake.byTitle(group, "Basen · Zosia").let { kotlinx.serialization.json.JsonObject(it + ("id" to JsonPrimitive("stray"))) })
+        w.connect()
+        w.round()
+        assertEquals(1, w.fake.alive(group).count { it["summary"]?.jsonPrimitive?.content == "Basen · Zosia" })
+        activities = listOf(ExtraActivity("a1", "s1", "Basen", startDate = "2026-12-16", startTime = "17:00", endTime = "18:00", addToCalendar = true))
+        w.round()
+        assertEquals("2026-12-16T17:00:00", w.fake.byTitle(group, "Basen · Zosia")["start"]!!.let { it as kotlinx.serialization.json.JsonObject }["dateTime"]!!.jsonPrimitive.content.take(19))
+    }
+
+    @Test
+    fun `a new calendar takes the name the person gave, the group's name only suggested`() {
+        val w = world()
+        w.connect(calendarId = null, create = true)
+        assertEquals("Nowakowie", w.google.state(w.owner).calendarName)
+        w.google.disconnect(w.owner)
+        val start = w.google.start(w.owner, GoogleStartRequest("adam@example.com"))
+        w.google.callback(w.fake.lastState, "code1", null)
+        w.google.connect(w.owner, start.authId, GoogleConnectRequest(create = true, name = "  Dom Nowaków "))
+        assertEquals("Dom Nowaków", w.google.state(w.owner).calendarName)
+        val again = w.google.start(w.owner, GoogleStartRequest("adam@example.com"))
+        w.google.callback(w.fake.lastState, "code1", null)
+        assertFailsWith<ApiException> { w.google.connect(w.owner, again.authId, GoogleConnectRequest(create = true, name = "x".repeat(101))) }
     }
 
     @Test
