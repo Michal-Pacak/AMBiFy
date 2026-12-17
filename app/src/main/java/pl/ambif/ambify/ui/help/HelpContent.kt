@@ -169,6 +169,41 @@ object Help {
                 // B-047 (0.8.1, Michał 10.12): all-day events count from 8:00 on their day.
                 s("Przy wydarzeniu na cały dzień czas liczy się od 8:00 tego dnia.", Mock.MENU, "dzień wcześniej"),
             ), who = if (pl.ambif.ambify.shared.Entitlements.allFree) null else "Przypomnienia działają w ${G.ALL.locPl} z Premium.", premium = true),
+            // 0.8.3, plansza 17 ekran 5.
+            HelpTopic("Wydarzenia z Kalendarza Google", listOf(
+                s("Wydarzenie dodane w Kalendarzu Google ${G.gen} ma niebieski znaczek „z Google”.", Mock.TAP, "z Google"),
+                s("Popraw je jak każde inne — zmiana wróci do Google.", Mock.TAP, "Edytuj"),
+                s("Połączenie ustawisz w ${HowTo.path("Ustawienia", G.ALL.NomPl)}: przy ${G.loc} stuknij ${HowTo.OPEN} i wybierz „Kalendarz Google ${G.gen}”.", Mock.MENU),
+            )),
+        ),
+    )
+
+    /** 0.8.3, plansza 17 (ekrany 2–4): the group's calendar kept 1:1 with one Google calendar. */
+    val GOOGLE_CALENDAR get() = HelpScreen(
+        "Kalendarz Google ${G.gen}",
+        "Kalendarz ${G.gen} w Google, każde wydarzenie 1:1, w obie strony. Zmiany wysyłamy od razu, a z Google pobieramy co kilka minut.",
+        listOf(
+            HelpTopic("Łączenie", listOf(
+                s("Wybierz konto Google: Twój e-mail z AMBiFy albo „Inne konto”.", Mock.CHECK, "Inne konto"),
+                s("Stuknij [[Dalej]] i zaloguj się w Google; zaznacz wszystkie pola zgody.", Mock.TAP, "Dalej"),
+                s("Wybierz kalendarz albo [[+ Utwórz nowy kalendarz w Google]].", Mock.CHECK, "+ Utwórz nowy"),
+                s("Stuknij [[Połącz]].", Mock.TAP, "Połącz"),
+            ), who = "Owner i role z uprawnieniem „Kalendarz Google ${G.gen}”. Pozostali widzą tylko stan."),
+            HelpTopic("Co trafia gdzie", listOf(
+                s("Wszystkie wydarzenia ${G.gen} trafiają do kalendarza Google.", Mock.TAP),
+                s("Wydarzenia z Google trafiają do ${G.gen} „dla wszystkich”, ze znaczkiem „z Google”.", Mock.TAP, "z Google"),
+                s("To samo w obu miejscach (tytuł i czas) łączymy w jedno.", Mock.CHECK),
+                s("Zajęcia dodatkowe idą tylko do Google; święta i przerwy szkolne zostają w AMBiFy.", Mock.TAP, "Basen"),
+            )),
+            HelpTopic("Zmiany w obu miejscach", listOf(
+                s("Zmień albo usuń wydarzenie w AMBiFy lub w Google — druga strona zrobi to samo.", Mock.TAP, "Usuń"),
+                s("Gdy ktoś zmieni to samo w obu miejscach, zostaje późniejsza zmiana.", Mock.TAP),
+                s("Stuknij [[Synchronizuj teraz]], żeby nie czekać na zmiany z Google.", Mock.TAP, "Synchronizuj teraz"),
+            )),
+            HelpTopic("Zmiana i odłączanie", listOf(
+                s("Stuknij [[Zmień kalendarz]], żeby połączyć inny.", Mock.TAP, "Zmień kalendarz"),
+                s("Stuknij [[Odłącz kalendarz]] — kopia w Google zostanie, ale przestanie się zmieniać.", Mock.TAP, "Odłącz"),
+            ), who = "Owner i role z uprawnieniem „Kalendarz Google ${G.gen}”."),
         ),
     )
 

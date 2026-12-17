@@ -95,7 +95,9 @@ internal fun EventDetails(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             ScreenTitle("", "", onBack, help = pl.ambif.ambify.ui.help.Help.CALENDAR)
+            val fromGoogle = o.event.createdBy == pl.ambif.ambify.shared.GoogleCalendar.AUTHOR
             Text(v.title, fontSize = 26.sp, fontWeight = FontWeight.SemiBold, color = Luxury.Text)
+            if (fromGoogle) Tag("z Google", Luxury.Info)
             val time = when {
                 o.multiDay -> "${o.start.longTitle()} – ${o.end.longTitle()}"
                 v.allDay -> "${o.start.longTitle()} · cały dzień"
@@ -149,7 +151,7 @@ internal fun EventDetails(
                 t.userId?.let { id -> members.firstOrNull { it.id == id }?.name } ?: roles.firstOrNull { it.id == t.roleId }?.name ?: "?"
             }
             Text(
-                "Dodał(a) $author" + (added?.let { " · ${it.dayOfMonth}.%02d, ${it.hour}:%02d".format(it.monthValue, it.minute) } ?: "") + "\nWidzi: $seen",
+                (if (fromGoogle) "Dodano w Kalendarzu Google" else "Dodał(a) $author") + (added?.let { " · ${it.dayOfMonth}.%02d, ${it.hour}:%02d".format(it.monthValue, it.minute) } ?: "") + "\nWidzi: $seen",
                 fontSize = 12.sp, color = Luxury.Quiet, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth(),
             )
             if (!canEdit) MessageBar(MessageKind.INFO, "Nie możesz edytować tego wydarzenia.", "Skontaktuj się z Ownerem ${G.gen}.")

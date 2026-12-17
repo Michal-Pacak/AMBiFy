@@ -58,6 +58,8 @@ android {
         for (key in listOf("FCM_APP_ID", "FCM_API_KEY", "FCM_PROJECT", "FCM_SENDER")) {
             buildConfigField("String", key, "\"${firebase[key] ?: ""}\"")
         }
+        // 0.8.3: the address the server sends the browser back to after signing in to Google (server AMBIFY_GOOGLE_RETURN).
+        manifestPlaceholders["googleScheme"] = if (testServerUrl != null) "ambifytest" else "ambify"
         manifestPlaceholders["appLabel"] = if (testServerUrl != null) "AMBiFy TEST" else "@string/app_name"
         manifestPlaceholders["appIcon"] = if (testServerUrl != null) "@mipmap/ic_launcher_test" else "@mipmap/ic_launcher"
         manifestPlaceholders["appRoundIcon"] = if (testServerUrl != null) "@mipmap/ic_launcher_test_round" else "@mipmap/ic_launcher_round"

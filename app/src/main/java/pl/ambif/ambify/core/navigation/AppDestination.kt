@@ -45,6 +45,10 @@ sealed class AppDestination(val route: String) {
     data object CommunityLook : AppDestination("community/{id}/look") {
         fun of(communityId: String) = "community/$communityId/look"
     }
+    /** 0.8.3: Kalendarz Google grupy (plansza 17, ekrany 2–4). */
+    data object CommunityGoogle : AppDestination("community/{id}/google") {
+        fun of(communityId: String) = "community/$communityId/google"
+    }
     /** The theme editor: [id] "new" for a new theme; [community] "-" for my own (Premium konta). */
     data object ThemeEditor : AppDestination("theme-editor/{community}/{id}") {
         fun of(communityId: String?, themeId: String?) = "theme-editor/${communityId ?: "-"}/${themeId ?: "new"}"

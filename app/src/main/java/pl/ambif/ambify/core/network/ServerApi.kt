@@ -253,6 +253,17 @@ class ServerApi(
 
     suspend fun calendarSync(request: CalendarSyncRequest): CalendarSyncResponse = post(CalendarPaths.SYNC, request)
 
+    // 0.8.3 Kalendarz Google grupy (plansza 17)
+    suspend fun googleState(): pl.ambif.ambify.shared.GoogleState = get(pl.ambif.ambify.shared.GooglePaths.STATE)
+    suspend fun googleStart(email: String?): pl.ambif.ambify.shared.GoogleStart =
+        post(pl.ambif.ambify.shared.GooglePaths.START, pl.ambif.ambify.shared.GoogleStartRequest(email))
+    suspend fun googleCalendars(authId: String): pl.ambif.ambify.shared.GoogleCalendars = get(pl.ambif.ambify.shared.GooglePaths.calendars(authId))
+    suspend fun googleConnect(authId: String, calendarId: String?, create: Boolean): pl.ambif.ambify.shared.GoogleState =
+        post(pl.ambif.ambify.shared.GooglePaths.connect(authId), pl.ambif.ambify.shared.GoogleConnectRequest(calendarId, create))
+    suspend fun googleSyncNow(): pl.ambif.ambify.shared.GoogleState = post(pl.ambif.ambify.shared.GooglePaths.SYNC_NOW, null as String?)
+    suspend fun googleDisconnect(): pl.ambif.ambify.shared.GoogleState =
+        json.decodeFromString(send("DELETE", pl.ambif.ambify.shared.GooglePaths.STATE, null, auth = true))
+
     suspend fun attention(): pl.ambif.ambify.shared.Attention = get(pl.ambif.ambify.shared.AttentionPaths.ATTENTION)
     suspend fun decideAttention(decision: pl.ambif.ambify.shared.AttentionDecision): pl.ambif.ambify.shared.AttentionResult =
         post(pl.ambif.ambify.shared.AttentionPaths.DECIDE, decision)

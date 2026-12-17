@@ -934,7 +934,9 @@ internal fun EventRow(ui: CalendarUi, o: EventOccurrence, check: TripCheck? = nu
                 if (o.multiDay) Box(Modifier.width(18.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(ui.color(o)))
                 // 2.2: by categories, the category's dot before the title (the avatars stay).
                 else if (ui.settings.colorBy == ColorBy.CATEGORIES) Box(Modifier.size(9.dp).clip(CircleShape).background(ui.color(o)))
-                Text(v.title, color = if (waits || (check != null && !check.enabled)) Luxury.Quiet else Luxury.Text, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(v.title, color = if (waits || (check != null && !check.enabled)) Luxury.Quiet else Luxury.Text, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                // 0.8.3, plansza 17 ekran 5: added in the group's Google calendar.
+                if (o.event.createdBy == pl.ambif.ambify.shared.GoogleCalendar.AUTHOR) Tag("z Google", Luxury.Info)
             }
             val sub = listOfNotNull(v.place).joinToString(" · ")
             if (sub.isNotEmpty()) Text(sub, color = Luxury.Quiet, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

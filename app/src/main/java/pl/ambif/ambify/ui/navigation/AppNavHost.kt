@@ -414,6 +414,7 @@ fun AppNavHost(
                                 CommunitySection.PERMISSIONS -> AppDestination.CommunityPermissions.of(id)
                                 CommunitySection.REQUESTS -> AppDestination.CommunityRequests.of(id)
                                 CommunitySection.LOOK -> AppDestination.CommunityLook.of(id)
+                                CommunitySection.GOOGLE -> AppDestination.CommunityGoogle.of(id)
                                 else -> AppDestination.CommunityPeople.of(id, section.name)
                             },
                         )
@@ -440,6 +441,15 @@ fun AppNavHost(
                         section = section,
                         onBack = { navController.popBackStack() },
                     )
+                }
+            }
+
+            composable(
+                AppDestination.CommunityGoogle.route,
+                arguments = listOf(navArgument("id") { type = NavType.StringType }),
+            ) { entry ->
+                CommunityWord(entry.arguments?.getString("id")) {
+                    pl.ambif.ambify.features.settings.GoogleCalendarScreen(communityId = entry.arguments?.getString("id").orEmpty(), onBack = { navController.popBackStack() })
                 }
             }
 

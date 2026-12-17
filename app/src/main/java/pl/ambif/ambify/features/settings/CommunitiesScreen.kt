@@ -65,7 +65,7 @@ import pl.ambif.ambify.ui.theme.LuxuryOpenMark
 import pl.ambif.ambify.ui.theme.LuxurySectionTitle
 
 /** What a popup action opens for one community. */
-enum class CommunitySection { MEMBERS, INVITATIONS, MODULES, PERMISSIONS, REQUESTS, PHOTOS, LOOK }
+enum class CommunitySection { MEMBERS, INVITATIONS, MODULES, PERMISSIONS, REQUESTS, PHOTOS, LOOK, GOOGLE }
 
 /**
  * My communities. A tap opens a popup with my role there and the actions that role allows; they act on that
@@ -174,13 +174,17 @@ fun CommunitiesScreen(onBack: () -> Unit, onOpen: (communityId: String, Communit
     // What my role may do in the community whose popup is open, and how many requests wait for me there.
     var popupMe by remember { mutableStateOf<Me?>(null) }
     var popupRequests by remember { mutableStateOf(0) }
+    var popupGoogle by remember { mutableStateOf<pl.ambif.ambify.shared.GoogleState?>(null) }
     LaunchedEffect(selected?.id) {
         popupMe = null
         popupRequests = 0
+        popupGoogle = null
         val id = selected?.id ?: return@LaunchedEffect
         val api = session.api.forCommunity(id)
         runCatching { popupMe = api.me() }
         runCatching { popupRequests = api.requests().size }
+        // Only with the Kalendarz module on there and a server that knows Google (an older one answers 404).
+        runCatching { if (pl.ambif.ambify.shared.ModuleId.CALENDAR in api.modules().enabled) popupGoogle = api.googleState() }
     }
 
     selected?.let { community ->
@@ -193,9 +197,11 @@ fun CommunitiesScreen(onBack: () -> Unit, onOpen: (communityId: String, Communit
             onDismiss = { selectedId = null },
             onOpen = { section -> onOpen(community.id, section)
             },
-            onGoogle = {
+            google = popupGoogle,
+            onGoogle = { onOpen(community.id, CommunitySection.GOOGLE) },
+            onMyGoogle = {
                 selectedId = null
-                notice = "Łączenie kalendarza Google z ${w.ins} będzie dostępne wkrótce."
+                notice = "Twój własny kalendarz Google dla ${w.gen} będzie dostępny wkrótce."
             },
             onWord = {
                 selectedId = null
@@ -274,9 +280,11 @@ private fun CommunityPopup(
     community: CommunitySummary,
     permissions: Map<Action, Mode>,
     requests: Int,
+    google: pl.ambif.ambify.shared.GoogleState?,
     onDismiss: () -> Unit,
     onOpen: (CommunitySection) -> Unit,
     onGoogle: () -> Unit,
+    onMyGoogle: () -> Unit,
     onWord: () -> Unit,
     onMakeCurrent: () -> Unit,
     onAvatar: () -> Unit,
@@ -319,6 +327,21 @@ private fun CommunityPopup(
             PopupAction(if (owner) "Role i uprawnienia" else "Uprawnienia ról", detail = if (owner) null else "podgląd") { onOpen(CommunitySection.PERMISSIONS) }
             LuxuryDivider()
             PopupAction("Wygląd", detail = "motyw ${G.gen} i Twój wybór") { onOpen(CommunitySection.LOOK) }
+            // 0.8.3, plansza 17 ekran 1: everyone sees the state; changing it needs "Kalendarz Google grupy". Only with
+            // the Kalendarz module on (see popupGoogle).
+            if (google != null) {
+                LuxuryDivider()
+                PopupAction(
+                    "Kalendarz Google ${G.gen}",
+                    detail = when {
+                        google.connected && google.problem != null -> "wymaga uwagi · ${google.calendarName.orEmpty()}"
+                        google.connected -> "połączony · ${google.calendarName.orEmpty()}"
+                        else -> "nie połączony · wspólna kopia kalendarza ${G.gen}"
+                    },
+                    color = if (google.connected && google.problem != null) Luxury.Warning else Luxury.Text,
+                    onClick = onGoogle,
+                )
+            }
             if (can(Action.PHOTOS_MODERATE)) {
                 LuxuryDivider()
                 PopupAction("Zdjęcia profilowe", detail = if (community.photosBlocked) "wyłączone — wszyscy na inicjałach" else "włączone") { onOpen(CommunitySection.PHOTOS) }
@@ -332,7 +355,7 @@ private fun CommunityPopup(
             // Board 13b, screen 5: not "Nazwa i awatar" (the real name, for everyone) — my own word for it.
             PopupAction("Typ grupy", detail = "„${G.nom}” — widzisz go tylko Ty", onClick = onWord)
             LuxuryDivider()
-            PopupAction("Kalendarz Google", detail = "który Twój kalendarz łączyć z ${G.adj("tym", "tą", "tym")} ${G.ins}", trailing = "wkrótce", onClick = onGoogle)
+            PopupAction("Mój kalendarz Google", detail = "wydarzenia ${G.gen} w Twoim Google", trailing = "wkrótce", onClick = onMyGoogle)
             if (community.id != me.communityId) {
                 LuxuryDivider()
                 PopupAction("Ustaw jako bieżącą", color = Luxury.GoldText, arrow = false, onClick = onMakeCurrent)

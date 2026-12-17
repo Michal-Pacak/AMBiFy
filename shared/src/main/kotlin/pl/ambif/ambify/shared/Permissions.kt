@@ -46,7 +46,7 @@ enum class Action(
     CALENDAR_REMIND_OTHERS(ModuleId.CALENDAR, "Przypomnienia dla innych", "innym osobom", Mode.ALLOWED, Mode.APPROVAL),
     CALENDAR_SCHOOL_DAYS(ModuleId.CALENDAR, "Dni wolne w szkole", "wpisywanie dla całego kręgu", Mode.ALLOWED, Mode.DENIED, approvable = false),
     // 0.8.3 (plansza 17): Kalendarz Google grupy — apps before ApiLevels.GOOGLE do not know it.
-    CALENDAR_GOOGLE_GROUP(ModuleId.CALENDAR, "Kalendarz Google grupy", "łączenie, zmiana, odłączanie", Mode.ALLOWED, Mode.DENIED, approvable = false),
+    CALENDAR_GOOGLE_GROUP(ModuleId.CALENDAR, "Kalendarz Google kręgu", "łączenie, zmiana, odłączanie", Mode.ALLOWED, Mode.DENIED, approvable = false),
 
     TIMETABLE_VIEW_SELF(ModuleId.TIMETABLE, "Przeglądanie planu", "własnego", Mode.ALLOWED, Mode.ALLOWED, approvable = false),
     TIMETABLE_VIEW_ALL(ModuleId.TIMETABLE, "Przeglądanie planu", "wszystkich uczniów w kręgu", Mode.ALLOWED, Mode.DENIED, approvable = false),
