@@ -179,7 +179,8 @@ private fun ModuleWidgetsPopup(
             val active = premium.all { it.premium in features }
             Spacer(Modifier.height(4.dp))
             LuxuryDivider()
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 44.dp)) {
+            // 0.8.3: no Premium for now — the extra widgets are listed like the others, without a heading or "Kup".
+            if (!pl.ambif.ambify.shared.Entitlements.allFree) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 44.dp)) {
                 LuxurySectionTitle("Widgety premium", modifier = Modifier.weight(1f))
                 if (active) Text("aktywne", fontSize = 12.sp, color = Ok) else FramedButton("Kup") { }
             }

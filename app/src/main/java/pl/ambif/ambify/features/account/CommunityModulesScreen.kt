@@ -116,6 +116,17 @@ fun CommunityModulesScreen(communityId: String, onBack: () -> Unit) {
             notice?.let { pl.ambif.ambify.ui.components.MessageBar(pl.ambif.ambify.ui.components.MessageKind.INFO, it) }
             val current = modules ?: return@Column
 
+            // 0.8.3 (Michał, 16.12): no Premium for now — one list of the modules the community has, each with its switch;
+            // no "Kup", no extras link (every built extra is included). Unbuilt modules stay hidden.
+            if (pl.ambif.ambify.shared.Entitlements.allFree) {
+                AccountCard("Moduły ${pl.ambif.ambify.core.words.G.gen}") {
+                    current.owned.forEachIndexed { index, module ->
+                        if (index > 0) LuxuryDivider()
+                        SwitchRow(module.label, module in current.enabled, enabled = manager) { switch(module, it) }
+                    }
+                }
+                return@Column
+            }
             for ((title, tier) in listOf("Basic · w cenie" to Tier.BASIC, "Premium" to Tier.PREMIUM)) {
                 AccountCard(title) {
                     ModuleId.entries.filter { it.tier == tier }.forEachIndexed { index, module ->

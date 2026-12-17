@@ -2,11 +2,11 @@ package pl.ambif.ambify.server
 
 import io.ktor.client.HttpClient
 import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.put
-import io.ktor.client.request.delete
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
@@ -17,6 +17,8 @@ import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import java.nio.file.Files
 import java.sql.DriverManager
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -34,6 +36,7 @@ import pl.ambif.ambify.shared.CommunityModules
 import pl.ambif.ambify.shared.CommunitySummary
 import pl.ambif.ambify.shared.CreateCommunityRequest
 import pl.ambif.ambify.shared.EmailRequest
+import pl.ambif.ambify.shared.Entitlements
 import pl.ambif.ambify.shared.Family
 import pl.ambif.ambify.shared.Feature
 import pl.ambif.ambify.shared.GrantRequest
@@ -41,12 +44,12 @@ import pl.ambif.ambify.shared.Invitation
 import pl.ambif.ambify.shared.JoinRequest
 import pl.ambif.ambify.shared.LoginRequest
 import pl.ambif.ambify.shared.Me
-import pl.ambif.ambify.shared.OwnerTransferAnswer
-import pl.ambif.ambify.shared.OwnerTransferRequest
 import pl.ambif.ambify.shared.ModuleId
 import pl.ambif.ambify.shared.ModuleOrder
 import pl.ambif.ambify.shared.ModulePaths
 import pl.ambif.ambify.shared.ModuleSwitch
+import pl.ambif.ambify.shared.OwnerTransferAnswer
+import pl.ambif.ambify.shared.OwnerTransferRequest
 import pl.ambif.ambify.shared.PlatformAccount
 import pl.ambif.ambify.shared.PlatformCommunity
 import pl.ambif.ambify.shared.PlatformPaths
@@ -57,6 +60,17 @@ import pl.ambif.ambify.shared.SetupRequest
 import pl.ambif.ambify.shared.Tokens
 
 class CommunitiesTest {
+    // 0.8.3: the whole app is free for now (Entitlements.allFree); these tests keep checking the Premium rules for later.
+    @BeforeTest
+    fun premiumRulesOn() {
+        Entitlements.allFree = false
+    }
+
+    @AfterTest
+    fun premiumRulesOff() {
+        Entitlements.allFree = true
+    }
+
     private val json = Json { ignoreUnknownKeys = true }
 
     private fun newPath() = Files.createTempDirectory("ambify-communities").resolve("test.db").toString()
@@ -214,6 +228,23 @@ class CommunitiesTest {
         assertEquals("not_owned", premium.body<ApiError>().code)
         assertEquals(listOf(ModuleId.CALENDAR, ModuleId.LISTS), off.enabled)
         assertEquals(3, off.owned.size)
+    }
+
+    @Test
+    fun withoutPremiumEveryCommunityHasEverythingBuiltButNotTheUnbuiltModules() = app {
+        Entitlements.allFree = true
+        client.michal()
+        val ola = client.newAccount("ola@pacak.waw.pl")
+        client.send("POST", AccountPaths.COMMUNITIES, CreateCommunityRequest("Dom"), ola.accessToken)
+        val modules: CommunityModules = client.send<Unit>("GET", ModulePaths.MODULES, token = ola.accessToken).body()
+
+        // Plan lekcji comes on like the basic modules; Szkoła, Misje and Asystent AI stay away until they are built.
+        assertEquals(listOf(ModuleId.CALENDAR, ModuleId.LISTS, ModuleId.COMMUNICATION, ModuleId.TIMETABLE), modules.enabled)
+        // CALENDAR_REMINDERS too, but this test client is an app older than 0.8.0, which is not sent that one (ApiLevel).
+        assertEquals(setOf(Feature.LISTS_REMINDERS, Feature.LISTS_ATTACHMENTS, Feature.LISTS_SUBITEMS), modules.features.toSet())
+        // It can still be switched off.
+        val off: CommunityModules = client.send("PUT", "${ModulePaths.MODULES}/TIMETABLE", ModuleSwitch(false), ola.accessToken).body()
+        assertEquals(listOf(ModuleId.CALENDAR, ModuleId.LISTS, ModuleId.COMMUNICATION), off.enabled)
     }
 
     @Test

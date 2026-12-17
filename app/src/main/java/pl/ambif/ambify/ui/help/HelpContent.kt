@@ -168,7 +168,7 @@ object Help {
                 s("Innego czasu? Stuknij „Inne”, wpisz liczbę i wybierz jednostkę — do 30 dni.", Mock.TYPE, "2 tyg."),
                 // B-047 (0.8.1, Michał 10.12): all-day events count from 8:00 on their day.
                 s("Przy wydarzeniu na cały dzień czas liczy się od 8:00 tego dnia.", Mock.MENU, "dzień wcześniej"),
-            ), who = "Przypomnienia działają w ${G.ALL.locPl} z Premium.", premium = true),
+            ), who = if (pl.ambif.ambify.shared.Entitlements.allFree) null else "Przypomnienia działają w ${G.ALL.locPl} z Premium.", premium = true),
         ),
     )
 
@@ -200,7 +200,7 @@ object Help {
                 s("Innego czasu? Stuknij „Inne”, wpisz liczbę i wybierz jednostkę — do 30 dni.", Mock.TYPE, "2 tyg."),
                 // B-047 (0.8.1, Michał 10.12): all-day events count from 8:00 on their day.
                 s("Przy wydarzeniu na cały dzień czas liczy się od 8:00 tego dnia.", Mock.MENU, "dzień wcześniej"),
-            ), who = "Przypomnienia działają w ${G.ALL.locPl} z Premium.", premium = true),
+            ), who = if (pl.ambif.ambify.shared.Entitlements.allFree) null else "Przypomnienia działają w ${G.ALL.locPl} z Premium.", premium = true),
         ),
     )
 
@@ -478,9 +478,10 @@ object Help {
     )
 
     val MODULES get() = HelpScreen(
-        "Moduły", "Co jest na pasku u wszystkich w ${G.loc}. Moduły basic są w cenie, premium kupuje się osobno.",
+        "Moduły", "Co jest na pasku u wszystkich w ${G.loc}." + if (pl.ambif.ambify.shared.Entitlements.allFree) "" else " Moduły basic są w cenie, premium kupuje się osobno.",
         listOf(
             HelpTopic("Włączanie i wyłączanie", listOf(s("Przełącz moduł — zniknie albo pojawi się na pasku u wszystkich.", Mock.TOGGLE)), who = "Owner i role z uprawnieniem „Włączanie modułów”."),
+        ) + if (pl.ambif.ambify.shared.Entitlements.allFree) emptyList() else listOf(
             HelpTopic("Dodatki premium", listOf(s("Stuknij link pod modułem, żeby zobaczyć dodatki.", Mock.TAP, "Dodatki")), premium = true),
         ),
     )

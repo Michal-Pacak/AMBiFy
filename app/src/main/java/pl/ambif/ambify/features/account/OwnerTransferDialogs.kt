@@ -300,7 +300,7 @@ fun TransferRequestCard(transfer: OwnerTransfer, outcome: Outcome) {
             fontSize = 16.sp, lineHeight = 22.sp,
         )
         Text(
-            "Owner zarządza ludźmi, rolami, modułami i premium." + if (transfer.leave) " ${transfer.fromName.substringBefore(' ')} straci dostęp do ${w.adj("tego", "tej", "tego")} ${w.gen}." else "",
+            "Owner zarządza ludźmi, rolami i modułami." + if (transfer.leave) " ${transfer.fromName.substringBefore(' ')} straci dostęp do ${w.adj("tego", "tej", "tego")} ${w.gen}." else "",
             fontSize = 13.sp, color = Luxury.TextMuted,
         )
         GoldButton("Przejmij", enabled = !busy) { answer(true) }

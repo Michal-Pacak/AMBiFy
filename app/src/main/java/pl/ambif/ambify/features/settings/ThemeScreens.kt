@@ -218,7 +218,7 @@ fun AccountThemeScreen(onBack: () -> Unit, onEdit: (themeId: String?) -> Unit) {
         LuxuryCard {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 LuxurySectionTitle("Własne motywy")
-                PremiumBadge()
+                if (!pl.ambif.ambify.shared.Entitlements.allFree) PremiumBadge()
             }
             if (state.accountPremium) {
                 state.own.forEach { own ->
@@ -325,7 +325,7 @@ private fun CommunityPick(state: ThemeState, community: CommunityTheme, onPick: 
     LuxuryCard {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             LuxurySectionTitle("Motyw ${G.gen}")
-            if (community.premium) PremiumBadge("PREMIUM")
+            if (community.premium && !pl.ambif.ambify.shared.Entitlements.allFree) PremiumBadge("PREMIUM")
         }
         Text("Dla wszystkich, którzy nie wybrali u siebie innego.", fontSize = 13.sp, color = Luxury.TextMuted)
         val items = (Themes.BASIC + Themes.PREMIUM).map { key ->
@@ -348,7 +348,7 @@ private fun CommunityPick(state: ThemeState, community: CommunityTheme, onPick: 
             label = "Zablokuj motyw",
             checked = community.locked,
             enabled = true,
-            below = { Text("wszyscy widzą motyw ${G.gen}, także osoby z Premium konta", fontSize = 12.sp, color = Luxury.TextMuted) },
+            below = { Text("wszyscy widzą motyw ${G.gen}, także osoby, które wybrały u siebie inny", fontSize = 12.sp, color = Luxury.TextMuted) },
         ) { onPick(community.theme, it) }
         if (!community.premium) {
             Text("${G.Nom} bez Premium: Luxury, Perła i Neon. Kod, Gaming, własne motywy i tapeta — z Premium ${G.gen}.", fontSize = 12.sp, color = Luxury.TextMuted, lineHeight = 17.sp)

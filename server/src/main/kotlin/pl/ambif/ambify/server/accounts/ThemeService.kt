@@ -22,6 +22,7 @@ import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
 import pl.ambif.ambify.shared.Action
 import pl.ambif.ambify.shared.CommunityTheme
+import pl.ambif.ambify.shared.Entitlements
 import pl.ambif.ambify.shared.Mode
 import pl.ambif.ambify.shared.OwnTheme
 import pl.ambif.ambify.shared.ThemeState
@@ -49,7 +50,7 @@ class ThemeService(private val database: Database, private val accounts: Account
         val names = if (setters.isEmpty()) emptyMap() else Users.selectAll().where { Users.id inList setters }.associate { it[Users.id] to it[Users.name] }
         ThemeState(
             accountTheme = user[Users.theme],
-            accountPremium = user[Users.accountPremium] || user[Users.platformAdmin],
+            accountPremium = Entitlements.allFree || user[Users.accountPremium] || user[Users.platformAdmin],
             own = OwnThemes.selectAll().where { OwnThemes.userId eq session.userId }.orderBy(OwnThemes.createdAt).map { decode(it) },
             communities = rows.map { row ->
                 val organizationId = row[Memberships.organizationId]
@@ -206,7 +207,7 @@ class ThemeService(private val database: Database, private val accounts: Account
             if (premiumNeeded && Themes.COMMUNITY_GRANT !in accounts.grantsFor(manager.organizationId, session.userId)) throw premium()
             return null to manager.organizationId
         }
-        if (premiumNeeded && Users.selectAll().where { Users.id eq session.userId }.single().let { !it[Users.accountPremium] && !it[Users.platformAdmin] }) throw premium()
+        if (premiumNeeded && !Entitlements.allFree && Users.selectAll().where { Users.id eq session.userId }.single().let { !it[Users.accountPremium] && !it[Users.platformAdmin] }) throw premium()
         return session.userId to null
     }
 

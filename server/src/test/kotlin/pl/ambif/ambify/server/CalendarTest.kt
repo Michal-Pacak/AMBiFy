@@ -2,6 +2,8 @@ package pl.ambif.ambify.server
 
 import java.nio.file.Files
 import java.time.LocalDate
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -24,6 +26,7 @@ import pl.ambif.ambify.shared.CalendarChangeKind
 import pl.ambif.ambify.shared.CalendarSyncRequest
 import pl.ambif.ambify.shared.CalendarSyncResponse
 import pl.ambif.ambify.shared.Calendars
+import pl.ambif.ambify.shared.Entitlements
 import pl.ambif.ambify.shared.EventKind
 import pl.ambif.ambify.shared.EventTarget
 import pl.ambif.ambify.shared.EventValues
@@ -43,6 +46,17 @@ import pl.ambif.ambify.shared.SetupRequest
 import pl.ambif.ambify.shared.Tokens
 
 class CalendarTest {
+    // 0.8.3: the whole app is free for now (Entitlements.allFree); these tests keep checking the Premium rules for later.
+    @BeforeTest
+    fun premiumRulesOn() {
+        Entitlements.allFree = false
+    }
+
+    @AfterTest
+    fun premiumRulesOff() {
+        Entitlements.allFree = true
+    }
+
     private val tokens = testTokens()
     private var now = 1_800_000_000_000L
     private var changeNo = 0

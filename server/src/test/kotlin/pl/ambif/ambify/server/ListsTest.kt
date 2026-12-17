@@ -1,13 +1,15 @@
 package pl.ambif.ambify.server
 
-import org.jetbrains.exposed.v1.jdbc.update
-import org.jetbrains.exposed.v1.core.eq
 import java.nio.file.Files
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.update
 import pl.ambif.ambify.server.accounts.AccessTokens
 import pl.ambif.ambify.server.accounts.AccountService
 import pl.ambif.ambify.server.accounts.UserSession
@@ -15,16 +17,17 @@ import pl.ambif.ambify.server.lists.ListService
 import pl.ambif.ambify.shared.AccessLevel
 import pl.ambif.ambify.shared.Action
 import pl.ambif.ambify.shared.ConflictDecision
+import pl.ambif.ambify.shared.Entitlements
 import pl.ambif.ambify.shared.Frequency
 import pl.ambif.ambify.shared.ItemField
 import pl.ambif.ambify.shared.ItemLink
 import pl.ambif.ambify.shared.ItemValues
+import pl.ambif.ambify.shared.ListAccess
 import pl.ambif.ambify.shared.ListChange
 import pl.ambif.ambify.shared.ListChangeKind
-import pl.ambif.ambify.shared.ListAccess
 import pl.ambif.ambify.shared.ListInfo
-import pl.ambif.ambify.shared.ListStyle
 import pl.ambif.ambify.shared.ListReminder
+import pl.ambif.ambify.shared.ListStyle
 import pl.ambif.ambify.shared.ListSyncRequest
 import pl.ambif.ambify.shared.ListSyncResponse
 import pl.ambif.ambify.shared.ListType
@@ -40,6 +43,17 @@ import pl.ambif.ambify.shared.SetupRequest
 import pl.ambif.ambify.shared.Tokens
 
 class ListsTest {
+    // 0.8.3: the whole app is free for now (Entitlements.allFree); these tests keep checking the Premium rules for later.
+    @BeforeTest
+    fun premiumRulesOn() {
+        Entitlements.allFree = false
+    }
+
+    @AfterTest
+    fun premiumRulesOff() {
+        Entitlements.allFree = true
+    }
+
     private val tokens = testTokens()
     private var now = 1_800_000_000_000L
     private var changeNo = 0

@@ -1426,7 +1426,7 @@ private fun ItemDialog(
         }
         if (pendingNote) MessageBar(MessageKind.INFO, "Czeka na zatwierdzenie", "Zadanie dla ${ui.member(values.assigneeId)?.name ?: "tej osoby"} pojawi się, gdy zatwierdzi je Admin lub Owner.")
 
-        LuxurySectionTitle("Dodatki premium")
+        LuxurySectionTitle(if (pl.ambif.ambify.shared.Entitlements.allFree) "Dodatki" else "Dodatki premium")
         if (list.type != ListType.SHOPPING) {
             if (ui.reminders) {
                 val mine = values.reminders
@@ -1442,7 +1442,7 @@ private fun ItemDialog(
         } else {
             Locked("Linki, zdjęcia i pliki", "ogniwo = link, aparat = zdjęcie, kartka = plik · w pakiecie premium")
         }
-        if (list.type == ListType.DEADLINES) Locked("Dodaj do kalendarza", "premium · wkrótce, razem z modułem Kalendarz")
+        if (list.type == ListType.DEADLINES) Locked("Dodaj do kalendarza", "wkrótce")
         if (list.type == ListType.TASKS) Locked("Przenieś do Misji", "zadanie za punkty — wkrótce, razem z modułem Misje")
         if (list.type == ListType.SHOPPING && list.look.preset == ListPreset.SHOPPING) Locked("Zakupy z planu posiłków", "wkrótce, razem z modułem Posiłki")
 

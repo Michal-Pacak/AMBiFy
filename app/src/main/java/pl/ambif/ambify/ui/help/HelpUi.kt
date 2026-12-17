@@ -225,7 +225,7 @@ private fun TopicRow(name: String, premium: Boolean, open: Boolean, sub: Boolean
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(name, fontSize = if (sub) 14.sp else 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-        if (premium) Text(
+        if (premium && !pl.ambif.ambify.shared.Entitlements.allFree) Text(
             "PREMIUM", fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = Luxury.OnGold,
             modifier = Modifier.clip(RoundedCornerShape(7.dp)).background(Luxury.GoldFill).padding(horizontal = 6.dp, vertical = 2.dp),
         )

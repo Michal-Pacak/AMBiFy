@@ -53,6 +53,26 @@ enum class Feature(val module: ModuleId, val label: String) {
  * a module the community has can still be switched off by its Owner or Admin.
  */
 object Entitlements {
+    /**
+     * 0.8.3 (Michał, 16.12): no Premium for now — the whole app is one ordinary app; what is Premium gets decided later.
+     * While true, every community and account gets [BUILT] (the server adds it to the grants) and the app shows no
+     * Premium badges, locks or "Kup". Grants stored in the database stay untouched for later. Only the server tests
+     * of the Premium rules switch it off (they run one after another).
+     */
+    @Volatile
+    var allFree: Boolean = true
+
+    /** The premium things that exist today; unbuilt modules and extras stay hidden until they are ready. */
+    val BUILT: Set<String> = setOf(
+        ModuleId.TIMETABLE.name,
+        Feature.LISTS_REMINDERS.name, Feature.LISTS_ATTACHMENTS.name, Feature.LISTS_SUBITEMS.name,
+        Feature.CALENDAR_REMINDERS.name,
+        Themes.COMMUNITY_GRANT,
+    )
+
+    /** The grants stored for a community plus, while [allFree], everything built. */
+    fun withFree(stored: Set<String>): Set<String> = if (allFree) stored + BUILT else stored
+
     val grantKeys: List<String> =
         ModuleId.entries.filter { it.tier == Tier.PREMIUM }.map { it.name } + Feature.entries.map { it.name } + Themes.COMMUNITY_GRANT
 

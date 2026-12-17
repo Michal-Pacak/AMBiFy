@@ -1190,7 +1190,7 @@ class AccountService(
 
     /** The grants as [userId] has them: the Platform Admin has every premium everywhere, always (Michał, 26.11). */
     internal fun grantsFor(organizationId: String, userId: String?): Set<String> =
-        if (userId != null && isPlatformAdmin(userId)) Entitlements.grantKeys.toSet() else grants(organizationId)
+        if (userId != null && isPlatformAdmin(userId)) Entitlements.grantKeys.toSet() else Entitlements.withFree(grants(organizationId))
 
     private fun communityModules(organizationId: String, userId: String? = null): CommunityModules {
         val grants = grantsFor(organizationId, userId)

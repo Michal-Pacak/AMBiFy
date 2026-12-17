@@ -162,7 +162,7 @@ fun PermissionsScreen(communityId: String, onBack: () -> Unit) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(pl.ambif.ambify.core.words.G.swap(action.label), style = MaterialTheme.typography.bodyLarge)
                         // Plansza 5.3: a Premium action says so.
-                        if (action == Action.CALENDAR_REMIND_OTHERS) Text("PREMIUM", fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp, color = Luxury.GoldLight,
+                        if (action == Action.CALENDAR_REMIND_OTHERS && !pl.ambif.ambify.shared.Entitlements.allFree) Text("PREMIUM", fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp, color = Luxury.GoldLight,
                             modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Luxury.GoldBase.copy(alpha = 0.15f)).padding(horizontal = 5.dp, vertical = 1.dp))
                     }
                     if (action.scope.isNotBlank()) Text(pl.ambif.ambify.core.words.G.swap(action.scope), style = MaterialTheme.typography.bodySmall, color = Luxury.TextMuted)

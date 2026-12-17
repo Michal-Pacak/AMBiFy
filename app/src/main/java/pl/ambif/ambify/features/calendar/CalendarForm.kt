@@ -387,7 +387,7 @@ private fun ReminderCard(enabled: Boolean, list: List<Reminder>, members: List<M
     LuxuryCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp), spacing = 4.dp) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             LuxurySectionTitle("PRZYPOMNIENIA")
-            Tag("PREMIUM", Luxury.GoldText)
+            if (!pl.ambif.ambify.shared.Entitlements.allFree) Tag("PREMIUM", Luxury.GoldText)
         }
         if (!enabled) {
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onPremium), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

@@ -20,6 +20,8 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.file.Files
 import javax.imageio.ImageIO
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -31,6 +33,7 @@ import pl.ambif.ambify.shared.ApiHeaders
 import pl.ambif.ambify.shared.AuthPaths
 import pl.ambif.ambify.shared.BorderStyle
 import pl.ambif.ambify.shared.CommunityThemeUpdate
+import pl.ambif.ambify.shared.Entitlements
 import pl.ambif.ambify.shared.GrantRequest
 import pl.ambif.ambify.shared.Invitation
 import pl.ambif.ambify.shared.Me
@@ -46,6 +49,17 @@ import pl.ambif.ambify.shared.Wallpaper
 import pl.ambif.ambify.shared.WallpaperUploaded
 
 class ThemesTest {
+    // 0.8.3: the whole app is free for now (Entitlements.allFree); these tests keep checking the Premium rules for later.
+    @BeforeTest
+    fun premiumRulesOn() {
+        Entitlements.allFree = false
+    }
+
+    @AfterTest
+    fun premiumRulesOff() {
+        Entitlements.allFree = true
+    }
+
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private lateinit var wallpapers: File
 
