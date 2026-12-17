@@ -36,6 +36,7 @@ import pl.ambif.ambify.server.accounts.installAccountAuth
 import pl.ambif.ambify.server.monitor.MonitorService
 import pl.ambif.ambify.server.monitor.monitorRoutes
 import pl.ambif.ambify.server.releases.AppReleases
+import pl.ambif.ambify.server.releases.publicPages
 import pl.ambif.ambify.server.releases.releaseRoutes
 import pl.ambif.ambify.shared.ApiError
 import pl.ambif.ambify.shared.ApiHeaders
@@ -130,6 +131,7 @@ fun Application.module(
         calendarRoutes(calendar)
         attentionRoutes(attention)
         releaseRoutes(releases)
+        publicPages()
         monitorRoutes(monitor)
         reportRoutes(reports)
         pushRoutes(push)
