@@ -2,6 +2,27 @@
 <!-- Pełna lista zmian dla domowników (strona /zmiany). Najnowsza wersja na górze.
      Format: "## wersja · data", "### dział", "- punkt", "  - podpunkt". Okienko „Co nowego” = app/whatsnew.txt (3–4 krótkie punkty). -->
 
+## 0.8.3 · 17 grudnia 2026
+
+### Kalendarz Google
+- Kalendarz grupy może mieć swoją kopię w **Kalendarzu Google** — każde wydarzenie 1:1, **w obie strony**. Wydarzenie dodane, zmienione albo usunięte w AMBiFy zmienia się w Google, a to, co zrobisz w Google, wraca do AMBiFy.
+- Łączysz w *Ustawienia → Grupy → nazwa grupy → Kalendarz Google grupy*: wybierasz konto Google (Twój e-mail z AMBiFy albo inne), logujesz się w Google, a potem wybierasz kalendarz z tego konta albo zakładasz nowy (**+ Utwórz nowy kalendarz w Google**) — nazwę podpowiadamy, możesz wpisać własną.
+- Wydarzenia, które już były w wybranym kalendarzu Google, trafiają do grupy „dla wszystkich”. Gdy to samo wydarzenie jest w obu miejscach (ten sam tytuł i czas), łączymy je w jedno — bez dubli.
+- Wydarzenia dodane w Google mają w AMBiFy niebieski znaczek **z Google**, a w szczegółach „Dodano w Kalendarzu Google”. Można je poprawiać jak każde inne.
+- Powtarzane wydarzenia i zmiany „Tylko to” działają w obie strony. Zajęcia dodatkowe z Planu lekcji idą do Google tylko w jedną stronę (zmieniasz je w AMBiFy); święta i przerwy szkolne zostają w AMBiFy.
+- Wydarzenie „czeka na zatwierdzenie” trafia do Google dopiero po zatwierdzeniu.
+- Zmiany wysyłamy od razu, a z Google pobieramy co kilka minut albo od razu po **Synchronizuj teraz**. Gdy ktoś zmieni to samo w obu miejscach, zostaje późniejsza zmiana.
+- **Odłącz kalendarz** kończy połączenie: kopia w Google zostaje, ale przestaje się zmieniać.
+- Łączyć, zmieniać i odłączać może Owner i role z nowym uprawnieniem **Kalendarz Google grupy** (domyślnie Admin). Pozostali widzą, czy kalendarz jest połączony.
+- Twój własny kalendarz Google dla grupy („Mój kalendarz Google”) — w następnej wersji.
+
+### Bez Premium
+- Wszystko, co było w Premium, działa teraz u każdego: **Plan lekcji**, **przypomnienia** w Kalendarzu i w Listach, **linki, zdjęcia i pliki** oraz **grupy** w Listach, motywy **Kod** i **Gaming**, **własne motywy** z tapetą i motywy grupy.
+- Zniknęły znaczki PREMIUM, kłódki i przyciski „Kup”. Ekran **Moduły** to jedna lista modułów grupy z przełącznikami.
+
+### Inne
+- Nowa strona główna i polityka prywatności AMBiFy (wymagane przez Google).
+
 ## 0.8.2 · 16 grudnia 2026
 
 ### Grupy
